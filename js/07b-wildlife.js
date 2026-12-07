@@ -321,7 +321,7 @@ function horseGait(e, m, sp, dt) {
   const w = e.gw, a = e.gc * Math.PI * 2;
   e.gaitBob = moving * (w.walk * GAITS.walk.bob * Math.sin(a * 4) + w.trot * GAITS.trot.bob * Math.abs(Math.sin(a * 2)) + w.gallop * GAITS.gallop.bob * (0.5 + 0.5 * Math.sin(a - 0.6)));
   e.gaitRock = moving * (w.walk * GAITS.walk.rock * Math.sin(a * 2) + w.trot * GAITS.trot.rock * Math.sin(a * 2) + w.gallop * GAITS.gallop.rock * Math.sin(a + 0.9));
-  e.gaitNod = moving * (w.walk * 0.06 * Math.sin(a * 2 + 1) + w.gallop * 0.16 * Math.sin(a + 2.2));
+  e.gaitNod = moving * (w.walk * 0.06 * Math.sin(a * 2 + 1) + w.trot * 0.03 * Math.sin(a * 2 + 0.5) + w.gallop * 0.12 * Math.sin(a + 2.2));
 }
 // Other animals move by family. hz: strides per second walking → running; amp: leg swing (radians, never more than ±0.65);
 // gait at speed: "bound" (fronts together, hinds together, a hop and a body rock), "pace" (same-side legs together, bears),
@@ -368,7 +368,6 @@ function wildGait(e, m, sp, dt) {
 }
 function horseBody(e, m, sp, dt) {
   m.g.rotation.x = (e.gaitRock || 0); if (e !== P.riding) m.g.position.y += e.gaitBob || 0;
-  if (m.neck) { const nod = e.gaitNod || 0; m.neck.rotation.x += nod - (e.prevNod || 0); e.prevNod = nod; }
   if (m.tail) m.tail.rotation.x = -0.35 - Math.min(0.75, sp * 0.055) + Math.sin(G.clock * 7 + e.gc * 6) * Math.min(0.08, sp * 0.008);
 }
 
@@ -378,7 +377,11 @@ function animateEntity(e, dt) {
   if (m.horse && m.knees) horseGait(e, m, sp, dt); else wildGait(e, m, sp, dt);
   if (m.segs) m.segs.forEach((s, i) => s.position.x = Math.sin(e.phase * 1.5 + i * 0.9) * 0.08 * (e.state === "tell" ? 0.3 : e.segAmp ?? 1));
   if (m.rattle) m.rattle.position.y = 0.08 + (e.state === "tell" ? Math.abs(Math.sin(G.clock * 40)) * 0.18 : 0);
-  if (m.neck) { const graze = !e.led && e !== P.riding && sp < 0.3 && e.state !== "tell" && Math.sin(G.clock * 0.3 + (e.gseed ??= Math.random() * 6.3)) > 0.4; m.neck.rotation.x += ((e.kind === "horse" ? (graze ? -1.45 : -0.45) : graze ? -0.6 : -0.45 * (e.headDown || 0)) - m.neck.rotation.x) * Math.min(1, dt * 3); }
+  if (m.neck) { const graze = !e.led && e !== P.riding && sp < 0.3 && e.state !== "tell" && Math.sin(G.clock * 0.3 + (e.gseed ??= Math.random() * 6.3)) > 0.4; 
+    if (m.horse && m.knees) { // horses: head stretches lower as the gait speeds up (lowest at a gallop), plus a smooth sine nod on top
+      const w = e.gw || {}, tgt = graze ? -1.45 : -0.45 - 0.08 * (w.trot || 0) - 0.32 * (w.gallop || 0);
+      e.neckBase = (e.neckBase ?? tgt) + (tgt - (e.neckBase ?? tgt)) * Math.min(1, dt * 2.5); m.neck.rotation.x = e.neckBase + (e.gaitNod || 0); }
+    else m.neck.rotation.x += ((e.kind === "horse" ? (graze ? -1.45 : -0.45) : graze ? -0.6 : -0.45 * (e.headDown || 0)) - m.neck.rotation.x) * Math.min(1, dt * 3); }
   if (m.tail) { m.tail.rotation.z = e.tailZ ?? Math.sin(G.clock * 2 + e.phase) * 0.15; if (e.tailX !== undefined) m.tail.rotation.x = e.tailX; }
   if (m.horse && m.knees) horseBody(e, m, sp, dt); else m.g.rotation.x = e.state === "tell" && e.sp.tell === "rear" ? -0.6 : e.state === "tell" && e.sp.tell === "crouch" ? 0.15 : (e.rock || 0);
   if (m.eyes) { const on = G.night && e.state !== "flee"; m.eyes[0].visible = m.eyes[1].visible = on; }

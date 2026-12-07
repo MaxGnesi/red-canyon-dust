@@ -106,7 +106,7 @@ function animateHero(dt) {
   if (P.riding) { const r = P.riding; h.position.set(r.pos.x, r.pos.y + (r.br ? r.br.seat : 1.05) + (r.bob || 0), r.pos.z); h.rotation.y = r.mesh.g.rotation.y; h.rotation.z = G.rodeoLean || 0;
     seatPose(u); u.body.rotation.x = 0.06; u.head.rotation.x = -P.pitch * 0.4;
     const it = heldItem(), armed = it === "revolver" || it === "rifle" || it === "lasso" || it === "spyglass"; // left hand keeps the reins, right hand holds the gear
-    if (armed) u.armR.rotation.set(G.input && G.input.act ? -1.45 : -1.2, 0, -0.05);
+    if (armed) u.armR.rotation.set(G.input && G.input.act ? 1.45 : 1.2, 0, -0.05);
     if (u.hand && u.handIt !== it) { u.handIt = it; for (const ch of [...u.hand.children]) { u.hand.remove(ch); ch.geometry && ch.geometry.dispose(); } u.hand.add(heldPropMesh(it)); }
     return; }
   h.rotation.z = 0; h.scale.y = P.onTrain && G.input.duck ? 0.6 : 1; h.position.set(P.pos.x, P.pos.y, P.pos.z); let dy = P.yaw - h.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); h.rotation.y += dy * Math.min(1, dt * 12);
