@@ -274,6 +274,7 @@ function furnishSantaFe(T, cx, cz, L, st) {
 // Cheyenne's walls: red brick only for the grand buildings, so they stand out; the rest are sandstone, whitewash and timber
 const CHEY_WALL = { "HOTEL": B.SANDSTONE, "TELEGRAPH": B.WHITEWASH, "LAND OFFICE": B.SANDSTONE, "DRY GOODS": B.WEATHERED, "BOOTS & SADDLES": B.WEATHERED,
   "NEWSPAPER": B.WHITEWASH, "DRUGSTORE": B.WHITEWASH, "MERCANTILE": B.PLANKS, "BARBER": B.WEATHERED, "BAKERY": B.SANDSTONE }; // BANK, UNION SALOON, OPERA HOUSE, GRAND HOTEL stay brick
+const CHEY_GRAND = new Set(["BANK", "UNION SALOON", "OPERA HOUSE", "GRAND HOTEL"]);
 const SIGNS = new Map(), CHEY_SIGNS = ["HOTEL", "TELEGRAPH", "BANK", "UNION SALOON", "LAND OFFICE", "DRY GOODS", "BOOTS & SADDLES", "NEWSPAPER", "OPERA HOUSE", "DRUGSTORE", "GRAND HOTEL", "MERCANTILE", "BARBER", "BAKERY"];
 function addSign(x, y, z, face, text, w, h) { if (!text) return; addDecal(x, y, z, face, w, h, (g, c) => {
   // grand places get dark wood with gold letters; everyday shops get faded cream paint with brown letters
@@ -321,6 +322,8 @@ function buildSantaFe() {
     // plaza: packed earth with gravel paths, cottonwoods, the obelisk, the town board
     T.box(cx - 20, L, cz - 20, cx + 20, L, cz + 20, B.DIRT);
     T.box(cx - 1, L, cz - 20, cx + 1, L, cz + 20, B.GRAVEL); T.box(cx - 20, L, cz - 1, cx + 20, L, cz + 1, B.GRAVEL);
+    for (let k = -20; k <= 20; k++) if (Math.abs(k) > 3) for (const e of [-2, 2]) { T.set(cx + e, L, cz + k, B.CLAY); T.set(cx + k, L, cz + e, B.CLAY); }
+    for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (Math.max(Math.abs(a), Math.abs(b)) >= 2) T.set(cx + a, L, cz + b, B.SANDSTONE);
     T.box(cx - 1, L + 1, cz - 1, cx + 1, L + 1, cz + 1, B.SANDSTONE); T.box(cx, L + 2, cz, cx, L + 5, cz, B.SANDSTONE); T.set(cx, L + 6, cz, B.GOLD_BLOCK);
     for (const [a, b] of [[-12, -12], [12, -12], [-12, 12], [12, 12], [-6, -16], [6, 16]]) T.cottonwood(cx + a, cz + b, L + 1);
     T.board(cx + 3, L + 1, cz + 3);
@@ -332,6 +335,10 @@ function buildSantaFe() {
     const homes = [[-36, -14, -26, -4], [-36, 2, -26, 12], [26, 2, 36, 12], [-14, 24, -4, 33], [4, 24, 14, 33], [-36, 18, -26, 26]];
     const SF_WALL = [B.WHITEWASH, B.ADOBE, B.CLAY, B.WHITEWASH, B.SANDSTONE, B.CLAY];               // white stucco, terracotta and ochre around the plaza
     homes.forEach(([a, b, c, d], i) => T.house(cx + a, cz + b, cx + c, cz + d, L, 3 + (i % 2), SF_WALL[i], SF_WALL[i], { vigas: true, parapet: true, boarded: st < 2 + (i % 3), lantern: st >= 2 + (i % 3), doorColor: i % 2 ? B.BLUE_PAINT : B.TURQUOISE, door: [cx + Math.round((a + c) / 2), cz + (b > 0 ? b : d)] }));
+    if (st >= 2) for (const [a, c] of [[-14, -4], [4, 14]]) { // shaded ramada patios in front of the two south homes: terracotta floor, log posts, a lantern, desert plants
+      T.box(cx + a, L, cz + 21, cx + c, L, cz + 23, B.CLAY); T.box(cx + a, L + 4, cz + 21, cx + c, L + 4, cz + 23, B.PLANKS);
+      for (const x of [cx + a, cx + c]) T.box(x, L + 1, cz + 21, x, L + 3, cz + 21, B.LOG); T.box(cx + a, L + 1, cz + 22, cx + a, L + 1, cz + 23, B.ADOBE); T.box(cx + c, L + 1, cz + 22, cx + c, L + 1, cz + 23, B.ADOBE);
+      T.set(cx + Math.round((a + c) / 2), L + 3, cz + 21, B.LANTERN); T.set(cx + a + 1, L + 1, cz + 23, B.AGAVE); T.set(cx + c - 1, L + 1, cz + 23, B.PRICKLY_PEAR); }
     // San Miguel Chapel (south-east): thick walls and a square bell tower
     T.house(cx + 22, cz + 22, cx + 30, cz + 40, L, 6, B.ADOBE, B.ADOBE, { door: [cx + 26, cz + 22], windows: false, parapet: true });
     T.box(cx + 24, L + 7, cz + 22, cx + 28, L + 11, cz + 25, B.ADOBE); T.box(cx + 25, L + 9, cz + 22, cx + 27, L + 10, cz + 25, 0); T.set(cx + 26, L + 10, cz + 23, B.GOLD_BLOCK);
@@ -387,6 +394,7 @@ function buildTombstone() {
     const T = tb(ctx), R = rng(1879);
     T.box(cx - 46, L, cz - 6, cx + 46, L, cz + 6, B.SAND);                                    // Allen Street
     T.boardwalk(cx - 44, cz - 9, cx + 44, cz - 7, L, L + 4); T.boardwalk(cx - 44, cz + 7, cx + 44, cz + 9, L, L + 4);
+    for (let x = cx - 42; x <= cx + 42; x += 8) { T.set(x, L + 1, cz - 6, B.HITCH_POST); T.set(x + 4, L + 1, cz + 6, B.HITCH_POST); } // tie your horse outside any shop
     const NORTH = { [-44]: ["GENERAL STORE", "store"], [-36]: ["SHERIFF", "sheriff"], [-20]: ["BARBER", "barber"], [4]: ["ASSAY OFFICE", "bank"], [12]: ["GUNSMITH", "store"], [20]: ["DRY GOODS", "store"] };
     const SOUTH = { [-44]: ["TOMBSTONE EPITAPH", "store"], [-20]: ["DRUGSTORE", "store"], [-12]: ["SALOON", "saloon"], [-4]: ["POST OFFICE", "store"], [4]: ["MERCANTILE", "store"], [28]: ["LIVERY", "livery"] };
     for (let x = cx - 44; x < cx + 40; x += 8) {                                              // false-front shops on both sides, each with a painted sign
@@ -468,8 +476,9 @@ function buildCheyenne() {
     T.box(cx - 5, L, cz - 40, cx + 5, L, cz + 28, B.DIRT);                                      // main street runs north from the depot
     for (const zc of [cz - 17, cz - 35]) for (const [a, b] of [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) T.set(cx + a, L, zc + b, B.SANDSTONE);
     for (let z = cz - 38; z < cz + 18; z += 9) for (const side of [-1, 1]) {                    // red-brick blocks, 2–3 storeys, cornices
-      const x0 = side < 0 ? cx - 18 : cx + 7, x1 = side < 0 ? cx - 7 : cx + 18, hh = 6 + Math.floor(R() * 2) * 3, fx = side < 0 ? x1 : x0;
+      const x0 = side < 0 ? cx - 18 : cx + 7, x1 = side < 0 ? cx - 7 : cx + 18, fx = side < 0 ? x1 : x0;
       const nm = CHEY_SIGNS[(((z - cz + 38) / 9) * 2 + (side > 0 ? 1 : 0)) % CHEY_SIGNS.length], wall = CHEY_WALL[nm] || B.BRICK;
+      const grand = CHEY_GRAND.has(nm), hh = grand ? 8 + Math.floor(R() * 2) : 5;  // only the grand buildings are tall; the rest are one-storey shops with false fronts
       T.house(x0, z, x1, z + 7, L, hh, wall, wall === B.WEATHERED || wall === B.PLANKS ? B.PLANKS : wall, { door: [fx, z + 3], lantern: true }); addSign(fx + (side < 0 ? 1 : 0), L + 3.5, z + 4, side < 0 ? "px" : "nx", nm, 6.6, 0.85);
       if (nm === "UNION SALOON") { const back = side < 0 ? x0 : x1, dir = side < 0 ? 1 : -1, mx = Math.round((x0 + x1) / 2);         // fancy brick-and-sandstone saloon
         for (let x = x0 + 1; x <= x1 - 1; x++) for (let zz = z + 1; zz <= z + 6; zz++) T.set(x, L, zz, (x + zz) % 2 ? B.WHITEWASH : B.STONE); // checkered floor
@@ -481,7 +490,8 @@ function buildCheyenne() {
         T.box(mx, L + hh - 1, z + 3, mx, L + hh, z + 3, B.FENCE); for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) T.set(mx + a, L + hh - 2, z + 3 + b, B.LANTERN); // lantern chandelier
         T.set(fx, L + 1, z + 3, B.SALOON_DOOR); }
       else furnishCheyenneShop(T, nm, x0, x1, z, z + 7, L, hh, side);
-      T.box(fx, L + hh + 1, z, fx, L + hh + 1, z + 7, B.SANDSTONE);
+      if (!grand) { T.gable(x0 + 1, z, x1 - 1, z + 7, L + hh + 1, B.SHINGLE); T.box(fx, L + hh + 1, z, fx, L + hh + 3, z + 7, wall); T.box(fx, L + hh + 4, z + 1, fx, L + hh + 4, z + 6, wall); } // false front hides the gable
+      T.box(fx, L + hh + (grand ? 1 : 3), z, fx, L + hh + (grand ? 1 : 3), z + 7, B.SANDSTONE);
       for (let y = L + 4; y < L + hh; y += 3) for (let zz = z + 1; zz < z + 7; zz += 2) T.set(fx, y, zz, B.GLASS); }
     // Union Pacific Depot: sandstone hall + clock tower
     T.house(cx - 22, cz + 30, cx + 22, cz + 42, L, 8, B.REDROCK, B.TIN_ROOF, { door: [cx, cz + 30] });
@@ -490,6 +500,17 @@ function buildCheyenne() {
     T.box(cx - 5, L + 23, cz + 27, cx + 5, L + 23, cz + 35, B.SHINGLE); T.box(cx - 3, L + 24, cz + 29, cx + 3, L + 24, cz + 33, B.SHINGLE); T.set(cx, L + 25, cz + 31, B.GOLD_BLOCK);
     // Golden Spike replica plaza
     T.box(cx - 18, L, cz + 8, cx - 10, L, cz + 16, B.SANDSTONE); T.box(cx - 14, L + 1, cz + 12, cx - 14, L + 3, cz + 12, B.GOLD_BLOCK);
+    // covered boardwalks along both sides of Main Street, hitching posts at the curb, and a bench here and there
+    for (const side of [-1, 1]) { const xw = cx + side * 6, xe = cx + side * 5, xc = cx + side * 4;
+      T.box(Math.min(xw, xe), L, cz - 38, Math.max(xw, xe), L, cz + 24, B.WEATHERED); T.box(Math.min(xw, xe), L + 4, cz - 38, Math.max(xw, xe), L + 4, cz + 24, B.PLANKS);
+      for (let z = cz - 38; z <= cz + 24; z += 4) T.box(xe, L + 1, z, xe, L + 3, z, B.FENCE);
+      for (let z = cz - 38; z < cz + 18; z += 9) { T.set(xc, L + 1, z + 6, B.HITCH_POST); T.set(xc, L + 1, z + 1, B.HITCH_POST); if (R() < 0.5) T.set(xw, L + 1, z + 5, B.PLANKS); } }
+    // alleys between the shops: sagebrush, wildflowers and the odd hay bale, so it isn't a city grid
+    for (let z = cz - 30; z < cz + 24; z += 9) for (const [x0, x1] of [[cx - 17, cx - 9], [cx + 9, cx + 17]]) for (let x = x0; x <= x1; x++) { const q = R();
+      if (q < 0.22) T.set(x, L + 1, z, B.SAGE); else if (q < 0.34) T.set(x, L + 1, z, B.FLOWER); else if (q < 0.4) T.set(x, L + 1, z, B.HAY); }
+    // the depot forecourt: sandstone paving with a brick border, so the station feels grand
+    for (let x = cx - 20; x <= cx + 20; x++) for (let z = cz + 24; z <= cz + 29; z++) if (Math.abs(x - cx) > 6 || z > cz + 24) T.set(x, L, z, (Math.abs(x - cx) === 20 || z === cz + 29 && Math.abs(x - cx) > 4) ? B.BRICK : B.SANDSTONE);
+    for (const x of [cx - 16, cx - 9, cx + 9, cx + 16]) { T.set(x, L + 1, cz + 27, B.HITCH_POST); }
     // rodeo arena with grandstand (east of town)
     T.box(cx + 44, L, cz - 16, cx + 76, L, cz + 16, B.SAND); T.fenceRing(cx + 44, cz - 16, cx + 76, cz + 16, L + 1, (x, z) => x === cx + 44 && Math.abs(z - cz) <= 1);
     T.box(cx + 40, L + 1, cz - 30, cx + 80, L + 14, cz - 17, 0); T.box(cx + 45, L + 1, cz - 15, cx + 75, L + 14, cz + 15, 0);

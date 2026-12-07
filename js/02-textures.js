@@ -60,7 +60,7 @@ paint(T.SAGE, (x, y, R) => { // a rounded silver-green bush silhouette with a ra
   return jit(R, [[132, 150, 110], [118, 138, 100], [156, 170, 128], [104, 96, 74]][Math.floor(R() * (y > 12 ? 4 : 3))], 22); }, 24);
 paint(T.PLANKS, plank([134, 92, 52], [86, 56, 30]), 25);           // frontier cedar
 paint(T.BRICK, (x, y, R) => { const row = y >> 2, off = row % 2 ? 4 : 0; return (y % 4 === 3 || (x + off) % 8 === 7) ? [136, 120, 104] : jit(R, [136, 56, 44], 16); }, 26);
-paint(T.GLASS, (x, y, R) => (x === 0 || y === 0 || x === 15 || y === 15) ? [210, 220, 230, 255] : (x === y + 3 || x === y + 4) ? [255, 255, 255, 120] : [190, 220, 240, 50], 27);
+paint(T.GLASS, (x, y, R) => (x === 0 || y === 0 || x === 15 || y === 15) ? [92, 60, 34, 255] : (x === 7 || y === 7) ? [108, 74, 44, 255] : (x - y === 3 && x < 7) || (x - y === 3 && x > 8 && y > 8) ? [255, 250, 235, 110] : [180, 205, 215, 70], 27); // 4-pane window in a wooden frame
 const rail = (x, y, R, along) => { const a = along ? x : y, c = along ? y : x;
   if (a === 4 || a === 11) return jit(R, [150, 150, 160], 10);   // steel rails
   if (c % 4 < 2) return jit(R, [104, 72, 44], 12);               // wooden ties
