@@ -108,8 +108,8 @@ function updateCrowd(dt) { if (G.rodeoFlashT > 0) G.rodeoFlashT -= dt;
   if (d > 110) { if (CROWD) { CROWD.forEach(m => G.scene.remove(m)); CROWD = null; } return; }
   if (!CROWD) { CROWD = []; const ch = TOWNS.find(t => t.key === "cheyenne"), L = ch.L;
     for (let i = 0; i < 4; i++) for (let x = ar.x0 + 5; x <= ar.x1 - 5; x += 3) { if (hash2(x, i, 77) < 0.25) continue;
-      const m = personMesh(outfit({}, x * 7 + i * 131)); seatPose(m.userData); m.position.set(x + 0.5 + (hash2(x, i, 5) - 0.5), L + 2 + i, ar.z0 - 4 - i + 0.5); m.rotation.y = Math.PI; m.userData.ph = hash2(x, i, 9) * 6.28;
+      const m = personMesh(outfit({}, x * 7 + i * 131)); chairPose(m.userData); m.position.set(x + 0.5 + (hash2(x, i, 5) - 0.5), L + 2 + i, ar.z0 - 4 - i + 0.5); m.rotation.y = Math.PI; m.userData.ph = hash2(x, i, 9) * 6.28;
       G.scene.add(m); CROWD.push(m); } }
   const hype = G.rodeo ? (G.rodeo.phase === "ride" ? 1 : 0.5) : 0.1;
   for (const m of CROWD) { const u = m.userData, s = Math.sin(G.clock * 8 + u.ph);
-    u.armR.rotation.x = hype > 0.5 ? -2.6 + s * 0.5 : -0.7 + s * 0.1 * hype; u.armL.rotation.x = hype > 0.9 ? -2.6 - s * 0.5 : -0.7; m.position.y += (Math.max(0, s) * 0.12 * hype - (u.dy || 0)); u.dy = Math.max(0, s) * 0.12 * hype; } }
+    u.armR.rotation.x = hype > 0.5 ? 2.7 + s * 0.4 : 0.55 + s * 0.1 * hype; u.armL.rotation.x = hype > 0.9 ? 2.7 - s * 0.4 : 0.55; m.position.y += (Math.max(0, s) * 0.12 * hype - (u.dy || 0)); u.dy = Math.max(0, s) * 0.12 * hype; } }

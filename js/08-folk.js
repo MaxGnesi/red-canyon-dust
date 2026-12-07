@@ -136,6 +136,8 @@ function tickBubble(e, dt) { if (e.bubble && (e.bubbleT -= dt) <= 0) { e.mesh.g.
 function personMesh(c, prop) { const g = buildCharacter(c); if (prop !== undefined) g.userData.armR.add(boxMesh(0.12, 0.42, 0.3, prop, 0, -0.7, -0.15)); return g; }
 function legSwing(u, sw) { u.hipL.rotation.set(sw, 0, 0); u.hipR.rotation.set(-sw, 0, 0); u.armL.rotation.x = -sw * 0.8; u.armR.rotation.x = sw * 0.8; }
 // in the saddle: forward is +x here (faces -Z): legs straddle the barrel and hang down into the stirrups, both hands forward on the reins
+// on a bench or chair (wagon drivers, rodeo crowd): thighs level forward, shins down, hands in the lap
+function chairPose(u) { u.hipL.rotation.set(1.45, 0, -0.08); u.hipR.rotation.set(1.45, 0, 0.08); u.armL.rotation.set(0.55, 0, 0.1); u.armR.rotation.set(0.55, 0, -0.1); }
 function seatPose(u) { u.hipL.rotation.set(0.3, 0, -0.5); u.hipR.rotation.set(0.3, 0, 0.5); u.armL.rotation.set(0.85, 0, 0.22); u.armR.rotation.set(0.85, 0, -0.22); }
 
 // ---------- Townsfolk ----------
@@ -199,7 +201,7 @@ function makeTraveller(type, ti, dir, forceEvent) {
   if (type === "cowboy") { e.speed = 5.5; e.mesh = riderMesh(outfit({}, seed), Math.floor(Math.random() * 7)); e.person = e.mesh.person; }
   else if (type === "express") { e.speed = 13; e.mesh = riderMesh(outfit({ kind: "cowboy", shirt: 0xc0392b, vest: 0x2a2018, hat: 0x2a2a2a }, seed), 3, "mail"); e.person = e.mesh.person; }
   else if (type === "wagon" || type === "peddler") { e.speed = 2.6; e.hw = 1.4; e.h = 2.8; e.bubbleY = 3.2; e.lane = dir > 0 ? 3.2 : -3.2; e.mesh = wagonMesh(type);
-    const dr = buildCharacter(outfit(type === "peddler" ? { kind: "cowboy", hat: 0x2a2a2a, vest: 0x6a2a6a } : {}, seed)); dr.position.set(0, 1.05, -1.35); seatPose(dr.userData); e.mesh.g.add(dr); e.driver = dr;
+    const dr = buildCharacter(outfit(type === "peddler" ? { kind: "cowboy", hat: 0x2a2a2a, vest: 0x6a2a6a } : {}, seed)); dr.position.set(0, 1.05, -1.35); chairPose(dr.userData); e.mesh.g.add(dr); e.driver = dr;
     if (type === "peddler") { const s = signSprite("Peddler"); s.scale.multiplyScalar(0.35); s.position.set(0, 3.3, 0); e.mesh.g.add(s); }
     const r = Math.random(); if (type === "wagon") e.event = forceEvent !== undefined ? forceEvent : r < 0.3 ? "gang" : r < 0.5 ? "stuck" : null; }
   else if (type === "prospector") { e.speed = 1.4; e.h = 1.8; e.bubbleY = 2.3; e.mesh = { g: new THREE.Group(), legs: [] };
