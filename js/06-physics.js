@@ -84,9 +84,10 @@ function updatePlayer(dt) {
   let wx = fx * I.fwd + rx * I.strafe, wz = fz * I.fwd + rz * I.strafe; const wl = Math.hypot(wx, wz); if (wl > 1) { wx /= wl; wz /= wl; }
   const speed = wet ? 3 : I.run ? 7.6 : 4.6, acc = P.onGround ? 14 : wet ? 6 : 4;
   P.vel.x += (wx * speed - P.vel.x) * Math.min(1, dt * acc); P.vel.z += (wz * speed - P.vel.z) * Math.min(1, dt * acc);
+  if ((wet || P.riding) && P.gliding) closeGlider();
   if (wet) { P.vel.y = Math.max(-3, P.vel.y - 9 * dt); if (I.jump) P.vel.y = Math.min(4, P.vel.y + 22 * dt); }
   else if ([P.pos.y - 1.2, P.pos.y - 0.2, P.pos.y + 0.5].some(yy => get(Math.floor(P.pos.x), Math.floor(yy), Math.floor(P.pos.z)) === B.LADDER)) P.vel.y = I.jump || I.fwd > 0.2 ? 3.2 : Math.max(P.vel.y - GRAV * dt, -2);
-  else { P.vel.y -= GRAV * dt; if (I.jump && P.onGround) { P.vel.y = JUMP; } }
+  else if (!(typeof gliderTick === "function" && gliderTick(dt, I, fx, fz, rx, rz))) { P.vel.y -= GRAV * dt; if (I.jump && P.onGround) { P.vel.y = JUMP; } }
   // little auto-jump for touch and controller players walking into a 1-block step
   const before = P.pos.clone();
   moveEntity(P, dt, false);
@@ -96,7 +97,7 @@ function updatePlayer(dt) {
     P.pos.copy(before); P.vel.set(-wx * 4, 5, -wz * 4); tip("♨️ Too hot! Yellowstone's springs are scalding. Stay on the boardwalk."); }
   // footsteps
   const sp = Math.hypot(P.vel.x, P.vel.z); if (P.onGround && sp > 1) { P.stepT -= dt * sp; if (P.stepT <= 0) { P.stepT = 2.2; SFX.step(); } }
-  P.walkPhase = (P.walkPhase || 0) + dt * sp * 1.6; P.speed = sp;
+  P.walkPhase = (P.walkPhase || 0) + dt * sp * 1.6; P.speed = sp; P.jumpHeld = !!I.jump;
 }
 
 // ---------- Mining & building ----------
@@ -171,6 +172,7 @@ function useBlock(h) {
   const mw = typeof heldItem() !== "number" && magicWall(h.x, h.y, h.z, h.b);
   if (mw && (G.monT || 0) < G.clock) { G.monT = G.clock + 2; toast(`🏛️ ${mw.title}: ${mw.text}`); return true; }
   if (h.b === B.TOWN_BOARD) { openBoard(nearestBoard(h.x, h.z)); return true; }
+  if (h.b === B.ANVIL) { openAnvil(); return true; }
   if (useSluice(h)) return true;
   const shp = SHOP_SPOTS.get(`${h.x},${h.y},${h.z}`); if (shp) { openShopCounter(shp, h); return true; }
   const sp = SALOON_SPOTS.get(`${h.x},${h.y},${h.z}`); if (sp === "bar") { openBar(h); return true; } if (sp === "piano") { playPiano(); return true; } if (sp === "rumors") { readRumors(); return true; }

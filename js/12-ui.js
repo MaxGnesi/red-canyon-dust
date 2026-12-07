@@ -538,7 +538,7 @@ function showTitle(changing) {
 // ---------- ❓ How to play: keyboard & mouse · controller · touch ----------
 const HELP = {
   pc: { tab: "🖱️ Keyboard & mouse", groups: [
-    ["🚶 Moving", [["W A S D", "walk"], ["Mouse", "look around"], ["Space", "jump (or climb a ladder)"], ["Ctrl, or double-tap W", "run"], ["V", "first / third person camera"]]],
+    ["🚶 Moving", [["W A S D", "walk"], ["Mouse", "look around"], ["Space", "jump (or climb a ladder)"], ["Space again in mid-air", "open the Canyon Glider (forge it at a Town Board)"], ["Ctrl, or double-tap W", "run"], ["V", "first / third person camera"]]],
     ["🐎 Riding", [["Left click a horse", "climb on (wild ones buck, hold on to tame them!)"], ["W + Ctrl", "gallop"], ["Shift", "get off"], ["R", "whistle for your horse"]]],
     ["✋ Doing things", [["Left click", "the smart action: use the tool in your hand, talk, open things"], ["Hold left click", "mine a block (with the pickaxe or a block in hand)"], ["Right click", "place a block / use something"], ["F", "read a sign or plaque"]]],
     ["🎒 Menus", [["1 – 9, 0, −, =", "pick a hotbar slot (or Q)"], ["Wheel / two fingers", "zoom in and out"], ["E", "saddlebag (inventory)"], ["M", "big map"], ["Esc / P", "pause & settings"], ["F1 or ?", "this help"], ["B / N", "music / all sound on or off"]]],

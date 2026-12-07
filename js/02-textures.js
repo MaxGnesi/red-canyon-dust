@@ -24,7 +24,7 @@ for (const k of ["GRASS_TOP", "GRASS_SIDE", "DIRT", "STONE", "SAND", "REDROCK", 
   "SNOW_TOP", "SNOW_SIDE", "GRANITE", "BADLANDS", "TRAVERTINE", "WATER", "HOTSPRING", "LOG_SIDE", "LOG_TOP", "PINE_LEAVES", "CACTUS_SIDE",
   "CACTUS_TOP", "SAGE", "PLANKS", "BRICK", "GLASS", "RAIL_X", "RAIL_Z", "GRAVEL", "BEDROCK", "GOLD_ORE", "SILVER_ORE", "COAL_ORE", "TURQUOISE",
   "LEAVES", "FLOWER", "HAY_SIDE", "HAY_TOP", "FENCE", "BOARD", "LANTERN", "FOSSIL", "GOLD_BLOCK", "CRACKED_BRICK", "SANDSTONE", "SANDSTONE_TOP",
-  "SHINGLE", "WHITEWASH", "CLOCK", "RED_PAINT", "BLUE_PAINT", "VENT", "JUNIPER", "MAT_YELLOW", "MAT_ORANGE", "WHITE", "CAMPFIRE", "CANVAS", "GOLD_GRAVEL", "WEATHERED", "TIN_ROOF", "VAULT_STEEL", "VAULT_DOOR", "TNT_SIDE", "TNT_TOP", "SALOON_DOOR", "HITCH", "WANTED", "IRON_BARS", "LADDER", "CHARRED", "AGAVE", "PRICKLY_PEAR"]) T[k] = _t++;
+  "SHINGLE", "WHITEWASH", "CLOCK", "RED_PAINT", "BLUE_PAINT", "VENT", "JUNIPER", "MAT_YELLOW", "MAT_ORANGE", "WHITE", "CAMPFIRE", "CANVAS", "GOLD_GRAVEL", "WEATHERED", "TIN_ROOF", "VAULT_STEEL", "VAULT_DOOR", "TNT_SIDE", "TNT_TOP", "SALOON_DOOR", "HITCH", "WANTED", "IRON_BARS", "LADDER", "CHARRED", "AGAVE", "PRICKLY_PEAR", "ANVIL_SIDE", "ANVIL_TOP"]) T[k] = _t++;
 
 const leafy = (cols, hole) => (x, y, R) => R() < hole ? [0, 0, 0, 0] : jit(R, cols[Math.floor(R() * cols.length)], 26);
 const plank = (base, line) => (x, y, R) => y % 4 === 0 ? line : jit(R, ((x + (y >> 2) * 5) % 9 === 0) ? line : base, 12);
@@ -119,6 +119,11 @@ paint(T.AGAVE, (x, y, R) => { // a blue-green rosette of stiff pointed leaves fa
   for (const a of [-1.15, -0.62, -0.2, 0.2, 0.62, 1.15]) { const ux = Math.sin(a), uy = Math.cos(a), along = dx * ux + h * uy, across = Math.abs(dx * uy - h * ux), len = 15 - Math.abs(a) * 4.5;
     if (along > 0 && along < len && across < 1.6 * (1 - along / len) + 0.35) return along > len - 1.6 ? [70, 52, 40] : jit(R, along < 4 ? [104, 150, 136] : [122, 170, 158], 16); }
   return [0, 0, 0, 0]; }, 73);
+paint(T.ANVIL_SIDE, (x, y, R) => { // a dark iron anvil (horn on the left) sitting on a wooden stump
+  if (y < 5) return (x < 3 && y > 1) || (x > 13 && y > 1) ? [0, 0, 0, 0] : jit(R, y === 0 ? [118, 124, 134] : [58, 60, 66], 8);
+  if (y < 9) return x > 4 && x < 11 ? jit(R, [48, 50, 56], 6) : [0, 0, 0, 0];
+  return x > 2 && x < 13 ? jit(R, x % 4 === 0 ? [92, 62, 34] : [128, 88, 50], 10) : [0, 0, 0, 0]; }, 74);
+paint(T.ANVIL_TOP, (x, y, R) => (y > 3 && y < 12) ? jit(R, (x + y) % 7 === 0 ? [132, 138, 148] : [86, 90, 98], 8) : [0, 0, 0, 0], 75);
 paint(T.PRICKLY_PEAR, (x, y, R) => { // flat oval pads stacked on each other, little spines, and red-purple fruit on the top edges
   for (const [cx, cy] of [[7.5, 13], [4.5, 8.5], [10.5, 8], [7, 4]]) if (Math.hypot((x - cx) / 2.9, (y - cy) / 3.4) < 1) return (hash2(x, y, 9) < 0.1) ? [236, 228, 190] : jit(R, [88, 146, 72], 18);
   for (const [fx, fy] of [[3.5, 4.5], [11.5, 4], [7, 0.5], [9.5, 1]]) if (Math.hypot(x - fx, y - fy) < 1.3) return jit(R, [196, 40, 92], 18);
@@ -139,7 +144,7 @@ tiles(B.CRACKED_BRICK, T.CRACKED_BRICK); tiles(B.SANDSTONE, T.SANDSTONE, T.SANDS
 tiles(B.CLOCK, T.CLOCK, T.BRICK); tiles(B.RED_PAINT, T.RED_PAINT); tiles(B.BLUE_PAINT, T.BLUE_PAINT); tiles(B.VENT, T.TRAVERTINE, T.VENT);
 tiles(B.JUNIPER, T.JUNIPER); tiles(B.CAMPFIRE, T.CAMPFIRE); tiles(B.CANVAS, T.CANVAS);
 tiles(B.GOLD_GRAVEL, T.GOLD_GRAVEL); tiles(B.WEATHERED, T.WEATHERED); tiles(B.TIN_ROOF, T.TIN_ROOF); tiles(B.VAULT_STEEL, T.VAULT_STEEL);
-tiles(B.VAULT_DOOR, T.VAULT_DOOR, T.VAULT_STEEL); tiles(B.TNT, T.TNT_SIDE, T.TNT_TOP); tiles(B.SALOON_DOOR, T.SALOON_DOOR); tiles(B.HITCH_POST, T.HITCH, T.FENCE); tiles(B.WANTED, T.WANTED, T.PLANKS); tiles(B.IRON_BARS, T.IRON_BARS); tiles(B.LADDER, T.LADDER); tiles(B.CHARRED, T.CHARRED); tiles(B.AGAVE, T.AGAVE); tiles(B.PRICKLY_PEAR, T.PRICKLY_PEAR); tiles(B.TRACKBED, T.GRAVEL); tiles(B.MAT_YELLOW, T.MAT_YELLOW); tiles(B.MAT_ORANGE, T.MAT_ORANGE);
+tiles(B.ANVIL, T.ANVIL_SIDE, T.ANVIL_TOP); tiles(B.VAULT_DOOR, T.VAULT_DOOR, T.VAULT_STEEL); tiles(B.TNT, T.TNT_SIDE, T.TNT_TOP); tiles(B.SALOON_DOOR, T.SALOON_DOOR); tiles(B.HITCH_POST, T.HITCH, T.FENCE); tiles(B.WANTED, T.WANTED, T.PLANKS); tiles(B.IRON_BARS, T.IRON_BARS); tiles(B.LADDER, T.LADDER); tiles(B.CHARRED, T.CHARRED); tiles(B.AGAVE, T.AGAVE); tiles(B.PRICKLY_PEAR, T.PRICKLY_PEAR); tiles(B.TRACKBED, T.GRAVEL); tiles(B.MAT_YELLOW, T.MAT_YELLOW); tiles(B.MAT_ORANGE, T.MAT_ORANGE);
 
 // hotbar / inventory icons: full blocks as little lit 3D cubes (top + two shaded sides), plants and thin blocks as flat sprites. Cached.
 const ICON_CACHE = new Map();
@@ -149,7 +154,7 @@ function blockIcon(id, size = 32) {
   const tl = TILE[id] || [0, 0, 0, 0, 0, 0], bk = BLOCK[id] || {}, src = t => [(t % AT) * TS, Math.floor(t / AT) * TS];
   const face = (t, a, b, cc, d, e, f, shade) => { const [sx, sy] = src(t); g.setTransform(a, b, cc, d, e, f); g.drawImage(atlas, sx, sy, TS, TS, 0, 0, TS, TS);
     if (shade) { g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgba(30,16,6,${shade})`; g.fillRect(0, 0, TS, TS); g.globalCompositeOperation = "source-over"; } };
-  const sh = bk.shape, rail = id === B.RAIL_X || id === B.RAIL_Z, flat = rail || bk.cross || (sh && sh[4] - sh[1] < 0.3) || (sh && sh[3] - sh[0] < 0.5 && sh[5] - sh[2] < 0.5) || [B.SALOON_DOOR, B.IRON_BARS, B.LADDER, B.CAMPFIRE, B.HITCH_POST, B.LANTERN, B.AGAVE, B.PRICKLY_PEAR].includes(id); // thin / see-through blocks: a flat sprite
+  const sh = bk.shape, rail = id === B.RAIL_X || id === B.RAIL_Z, flat = rail || bk.cross || (sh && sh[4] - sh[1] < 0.3) || (sh && sh[3] - sh[0] < 0.5 && sh[5] - sh[2] < 0.5) || [B.SALOON_DOOR, B.IRON_BARS, B.LADDER, B.CAMPFIRE, B.HITCH_POST, B.LANTERN, B.AGAVE, B.PRICKLY_PEAR, B.ANVIL].includes(id); // thin / see-through blocks: a flat sprite
   if (flat) { const t = rail || (sh && sh[4] - sh[1] < 0.3) ? tl[3] : tl[0]; const [sx, sy] = src(t); g.drawImage(atlas, sx, sy, TS, TS, S * 0.1, S * 0.1, S * 0.8, S * 0.8); }
   else { const u = S / 2 / TS, m = S * 0.04; // isometric: top rhombus, left and right faces
     face(tl[3], u, u / 2, -u, u / 2, S / 2, m, 0);

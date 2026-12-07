@@ -70,7 +70,7 @@ const BUY = [
   { label: "16 adobe bricks", id: B.ADOBE, n: 16, cost: 2 }, { label: "16 planks", id: B.PLANKS, n: 16, cost: 2 }, { label: "16 weathered planks", id: B.WEATHERED, n: 16, cost: 2 },
   { label: "16 red bricks", id: B.BRICK, n: 16, cost: 3 }, { label: "8 glass", id: B.GLASS, n: 8, cost: 3 }, { label: "8 fence posts", id: B.FENCE, n: 8, cost: 2 }, { label: "4 rails", id: B.RAIL_X, n: 4, cost: 2 },
   { label: "4 lanterns", id: B.LANTERN, n: 4, cost: 3 }, { label: "2 hitching posts", id: B.HITCH_POST, n: 2, cost: 2 }, { label: "8 hay bales", id: B.HAY, n: 8, cost: 2 },
-  { label: "8 turquoise blocks", id: B.TURQUOISE, n: 8, cost: 5 }, { label: "8 tin roof", id: B.TIN_ROOF, n: 8, cost: 3 }, { label: "4 saloon doors", id: B.SALOON_DOOR, n: 4, cost: 3 },
+  { label: "8 turquoise blocks", id: B.TURQUOISE, n: 8, cost: 5 }, { label: "Anvil (your own forge)", id: B.ANVIL, n: 1, cost: 12 }, { label: "8 tin roof", id: B.TIN_ROOF, n: 8, cost: 3 }, { label: "4 saloon doors", id: B.SALOON_DOOR, n: 4, cost: 3 },
 ];
 let boardTown = null;
 function openBoard(b) {
@@ -93,7 +93,7 @@ function openBoard(b) {
   if (shopDiscount(boardTown) < 1) h += `<p>🏷️ You saved this town's trap shop: <b>25% off</b> everything here!</p>`;
   h += `<div class="grid">${BUY.map((o, i) => `<button data-act="buy" data-k="${i}" ${G.gold < shopCost(o) ? "disabled" : ""}><img src="${blockIcon(o.id, 24)}"> ${o.label}<br><small>${shopCost(o)} gold${shopCost(o) < o.cost ? " 🏷️" : ""}</small></button>`).join("")}</div>`;
   h += distilHtml();
-  h += forgeHtml();
+  h += forgeHtml(); h += gliderForgeHtml();
   h += kitHtml(b.town); h += travelHtml(b.town);
   h += `<button class="close" data-act="close">Close (Esc)</button>`;
   openPanel(h, (act2, k) => {
@@ -102,6 +102,7 @@ function openBoard(b) {
       regenArea(t.cx - 64, t.cz - 44, t.cx + 50, t.cz + 50); SFX.fanfare(); SFX.cheer(); toast(`🏗️ Santa Fe built its ${s.name}! ${s.text}`); storyEvent("stage" + G.town.stage); G.saveDirty = true; }
     if (act2 === "job") return startJob(k);
     if (act2 === "forge") forge(+k);
+    if (act2 === "glider") forgeGlider();
     if (act2 === "distil") distil();
     if (act2 === "kit") buyKit(k);
     if (act2 === "ride") return rideTo(k);

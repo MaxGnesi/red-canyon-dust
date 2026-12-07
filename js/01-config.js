@@ -33,9 +33,9 @@ const B = {
   GOLD_ORE: 27, SILVER_ORE: 28, COAL_ORE: 29, TURQUOISE: 30, LEAVES: 31, FLOWER: 32, HAY: 33, FENCE: 34,
   TOWN_BOARD: 35, LANTERN: 36, FOSSIL: 37, GOLD_BLOCK: 38, CRACKED_BRICK: 39, SANDSTONE: 40, SHINGLE: 41,
   WHITEWASH: 42, CLOCK: 43, RED_PAINT: 44, BLUE_PAINT: 45, VENT: 46, JUNIPER: 47, MAT_YELLOW: 48, MAT_ORANGE: 49, CAMPFIRE: 50, CANVAS: 51,
-  GOLD_GRAVEL: 52, WEATHERED: 53, TIN_ROOF: 54, VAULT_STEEL: 55, VAULT_DOOR: 56, TNT: 57, SALOON_DOOR: 58, HITCH_POST: 59, WANTED: 60, IRON_BARS: 61, LADDER: 62, CHARRED: 63, TRACKBED: 64, AGAVE: 65, PRICKLY_PEAR: 66,
+  GOLD_GRAVEL: 52, WEATHERED: 53, TIN_ROOF: 54, VAULT_STEEL: 55, VAULT_DOOR: 56, TNT: 57, SALOON_DOOR: 58, HITCH_POST: 59, WANTED: 60, IRON_BARS: 61, LADDER: 62, CHARRED: 63, TRACKBED: 64, AGAVE: 65, PRICKLY_PEAR: 66, ANVIL: 67,
 };
-const NBLOCKS = 67;
+const NBLOCKS = 68;
 
 // name, hardness (seconds by hand; pickaxe is 3x faster), flags
 // solid: you bump into it. opaque: hides faces behind it and casts shade. glow: lit at night.
@@ -109,6 +109,7 @@ defBlock(B.CHARRED, "Charred timber", { hard: 0.5, drop: 0 });
 defBlock(B.TRACKBED, "Railroad track", { hard: Infinity, drop: 0 });
 // desert plants you can harvest: agave hearts (roast, then distil into tequila) and prickly pear fruit (boil into candy)
 defBlock(B.AGAVE, "Blue agave", { solid: false, opaque: false, hard: 0.5, shape: [0.05, 0, 0.05, 0.95, 0.9, 0.95], cross: 1, drop: 0 });
+defBlock(B.ANVIL, "Blacksmith's anvil", { opaque: false, hard: 1.5, shape: [0.05, 0, 0.1, 0.95, 0.95, 0.9] });
 defBlock(B.PRICKLY_PEAR, "Prickly pear cactus", { solid: false, opaque: false, hard: 0.3, shape: [0.1, 0, 0.1, 0.9, 1, 0.9], cross: 1, drop: 0 });
 function isRail(b) { return b === B.RAIL_X || b === B.RAIL_Z || b === B.TRACKBED; }
 
