@@ -44,10 +44,11 @@ function tb(ctx) {
       T.walls(x0, L + 1, z0, x1, L + hgt, z1, wall); T.box(x0, L + hgt + 1, z0, x1, L + hgt + 1, z1, roof);
       if (o.parapet) T.walls(x0, L + hgt + 2, z0, x1, L + hgt + 2, z1, wall);
       const [dx, dz] = o.door || [Math.round((x0 + x1) / 2), z1];
-      T.box(dx, L + 1, dz, dx, L + 3, dz, 0); if (o.doorColor && hgt >= 4) { /* painted door frame */ T.set(dx, L + 4, dz, o.doorColor); } // doors are 3 tall: people are 2+ blocks with their hats
+      const alongX = dz === z0 || dz === z1, w2 = o.narrow ? 0 : 1, ex = alongX ? dx + w2 : dx, ez = alongX ? dz : dz + w2; // double doors: 2 wide, 3 tall (people are 2+ blocks with hats)
+      T.box(dx, L + 1, dz, ex, L + 3, ez, 0); if (o.doorColor && hgt >= 4) { /* painted door frame */ T.box(dx, L + 4, dz, ex, L + 4, ez, o.doorColor); }
       if (o.windows !== false) for (let x = x0 + 2; x < x1 - 1; x += 3) if (Math.abs(x - dx) > 1) { T.set(x, L + 2, z0, B.GLASS); T.set(x, L + 2, z1, o.boarded ? B.PLANKS : B.GLASS); }
       if (o.vigas) for (let x = x0 + 1; x < x1; x += 2) { T.set(x, L + hgt, z0 - 1, B.LOG); T.set(x, L + hgt, z1 + 1, B.LOG); } // roof beams poking out
-      if (o.lantern) { if (dz === z0 || dz === z1) T.set(dx + 1, L + 3, dz + (dz === z1 ? 1 : -1), B.LANTERN); else T.set(dx + (dx === x1 ? 1 : -1), L + 3, dz + 1, B.LANTERN); }
+      if (o.lantern) { if (dz === z0 || dz === z1) T.set(dx + 2, L + 3, dz + (dz === z1 ? 1 : -1), B.LANTERN); else T.set(dx + (dx === x1 ? 1 : -1), L + 3, dz + 2, B.LANTERN); } // beside the double door
     },
     // a gabled roof running along x (planks under shingles)
     gable(x0, z0, x1, z1, y, mat) { let a = z0 - 1, b = z1 + 1, yy = y; while (a <= b) { T.box(x0 - 1, yy, a, x1 + 1, yy, a, mat); T.box(x0 - 1, yy, b, x1 + 1, yy, b, mat);
@@ -56,7 +57,7 @@ function tb(ctx) {
     falseFront(x0, z0, x1, z1, L, facadeZ, wall, trim, R, sign, kind) { const hgt = 4 + Math.floor(R() * 2), out = facadeZ === z1 ? 1 : -1;
       T.house(x0, z0, x1, z1, L, hgt, wall, B.SHINGLE, { door: [Math.round((x0 + x1) / 2), facadeZ], windows: true, lantern: true });
       if (kind) T.interior(kind, x0, x1, facadeZ === z1 ? z0 : z1, out, facadeZ, L);
-      if (kind && kind.startsWith("saloon")) T.set(Math.round((x0 + x1) / 2), L + 1, facadeZ, B.SALOON_DOOR);
+      if (kind && kind.startsWith("saloon")) T.box(Math.round((x0 + x1) / 2), L + 1, facadeZ, Math.round((x0 + x1) / 2) + 1, L + 1, facadeZ, B.SALOON_DOOR);
       if (sign) addSign((x0 + x1 + 1) / 2, L + hgt + 2.5, facadeZ + (out > 0 ? 1 : 0), out > 0 ? "pz" : "nz", sign, x1 - x0 + 0.4, 1.3);
       T.box(x0, L + hgt + 1, facadeZ, x1, L + hgt + 3, facadeZ, wall); T.box(x0, L + hgt + 4, facadeZ, x1, L + hgt + 4, facadeZ, trim);
       T.gable(x0, Math.min(z0, z1), x1, Math.max(z0, z1), L + hgt + 1, B.SHINGLE);
@@ -73,7 +74,7 @@ function tb(ctx) {
       for (const x of [x0, x1]) T.box(x, L + 1, facadeZ + out * 3, x, L + 3, facadeZ + out * 3, B.LOG);                                  // posts holding it up
       T.box(x0, L + hgt + 1, facadeZ, x1, L + hgt + 3, facadeZ, wall); T.box(x0, L + hgt + 4, facadeZ, x1, L + hgt + 4, facadeZ, trim);
       T.gable(x0, Math.min(z0, z1), x1, Math.max(z0, z1), L + hgt + 1, B.SHINGLE); T.box(x0, L + hgt + 1, facadeZ, x1, L + hgt + 3, facadeZ, wall); T.box(x0, L + hgt + 4, facadeZ, x1, L + hgt + 4, facadeZ, trim);
-      if (kind === "saloon") { T.set(dx, L + 1, facadeZ, B.SALOON_DOOR); T.set(dx, L + 2, facadeZ, 0); }
+      if (kind === "saloon") { T.box(dx, L + 1, facadeZ, dx + 1, L + 1, facadeZ, B.SALOON_DOOR); T.box(dx, L + 2, facadeZ, dx + 1, L + 2, facadeZ, 0); }
       T.interior(kind, x0, x1, back, out, facadeZ, L);
       addSign((x0 + x1 + 1) / 2, L + hgt + 2.5, facadeZ + (out > 0 ? 1 : 0), out > 0 ? "pz" : "nz", sign, x1 - x0 + 0.4, 1.6); },
     // simple interiors so walking inside feels rewarding. back: z of the back wall, dir: +1/-1 from the back toward the street (= "out" of the facade)
@@ -488,7 +489,7 @@ function buildCheyenne() {
         T.box(fx - dir, L + 1, z + 1, fx - dir, L + 2, z + 1, B.WEATHERED); saloonSpot(fx - dir, L + 1, z + 1, "piano"); saloonSpot(fx - dir, L + 2, z + 1, "piano");
         T.box(back + dir * 4, L + 1, z + 2, back + dir * 4, L + 1, z + 2, B.SANDSTONE); T.set(mx + dir, L + 1, z + 2, B.SANDSTONE);              // marble-top tables
         T.box(mx, L + hh - 1, z + 3, mx, L + hh, z + 3, B.FENCE); for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) T.set(mx + a, L + hh - 2, z + 3 + b, B.LANTERN); // lantern chandelier
-        T.set(fx, L + 1, z + 3, B.SALOON_DOOR); }
+        T.box(fx, L + 1, z + 3, fx, L + 1, z + 4, B.SALOON_DOOR); }
       else furnishCheyenneShop(T, nm, x0, x1, z, z + 7, L, hh, side);
       if (!grand) { T.gable(x0 + 1, z, x1 - 1, z + 7, L + hh + 1, B.SHINGLE); T.box(fx, L + hh + 1, z, fx, L + hh + 3, z + 7, wall); T.box(fx, L + hh + 4, z + 1, fx, L + hh + 4, z + 6, wall); } // false front hides the gable
       T.box(fx, L + hh + (grand ? 1 : 3), z, fx, L + hh + (grand ? 1 : 3), z + 7, B.SANDSTONE);
