@@ -1,0 +1,357 @@
+// ============================================================================
+// 05-towns.js — the four towns, the canyon hideout and the landmarks.
+// Each builder registers with addFeature() and is re-run, clipped, for every chunk
+// it touches, so it must be deterministic (no Math.random: use the town's rng).
+// Real-world details come from the research notes in BLUEPRINT.md.
+// ============================================================================
+"use strict";
+const INFO = [];     // readable plaques: { x, y, z, title, text }
+const CORRALS = [];  // { name, x0, z0, x1, z1 } fenced pens used by jobs
+const BOARDS = [];   // { x, y, z, town }
+// Protected landmarks ("magic walls", as in Sakura Ancient World): famous buildings and natural wonders can't be
+// broken, and clicking them tells you about them. Everything else, and every block you place, is yours to dig and build.
+const MONUMENTS = []; // { x0, y0, z0, x1, y1, z1, title, text, allow: Set of blocks that CAN be broken (heist weak spots) }
+function mon(x0, y0, z0, x1, y1, z1, title, text, allow = []) { MONUMENTS.push({ x0: Math.min(x0, x1), y0, z0: Math.min(z0, z1), x1: Math.max(x0, x1), y1, z1: Math.max(z0, z1), title, text, allow: new Set(allow) }); }
+function monumentAt(x, y, z) {
+  for (const m of MONUMENTS) if (x >= m.x0 && x <= m.x1 && z >= m.z0 && z <= m.z1 && y >= m.y0 && y <= m.y1) return m;
+  const t = terrain(x, z);
+  if (y >= t.h) return null; // only the landform itself, not what's built on top
+  if (t.sub === SUB.BUTTE && y > 23) return NAT.butte;
+  if (t.sub === SUB.CHIMNEY) return NAT.chimney;
+  if (t.sub === SUB.TENT && y > 22) return NAT.tent;
+  if (t.sub === SUB.GHOST && y >= 37 && !(Math.abs(x - HIDEOUT.x) <= 16 && z > HIDEOUT.z - 22 && z < HIDEOUT.z + 16)) return NAT.ghost;
+  return null; }
+const NAT = {
+  butte: { title: "Monument Valley–style butte", text: "The real Monument Valley is a Navajo Nation Tribal Park. Its buttes are layers of sandstone carved by wind and water over millions of years.", allow: new Set() },
+  chimney: { title: "Chimney Rock", text: "A tall spire of Entrada sandstone. Its harder cap keeps the soft rock underneath from washing away.", allow: new Set() },
+  tent: { title: "Tent Rocks", text: "Cones of soft volcanic ash rock, each protected by a harder caprock. Kasha-Katuwe means 'white cliffs' in the Keresan language of Cochiti Pueblo.", allow: new Set() },
+  ghost: { title: "Striped cliffs", text: "Red, orange and cream bands of rock laid down over millions of years. Painters and scientists love these cliffs.", allow: new Set() },
+};
+function playerPlaced(x, y, z) { const m = G.edits.get(ck(x >> 4, z >> 4)); if (!m) return false; const v = m.get((x & 15) + (z & 15) * CH + y * CH * CH); return v !== undefined && v !== 0; }
+function magicWall(x, y, z, b) { if (playerPlaced(x, y, z)) return null; const m = monumentAt(x, y, z); if (!m || m.allow.has(b)) return null; return m; }
+
+// Clipped building helpers bound to one chunk context
+function tb(ctx) {
+  const X0 = ctx.x0, Z0 = ctx.z0, X1 = X0 + CH - 1, Z1 = Z0 + CH - 1;
+  const T = {
+    set: (x, y, z, b) => ctx.set(x, y, z, b),
+    box(x0, y0, z0, x1, y1, z1, b) { if (x0 > x1) [x0, x1] = [x1, x0]; if (z0 > z1) [z0, z1] = [z1, z0];
+      for (let x = Math.max(x0, X0); x <= Math.min(x1, X1); x++) for (let z = Math.max(z0, Z0); z <= Math.min(z1, Z1); z++) for (let y = y0; y <= y1; y++) ctx.set(x, y, z, b); },
+    walls(x0, y0, z0, x1, y1, z1, b) { for (let x = Math.max(x0, X0); x <= Math.min(x1, X1); x++) for (let z = Math.max(z0, Z0); z <= Math.min(z1, Z1); z++) if (x === x0 || x === x1 || z === z0 || z === z1) for (let y = y0; y <= y1; y++) ctx.set(x, y, z, b); },
+    // a simple house: floor, walls, flat roof, door gap, windows
+    house(x0, z0, x1, z1, L, hgt, wall, roof, o = {}) {
+      T.box(x0, L, z0, x1, L, z1, o.floor || B.PLANKS); T.box(x0 + 1, L + 1, z0 + 1, x1 - 1, L + hgt, z1 - 1, 0);
+      T.walls(x0, L + 1, z0, x1, L + hgt, z1, wall); T.box(x0, L + hgt + 1, z0, x1, L + hgt + 1, z1, roof);
+      if (o.parapet) T.walls(x0, L + hgt + 2, z0, x1, L + hgt + 2, z1, wall);
+      const [dx, dz] = o.door || [Math.round((x0 + x1) / 2), z1];
+      T.box(dx, L + 1, dz, dx, L + 2, dz, 0); if (o.doorColor) { /* painted door frame */ T.set(dx, L + 3, dz, o.doorColor); }
+      if (o.windows !== false) for (let x = x0 + 2; x < x1 - 1; x += 3) if (Math.abs(x - dx) > 1) { T.set(x, L + 2, z0, B.GLASS); T.set(x, L + 2, z1, o.boarded ? B.PLANKS : B.GLASS); }
+      if (o.vigas) for (let x = x0 + 1; x < x1; x += 2) { T.set(x, L + hgt, z0 - 1, B.LOG); T.set(x, L + hgt, z1 + 1, B.LOG); } // roof beams poking out
+      if (o.lantern) { if (dz === z0 || dz === z1) T.set(dx + 1, L + 3, dz + (dz === z1 ? 1 : -1), B.LANTERN); else T.set(dx + (dx === x1 ? 1 : -1), L + 3, dz + 1, B.LANTERN); }
+    },
+    // a gabled roof running along x (planks under shingles)
+    gable(x0, z0, x1, z1, y, mat) { let a = z0 - 1, b = z1 + 1, yy = y; while (a <= b) { T.box(x0 - 1, yy, a, x1 + 1, yy, a, mat); T.box(x0 - 1, yy, b, x1 + 1, yy, b, mat);
+      if (a !== b) { T.box(x0, yy, a + 1, x0, yy, b - 1, B.PLANKS); T.box(x1, yy, a + 1, x1, yy, b - 1, B.PLANKS); } a++; b--; yy++; } },
+    // a false-front store: tall square facade hiding a gabled roof (Tombstone / Virginia City)
+    falseFront(x0, z0, x1, z1, L, facadeZ, wall, trim, R, sign, kind) { const hgt = 4 + Math.floor(R() * 2), out = facadeZ === z1 ? 1 : -1;
+      T.house(x0, z0, x1, z1, L, hgt, wall, B.SHINGLE, { door: [Math.round((x0 + x1) / 2), facadeZ], windows: true, lantern: true });
+      if (kind) T.interior(kind, x0, x1, facadeZ === z1 ? z0 : z1, -out, facadeZ, L);
+      if (sign) addSign((x0 + x1 + 1) / 2, L + hgt + 2.5, facadeZ + (out > 0 ? 1 : 0), out > 0 ? "pz" : "nz", sign, x1 - x0 + 0.4, 1.3);
+      T.box(x0, L + hgt + 1, facadeZ, x1, L + hgt + 3, facadeZ, wall); T.box(x0, L + hgt + 4, facadeZ, x1, L + hgt + 4, facadeZ, trim);
+      T.gable(x0, Math.min(z0, z1), x1, Math.max(z0, z1), L + hgt + 1, B.SHINGLE);
+      T.box(x0, L + hgt + 1, facadeZ, x1, L + hgt + 3, facadeZ, wall); T.box(x0, L + hgt + 4, facadeZ, x1, L + hgt + 4, facadeZ, trim); },
+    // a two-storey saloon or hotel: upper floor, stairs, swinging doors, and a railed balcony over the boardwalk
+    bigFront(x0, z0, x1, z1, L, facadeZ, wall, trim, sign, kind) { const hgt = 8, out = facadeZ === z1 ? 1 : -1, back = facadeZ === z1 ? z0 : z1, dx = Math.round((x0 + x1) / 2);
+      T.house(x0, z0, x1, z1, L, hgt, wall, B.SHINGLE, { door: [dx, facadeZ], windows: true, lantern: true });
+      T.box(x0 + 1, L + 4, z0 + 1, x1 - 1, L + 4, z1 - 1, B.PLANKS); T.box(x1 - 1, L + 4, back - out * 2, x1 - 1, L + 4, back - out * 6, 0); // upper floor with a stair well
+      for (let k = 0; k < 4; k++) T.box(x1 - 1, L + 1, back - out * (6 - k), x1 - 1, L + k, back - out * (6 - k), B.PLANKS);              // stairs up the side wall
+      for (let x = x0 + 2; x < x1 - 1; x += 3) T.box(x, L + 6, facadeZ, x, L + 7, facadeZ, B.GLASS);                                     // upper windows
+      T.box(dx, L + 5, facadeZ, dx, L + 6, facadeZ, 0);                                                                                  // door out to the balcony
+      T.box(x0, L + 4, facadeZ + out, x1, L + 4, facadeZ + out * 3, B.PLANKS);                                                           // balcony floor (over the boardwalk roof)
+      for (let x = x0; x <= x1; x++) T.set(x, L + 5, facadeZ + out * 3, B.FENCE); for (let k = 1; k <= 3; k++) { T.set(x0, L + 5, facadeZ + out * k, B.FENCE); T.set(x1, L + 5, facadeZ + out * k, B.FENCE); }
+      for (const x of [x0, x1]) T.box(x, L + 1, facadeZ + out * 3, x, L + 3, facadeZ + out * 3, B.LOG);                                  // posts holding it up
+      T.box(x0, L + hgt + 1, facadeZ, x1, L + hgt + 3, facadeZ, wall); T.box(x0, L + hgt + 4, facadeZ, x1, L + hgt + 4, facadeZ, trim);
+      T.gable(x0, Math.min(z0, z1), x1, Math.max(z0, z1), L + hgt + 1, B.SHINGLE); T.box(x0, L + hgt + 1, facadeZ, x1, L + hgt + 3, facadeZ, wall); T.box(x0, L + hgt + 4, facadeZ, x1, L + hgt + 4, facadeZ, trim);
+      if (kind === "saloon") { T.set(dx, L + 1, facadeZ, B.SALOON_DOOR); T.set(dx, L + 2, facadeZ, 0); }
+      T.interior(kind, x0, x1, back, -out, facadeZ, L);
+      addSign((x0 + x1 + 1) / 2, L + hgt + 2.5, facadeZ + (out > 0 ? 1 : 0), out > 0 ? "pz" : "nz", sign, x1 - x0 + 0.4, 1.6); },
+    // simple interiors so walking inside feels rewarding. back: z of the back wall, dir: +1/-1 from the back toward the street
+    interior(kind, x0, x1, back, dir, facadeZ, L) { const zb = back + dir;
+      if (kind === "saloon") { T.box(x0 + 1, L + 2, zb, x1 - 2, L + 2, zb, B.GLASS); T.box(x0 + 1, L + 1, zb, x1 - 2, L + 1, zb, B.PLANKS);   // bottles on a back shelf
+        T.box(x0 + 1, L + 1, zb + dir * 2, x1 - 3, L + 1, zb + dir * 2, B.WEATHERED);                                                           // the bar counter
+        for (let x = x0 + 2; x < x1 - 2; x += 3) T.set(x, L + 1, facadeZ + (facadeZ > back ? -3 : 3), B.PLANKS);                  // tables
+        T.box(x0 + 1, L + 1, facadeZ + (facadeZ > back ? -2 : 2), x0 + 1, L + 2, facadeZ + (facadeZ > back ? -2 : 2), B.WEATHERED); }        // the piano
+      if (kind === "sheriff") { T.box(x0 + 1, L + 1, zb + dir * 2, x1 - 1, L + 3, zb + dir * 2, B.IRON_BARS); T.set(x0 + 2, L + 1, zb, B.HAY);   // jail cell with a straw bed
+        T.set(x0 + 2, L + 1, facadeZ + (facadeZ > back ? -2 : 2), B.PLANKS); T.set(x1 - 1, L + 2, facadeZ + (facadeZ > back ? -1 : 1), B.WANTED); }
+      if (kind === "bank") { T.box(x0 + 1, L + 1, zb + dir * 3, x1 - 2, L + 1, zb + dir * 3, B.WEATHERED); T.box(x0 + 1, L + 2, zb + dir * 3, x1 - 2, L + 3, zb + dir * 3, B.IRON_BARS); }
+      if (kind === "store") { T.box(x0 + 1, L + 2, zb, x1 - 1, L + 2, zb, B.PLANKS); T.set(x0 + 1, L + 1, zb, B.HAY); T.set(x1 - 1, L + 1, zb, B.LOG); T.box(x0 + 2, L + 1, zb + dir * 3, x1 - 2, L + 1, zb + dir * 3, B.WEATHERED); }
+      if (kind === "hotel") for (let x = x0 + 1; x < x1 - 2; x += 3) { T.set(x, L + 5, zb, B.RED_PAINT); T.set(x, L + 5, zb + dir, B.WHITEWASH); T.set(x, L + 1, zb + dir * 3, B.WEATHERED); }
+      if (kind === "livery") { T.box(x0 + 1, L + 1, zb, x1 - 1, L + 2, zb, B.HAY); T.box(x0 + 1, L + 1, zb + dir * 3, x1 - 1, L + 1, zb + dir * 3, B.FENCE); } },
+    boardwalk(x0, z0, x1, z1, L, roofY) { T.box(x0, L, z0, x1, L, z1, B.WEATHERED); if (roofY) { T.box(x0, roofY, z0, x1, roofY, z1, B.PLANKS);
+      for (let x = x0; x <= x1; x += 4) { const zz = Math.abs(z1 - z0) > 1 ? z1 : z0; for (let y = L + 1; y < roofY; y++) T.set(x, y, zz, B.FENCE); } } },
+    fenceRing(x0, z0, x1, z1, y, gate) { for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) if ((x === x0 || x === x1 || z === z0 || z === z1) && !(gate && gate(x, z))) T.set(x, y, z, B.FENCE); },
+    cottonwood(x, z, y) { for (let k = 0; k < 5; k++) T.set(x, y + k, z, B.LOG); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let c = -1; c <= 1; c++) if (a * a + b * b + c * c * 2 <= 6) T.set(x + a, y + 6 + c, z + b, B.LEAVES); },
+    wagon(x, z, y, along) { const [dx, dz] = along ? [1, 0] : [0, 1]; for (let i = 0; i < 4; i++) { T.set(x + dx * i, y + 1, z + dz * i, B.PLANKS); T.set(x + dx * i, y + 2, z + dz * i, B.WHITEWASH); T.set(x + dx * i + dz, y + 2, z + dz * i + dx, B.WHITEWASH); T.set(x + dx * i, y + 3, z + dz * i, B.WHITEWASH); T.set(x + dx * i + dz, y + 3, z + dz * i + dx, B.WHITEWASH); T.set(x + dx * i + dz, y + 1, z + dz * i + dx, B.PLANKS); } },
+    board(x, y, z) { T.set(x, y, z, B.FENCE); T.set(x, y + 1, z, B.TOWN_BOARD); },
+  };
+  return T; }
+
+// ---------- Painted wooden signs on the false fronts (flat lit planes, made once) ----------
+const SIGNS = new Map(), CHEY_SIGNS = ["HOTEL", "TELEGRAPH", "BANK", "SALOON", "LAND OFFICE", "DRY GOODS", "BOOTS & SADDLES", "NEWSPAPER", "OPERA HOUSE", "DRUGSTORE", "GRAND HOTEL", "MERCANTILE", "BARBER", "BAKERY"];
+function addSign(x, y, z, face, text, w, h) { if (!text) return; addDecal(x, y, z, face, w, h, (g, c) => {
+  g.fillStyle = "#6a4626"; g.fillRect(0, 0, c.width, c.height); for (let yy = 0; yy < c.height; yy += 12) { g.fillStyle = yy % 24 ? "#7a5430" : "#6e4a28"; g.fillRect(0, yy, c.width, 11); }
+  g.strokeStyle = "#3a2410"; g.lineWidth = 5; g.strokeRect(3, 3, c.width - 6, c.height - 6);
+  let fs = Math.floor(c.height * 0.62); g.font = `bold ${fs}px Georgia, serif`; while (g.measureText(text).width > c.width - 24 && fs > 10) { fs--; g.font = `bold ${fs}px Georgia, serif`; }
+  g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#2a1608"; g.fillText(text, c.width / 2 + 2, c.height / 2 + 3); g.fillStyle = "#f4dc9a"; g.fillText(text, c.width / 2, c.height / 2); }); }
+// a flat painted panel on a wall (signs, barn doors). face: which way it looks (px/nx/pz/nz). Made once per spot.
+function addDecal(x, y, z, face, w, h, draw) {
+  const key = `${x},${y},${z},${face}`; if (SIGNS.has(key) || !G.scene) return;
+  const c = document.createElement("canvas"), px = 48; c.width = Math.round(w * px); c.height = Math.round(h * px); const g = c.getContext("2d"); draw(g, c);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: t }));
+  const d = 0.03; if (face === "pz") m.position.set(x, y, z + d); else if (face === "nz") { m.position.set(x, y, z - d); m.rotation.y = Math.PI; }
+  else if (face === "px") { m.position.set(x + d, y, z); m.rotation.y = Math.PI / 2; } else { m.position.set(x - d, y, z); m.rotation.y = -Math.PI / 2; }
+  G.scene.add(m); SIGNS.set(key, m); }
+
+function info(x, y, z, title, text) { INFO.push({ x, y, z, title, text }); }
+
+// ---------- SANTA FE (New Mexico) — Act 1 home base ----------
+function buildSantaFe() {
+  const t = TOWNS.find(t => t.key === "santafe"), cx = t.cx, cz = t.cz, L = t.L;
+  BOARDS.push({ x: cx + 3, y: L + 2, z: cz + 3, town: "santafe" });
+  CORRALS.push({ name: "Santa Fe ranch corral", x0: cx - 58, z0: cz - 8, x1: cx - 42, z1: cz + 8 });
+  info(cx, L + 6, cz, "Soldiers' Monument", "This stone obelisk was put up in Santa Fe's plaza in 1867.");
+  info(cx, L + 4, cz - 26, "Palace of the Governors", "Built around 1610–1618, it is called the oldest public building in the U.S. still in use. Its long porch on posts is called a portal.");
+  info(cx + 26, L + 4, cz + 26, "San Miguel Chapel", "Often called the oldest church in the U.S. Its first written record is from 1628, and it was rebuilt in 1710.");
+  info(cx - 28, L + 4, cz + 28, "Loretto Chapel", "Finished in 1878. Legend says a mystery carpenter built its spiral staircase with no centre pole, then vanished without being paid.");
+  info(cx + 33, L + 4, cz - 4, "Cathedral of St. Francis (being built)", "Built from 1869 to 1886. The builders ran out of money, so its pointy steeples were never added!");
+  info(cx + 20, L + 3, cz + 20, "End of the Santa Fe Trail", "Wagons took about two months to cross about 1,400 km from Missouri to this plaza.");
+  info(cx - 50, L + 3, cz - 9, "Ranch corral", "Bring roped horses and cows here for Frontier Jobs.");
+  mon(cx - 1, L + 1, cz - 1, cx + 1, L + 6, cz + 1, "Soldiers' Monument", "This stone obelisk was put up in Santa Fe's plaza in 1867.");
+  mon(cx - 26, L, cz - 34, cx + 26, L + 6, cz - 21, "Palace of the Governors", "Built around 1610–1618, it is called the oldest public building in the U.S. still in use.");
+  mon(cx + 22, L, cz + 22, cx + 30, L + 11, cz + 40, "San Miguel Chapel", "Often called the oldest church in the U.S. Its first written record is from 1628; it was rebuilt in 1710.");
+  mon(cx + 32, L, cz + 30, cx + 37, L + 5, cz + 39, "The 'Oldest House'", "A tiny two-room adobe house with walls of sun-dried mud bricks. 'Oldest' is a local claim.");
+  mon(cx - 33, L, cz + 27, cx - 23, L + 14, cz + 45, "Loretto Chapel", "Finished in 1878, famous for its mysterious spiral staircase.");
+  mon(cx + 27, L, cz - 15, cx + 46, L + 17, cz + 7, "Cathedral of St. Francis (being built)", "Built from 1869 to 1886. Its pointy steeples were never added: the builders ran out of money!");
+  addFeature(cx - 64, cz - 44, cx + 50, cz + 50, ctx => {
+    const T = tb(ctx), R = rng(1610), st = G.town.stage;
+    // plaza: packed earth with gravel paths, cottonwoods, the obelisk, the town board
+    T.box(cx - 20, L, cz - 20, cx + 20, L, cz + 20, B.DIRT);
+    T.box(cx - 1, L, cz - 20, cx + 1, L, cz + 20, B.GRAVEL); T.box(cx - 20, L, cz - 1, cx + 20, L, cz + 1, B.GRAVEL);
+    T.box(cx - 1, L + 1, cz - 1, cx + 1, L + 1, cz + 1, B.SANDSTONE); T.box(cx, L + 2, cz, cx, L + 5, cz, B.SANDSTONE); T.set(cx, L + 6, cz, B.GOLD_BLOCK);
+    for (const [a, b] of [[-12, -12], [12, -12], [-12, 12], [12, 12], [-6, -16], [6, 16]]) T.cottonwood(cx + a, cz + b, L + 1);
+    T.board(cx + 3, L + 1, cz + 3);
+    // Palace of the Governors: a long one-storey adobe on the north side with a portal along its front
+    T.house(cx - 26, cz - 34, cx + 26, cz - 24, L, 4, B.ADOBE, B.ADOBE, { door: [cx, cz - 24], vigas: true, parapet: true, doorColor: B.BLUE_PAINT });
+    for (let x = cx - 22; x <= cx + 22; x += 8) T.set(x, L + 4, cz - 22, B.LANTERN);                // lanterns hung along the portal
+    T.box(cx - 26, L + 5, cz - 23, cx + 26, L + 5, cz - 21, B.PLANKS); for (let x = cx - 26; x <= cx + 26; x += 4) T.box(x, L + 1, cz - 21, x, L + 4, cz - 21, B.LOG);
+    // adobe houses around the plaza (boarded up until the town is rebuilt)
+    const homes = [[-36, -14, -26, -4], [-36, 2, -26, 12], [26, 2, 36, 12], [-14, 24, -4, 33], [4, 24, 14, 33], [-36, 18, -26, 26]];
+    homes.forEach(([a, b, c, d], i) => T.house(cx + a, cz + b, cx + c, cz + d, L, 3 + (i % 2), B.ADOBE, B.ADOBE, { vigas: true, parapet: true, boarded: st < 2 + (i % 3), lantern: st >= 2 + (i % 3), doorColor: i % 2 ? B.BLUE_PAINT : B.TURQUOISE, door: [cx + Math.round((a + c) / 2), cz + (b > 0 ? b : d)] }));
+    // San Miguel Chapel (south-east): thick walls and a square bell tower
+    T.house(cx + 22, cz + 22, cx + 30, cz + 40, L, 6, B.ADOBE, B.ADOBE, { door: [cx + 26, cz + 22], windows: false, parapet: true });
+    T.box(cx + 24, L + 7, cz + 22, cx + 28, L + 11, cz + 25, B.ADOBE); T.box(cx + 25, L + 9, cz + 22, cx + 27, L + 10, cz + 25, 0); T.set(cx + 26, L + 10, cz + 23, B.GOLD_BLOCK);
+    // the "Oldest House" next to it
+    T.house(cx + 32, cz + 30, cx + 37, cz + 39, L, 3, B.ADOBE, B.ADOBE, { door: [cx + 34, cz + 30], vigas: true, windows: false });
+    // Loretto Chapel (south-west): stone, pointed roof, tall windows
+    T.house(cx - 32, cz + 28, cx - 24, cz + 44, L, 6, B.SANDSTONE, B.SANDSTONE, { door: [cx - 28, cz + 28] });
+    T.gable(cx - 32, cz + 28, cx - 24, cz + 44, L + 7, B.SHINGLE);
+    for (let z = cz + 31; z < cz + 43; z += 3) { T.box(cx - 32, L + 2, z, cx - 32, L + 5, z, B.GLASS); T.box(cx - 24, L + 2, z, cx - 24, L + 5, z, B.GLASS); }
+    // Cathedral (east), still being built: two flat-topped towers with scaffolding
+    T.house(cx + 28, cz - 14, cx + 46, cz + 6, L, 7, B.SANDSTONE, B.SANDSTONE, { door: [cx + 28, cz - 4] });
+    for (const z of [cz - 14, cz + 2]) { T.box(cx + 28, L + 8, z, cx + 32, L + 16, z + 4, B.SANDSTONE); T.box(cx + 29, L + 13, z + 1, cx + 31, L + 14, z + 3, 0); }
+    for (let y = L + 1; y <= L + 17; y++) { T.set(cx + 27, y, cz - 15, B.FENCE); T.set(cx + 27, y, cz + 7, B.FENCE); if (y % 4 === 0) T.box(cx + 27, y, cz - 15, cx + 27, y, cz + 7, B.PLANKS); }
+    // End of the Trail: covered wagons at the plaza's south-east corner
+    T.wagon(cx + 16, cz + 18, L, true); T.wagon(cx + 15, cz + 22, L, false);
+    // ranch corral (west): jobs bring horses and cows here
+    T.box(cx - 58, L, cz - 8, cx - 42, L, cz + 8, B.DIRT); T.fenceRing(cx - 58, cz - 8, cx - 42, cz + 8, L + 1, (x, z) => x === cx - 42 && Math.abs(z - cz) <= 1);
+    T.box(cx - 57, L + 1, cz - 7, cx - 56, L + 1, cz - 6, B.HAY);
+    // ---- rebuild stages ----
+    if (st >= 1) { // water tower
+      const wx = cx - 16, wz = cz - 30; for (const [a, b] of [[0, 0], [3, 0], [0, 3], [3, 3]]) T.box(wx + a, L + 1, wz + b, wx + a, L + 6, wz + b, B.LOG);
+      T.walls(wx - 1, L + 7, wz - 1, wx + 4, L + 10, wz + 4, B.PLANKS); T.box(wx, L + 7, wz, wx + 3, L + 9, wz + 3, B.WATER); T.box(wx - 1, L + 11, wz - 1, wx + 4, L + 11, wz + 4, B.SHINGLE);
+      T.box(cx - 8, L + 1, cz - 18, cx - 5, L + 1, cz - 18, B.PLANKS); T.box(cx - 7, L + 1, cz - 18, cx - 6, L + 1, cz - 18, B.WATER); } // horse trough
+    if (st >= 2) { // stable with hay, next to the corral
+      T.house(cx - 58, cz - 22, cx - 44, cz - 12, L, 4, B.PLANKS, B.SHINGLE, { door: [cx - 51, cz - 12] }); T.gable(cx - 58, cz - 22, cx - 44, cz - 12, L + 5, B.SHINGLE);
+      T.box(cx - 57, L + 1, cz - 21, cx - 55, L + 2, cz - 20, B.HAY); }
+    if (st >= 3) { // blacksmith: brick with a glowing forge
+      T.house(cx + 26, cz + 14, cx + 34, cz + 20, L, 4, B.BRICK, B.SHINGLE, { door: [cx + 30, cz + 14] }); T.box(cx + 32, L + 1, cz + 18, cx + 33, L + 1, cz + 19, B.LANTERN); T.set(cx + 28, L + 1, cz + 18, B.STONE); }
+    if (st >= 4) { // bakery with a beehive horno oven
+      T.house(cx - 26, cz - 18, cx - 18, cz - 10, L, 3, B.ADOBE, B.ADOBE, { door: [cx - 22, cz - 10], vigas: true });
+      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let c = 0; c <= 2; c++) if (a * a + b * b + c * c * 1.6 <= 5) T.set(cx - 22 + a, L + 1 + c, cz - 6 + b, B.ADOBE); T.set(cx - 22, L + 1, cz - 8, 0); }
+    if (st >= 5) { // festival lanterns strung across the plaza
+      for (let k = -18; k <= 18; k += 3) { T.set(cx + k, L + 7, cz - 18, B.LANTERN); T.set(cx + k, L + 7, cz + 18, B.LANTERN); T.set(cx - 18, L + 7, cz + k, B.LANTERN); T.set(cx + 18, L + 7, cz + k, B.LANTERN); }
+      for (const [a, b] of [[-18, -18], [18, -18], [-18, 18], [18, 18]]) T.box(cx + a, L + 1, cz + b, cx + a, L + 6, cz + b, B.LOG); }
+  }); }
+
+// ---------- TOMBSTONE (Arizona) ----------
+function buildTombstone() {
+  const t = TOWNS.find(t => t.key === "tombstone"), cx = t.cx, cz = t.cz, L = t.L;
+  BOARDS.push({ x: cx + 2, y: L + 2, z: cz + 8, town: "tombstone" });
+  info(cx, L + 3, cz, "Allen Street", "Tombstone's main street, with wooden boardwalks so people could keep their boots out of the dust.");
+  info(cx + 38, L + 4, cz - 14, "Bird Cage Theatre", "Opened in 1881. Travelling performers sang and danced here, with balcony boxes shaped like bird cages.");
+  info(cx - 22, L + 3, cz - 24, "O.K. Corral", "A livery stable: a place to feed, rent and keep horses.");
+  info(cx, L + 3, cz + 34, "Silver mine", "Tombstone sat right on top of its silver mines. Miners dug tunnels under the town.");
+  info(cx - 30, L + 4, cz + 12, "Frontier Bank", "Baron Ironjaw keeps the town's stolen deeds in this vault... for now.");
+  mon(cx + 30, L, cz - 28, cx + 44, L + 8, cz - 10, "Bird Cage Theatre", "Opened in 1881: a music hall where travelling performers sang and danced.");
+  mon(cx - 36, L, cz - 40, cx - 26, L + 10, cz - 33, "O.K. Corral stable", "A livery stable, where people fed, rented and kept their horses.");
+  mon(cx - 36, L, cz + 10, cx - 22, L + 7, cz + 22, "Frontier Bank", "Baron Ironjaw's bank. Its walls are too strong to break... except, maybe, a cracked spot or the skylight?", [B.CRACKED_BRICK, B.GLASS]);
+  mon(cx - 2, L + 1, cz + 30, cx + 2, L + 10, cz + 34, "Mine headframe", "A tall wooden frame over a mine shaft, with a wheel to lift ore carts.");
+  addFeature(cx - 50, cz - 40, cx + 50, cz + 60, ctx => {
+    const T = tb(ctx), R = rng(1879);
+    T.box(cx - 46, L, cz - 6, cx + 46, L, cz + 6, B.SAND);                                    // Allen Street
+    T.boardwalk(cx - 44, cz - 9, cx + 44, cz - 7, L, L + 4); T.boardwalk(cx - 44, cz + 7, cx + 44, cz + 9, L, L + 4);
+    const NORTH = { [-44]: ["GENERAL STORE", "store"], [-36]: ["SHERIFF", "sheriff"], [-20]: ["BARBER"], [4]: ["ASSAY OFFICE", "bank"], [12]: ["GUNSMITH", "store"], [20]: ["DRY GOODS", "store"] };
+    const SOUTH = { [-44]: ["TOMBSTONE EPITAPH", "store"], [-20]: ["DRUGSTORE", "store"], [-12]: ["SALOON", "saloon"], [-4]: ["POST OFFICE", "store"], [4]: ["MERCANTILE", "store"], [28]: ["LIVERY", "livery"] };
+    for (let x = cx - 44; x < cx + 40; x += 8) {                                              // false-front shops on both sides, each with a painted sign
+      const walls = [B.WEATHERED, B.RED_PAINT, B.BLUE_PAINT, B.WHITEWASH, B.ADOBE, B.WEATHERED], o = x - cx, n = NORTH[o] || [], s = SOUTH[o] || [];
+      const wn = walls[Math.floor(R() * walls.length)], ws = walls[Math.floor(R() * walls.length)];
+      if (!(x > cx - 36 && x < cx - 20) && !(o === -12 || o === -4) && o < 28) T.falseFront(x, cz - 24, x + 6, cz - 10, L, cz - 10, wn, B.PLANKS, R, n[0], n[1]);
+      if (!(x > cx + 28) && !(o >= -36 && o <= -28) && !(o === 12 || o === 20)) T.falseFront(x, cz + 10, x + 6, cz + 22, L, cz + 10, ws, B.PLANKS, R, s[0], s[1]); }
+    T.bigFront(cx - 12, cz - 24, cx + 2, cz - 10, L, cz - 10, B.RED_PAINT, B.PLANKS, "CRYSTAL PALACE SALOON", "saloon");
+    T.bigFront(cx + 12, cz + 10, cx + 26, cz + 22, L, cz + 10, B.WHITEWASH, B.BLUE_PAINT, "COSMOPOLITAN HOTEL", "hotel");
+    // Frontier Bank (Phase 2 heist): brick, a cracked back wall, a glass skylight, solid floor over the mine
+    T.house(cx - 36, cz + 10, cx - 22, cz + 22, L, 5, B.BRICK, B.BRICK, { door: [cx - 29, cz + 10], lantern: true }); addSign(cx - 28.5, L + 4.5, cz + 10, "nz", "FRONTIER BANK", 12, 1.1);
+    T.box(cx - 35, L + 1, cz + 14, cx - 25, L + 1, cz + 14, B.WEATHERED); T.box(cx - 35, L + 2, cz + 14, cx - 25, L + 3, cz + 14, B.IRON_BARS);       // teller cage (gap at the east end) T.box(cx - 32, L + 6, cz + 14, cx - 26, L + 6, cz + 18, B.GLASS);
+    T.walls(cx - 35, L + 1, cz + 17, cx - 29, L + 4, cz + 21, B.VAULT_STEEL); T.set(cx - 32, L + 2, cz + 17, B.VAULT_DOOR); T.set(cx - 32, L + 1, cz + 17, B.VAULT_STEEL);
+    T.box(cx - 33, L + 1, cz + 22, cx - 31, L + 3, cz + 22, B.CRACKED_BRICK); T.box(cx - 34, L + 1, cz + 18, cx - 30, L + 1, cz + 20, B.GOLD_BLOCK);
+    T.set(cx - 22, L + 2, cz + 9, B.WANTED); T.set(cx - 22, L + 1, cz + 9, B.FENCE);
+    // O.K. Corral: fenced yard with a barn
+    T.box(cx - 36, L, cz - 36, cx - 12, L, cz - 26, B.DIRT); T.fenceRing(cx - 36, cz - 36, cx - 12, cz - 26, L + 1, (x, z) => z === cz - 26 && x >= cx - 24 && x <= cx - 22);
+    T.house(cx - 36, cz - 40, cx - 26, cz - 33, L, 4, B.RED_PAINT, B.SHINGLE, { door: [cx - 31, cz - 33] }); T.gable(cx - 36, cz - 40, cx - 26, cz - 33, L + 5, B.SHINGLE);
+    // Bird Cage Theatre: adobe music hall at the east end
+    T.house(cx + 30, cz - 28, cx + 44, cz - 10, L, 6, B.ADOBE, B.ADOBE, { door: [cx + 37, cz - 10], parapet: true });
+    T.box(cx + 33, L + 1, cz - 27, cx + 41, L + 1, cz - 25, B.RED_PAINT); for (let x = cx + 31; x <= cx + 43; x += 3) T.set(x, L + 4, cz - 27, B.LANTERN);
+    // silver mine: headframe and a sloping tunnel down into silver seams
+    const mx = cx, mz = cz + 30; T.box(mx - 2, L, mz, mx + 2, L, mz + 4, B.PLANKS);
+    for (const [a, b] of [[-2, 0], [2, 0], [-2, 4], [2, 4]]) T.box(mx + a, L + 1, mz + b, mx + a, L + 9, mz + b, B.LOG); T.box(mx - 2, L + 10, mz, mx + 2, L + 10, mz + 4, B.PLANKS);
+    for (let i = 0; i < 18; i++) { const z = mz + 5 + i, y = L - Math.floor(i / 1.5); T.box(mx - 1, y - 1, z, mx + 1, y + 3, z, 0); T.box(mx - 1, y - 2, z, mx + 1, y - 2, z, B.PLANKS);
+      for (const s of [-2, 2]) for (let yy = y - 1; yy <= y + 3; yy++) T.set(mx + s, yy, z, (i + yy) % 3 === 0 ? B.SILVER_ORE : B.SANDSTONE);
+      T.box(mx - 2, y + 4, z, mx + 2, y + 4, z, i % 4 === 0 ? B.LOG : B.SANDSTONE); if (i % 4 === 0) { T.box(mx - 2, y - 1, z, mx - 2, y + 3, z, B.LOG); T.box(mx + 2, y - 1, z, mx + 2, y + 3, z, B.LOG); } }
+    for (let x = cx - 40; x < cx + 40; x += 10) { T.set(x, L + 1, cz - 5, B.HITCH_POST); T.set(x + 5, L + 1, cz + 5, B.HITCH_POST); }
+    T.board(cx + 2, L + 1, cz + 8);
+  }); }
+
+// ---------- VIRGINIA CITY (Montana) ----------
+function buildVirginia() {
+  const t = TOWNS.find(t => t.key === "virginia"), cx = t.cx, cz = t.cz, L = t.L;
+  BOARDS.push({ x: cx + 2, y: L + 2, z: cz + 7, town: "virginia" });
+  info(cx, L + 3, cz, "Wallace Street", "Virginia City was Montana Territory's capital from 1865 to 1875. More than 200 of its old buildings still stand today.");
+  info(cx + 18, L + 3, cz + 20, "Alder Gulch sluices", "Miners washed gravel through sluice boxes. Heavy gold sank and got caught on wooden bars called riffles.");
+  info(cx - 20, L + 4, cz - 14, "The old stone brewery", "One of Montana's oldest buildings of its kind. Today it is a theatre with funny shows.");
+  mon(cx - 26, L, cz - 22, cx - 14, L + 8, cz - 10, "The old stone brewery", "One of Montana's oldest buildings of its kind. Today it is a theatre with funny shows.");
+  addFeature(cx - 44, cz - 30, cx + 44, cz + 30, ctx => {
+    const T = tb(ctx), R = rng(1863);
+    T.box(cx - 40, L, cz - 5, cx + 40, L, cz + 5, B.DIRT);
+    T.boardwalk(cx - 38, cz - 8, cx + 38, cz - 6, L, L + 4); T.boardwalk(cx - 38, cz + 6, cx + 38, cz + 8, L, 0);
+    const VC = { [-38]: ["ASSAY OFFICE", "bank"], [-6]: ["MONTANA POST", "store"], [18]: ["BALE OF HAY SALOON", "saloon"], [26]: ["SHERIFF", "sheriff"], [34]: ["MERCANTILE", "store"] };
+    for (let x = cx - 38; x < cx + 36; x += 8) { const o = x - cx, v = VC[o] || [], w = R() < 0.5 ? B.PLANKS : B.RED_PAINT; if ((o >= -30 && o <= -14) || o === 2 || o === 10) continue; T.falseFront(x, cz - 20, x + 6, cz - 9, L, cz - 9, w, B.PLANKS, R, v[0], v[1]); }
+    T.bigFront(cx + 2, cz - 20, cx + 16, cz - 9, L, cz - 9, B.WEATHERED, B.RED_PAINT, "FAIRWEATHER HOTEL", "hotel");
+    T.house(cx - 26, cz - 22, cx - 14, cz - 10, L, 7, B.STONE, B.STONE, { door: [cx - 20, cz - 10] }); // stone brewery-turned-theatre, two storeys
+    for (let x = cx - 36; x < cx + 30; x += 10) { const z0 = cz + 10 + Math.floor(R() * 3); // log cabins up the slope
+      T.house(x, z0, x + 5, z0 + 5, L, 3, B.LOG, B.LOG, { door: [x + 2, z0], windows: false, lantern: true }); T.gable(x, z0, x + 5, z0 + 5, L + 4, B.SHINGLE); }
+    T.box(cx - 40, L - 2, cz + 20, cx + 40, L - 2, cz + 21, B.GOLD_GRAVEL); T.box(cx - 40, L - 1, cz + 20, cx + 40, L, cz + 21, B.WATER); // Alder Creek, gold in its gravel
+    for (let x = cx + 10; x < cx + 30; x += 7) { T.box(x, L + 1, cz + 19, x + 5, L + 1, cz + 19, B.PLANKS); T.box(x, L + 1, cz + 22, x + 5, L + 1, cz + 22, B.PLANKS); } // sluice boxes
+    T.board(cx + 2, L + 1, cz + 7);
+  }); }
+
+// ---------- CHEYENNE (Wyoming) ----------
+function buildCheyenne() {
+  const t = TOWNS.find(t => t.key === "cheyenne"), cx = t.cx, cz = t.cz, L = t.L;
+  BOARDS.push({ x: cx + 8, y: L + 2, z: cz, town: "cheyenne" });
+  CORRALS.push({ name: "Cheyenne rodeo arena", x0: cx + 44, z0: cz - 16, x1: cx + 76, z1: cz + 16, rodeo: true });
+  info(cx, L + 3, cz - 10, "The Magic City of the Plains", "Cheyenne grew so fast after the first train arrived on 14 November 1867 that people called it a magic city.");
+  info(cx, L + 6, cz + 30, "Union Pacific Depot", "Built in 1886–87 from rough-cut sandstone. Its tower clock was added in 1890.");
+  info(cx - 14, L + 3, cz + 12, "Golden Spike (replica)", "The real Golden Spike was driven at Promontory Summit, Utah, on 10 May 1869. Thousands of Chinese and Irish workers built the railroad.");
+  info(cx + 46, L + 3, cz, "Rodeo arena", "Cheyenne's famous rodeo, Frontier Days, began in 1897. Hold on to a bucking bronco for 8 seconds!");
+  info(cx - 20, L + 3, cz - 26, "Votes for women", "In 1869 Wyoming Territory became the first place in the U.S. to give women the right to vote.");
+  mon(cx - 22, L, cz + 27, cx + 22, L + 25, cz + 42, "Union Pacific Depot", "Built in 1886–87 from rough-cut sandstone. Its tower clock was added in 1890.");
+  mon(cx - 14, L + 1, cz + 12, cx - 14, L + 3, cz + 12, "Golden Spike (replica)", "The real Golden Spike was driven at Promontory Summit, Utah, on 10 May 1869.");
+  addFeature(cx - 44, cz - 44, cx + 80, cz + 44, ctx => {
+    const T = tb(ctx), R = rng(1867);
+    T.box(cx - 5, L, cz - 40, cx + 5, L, cz + 28, B.DIRT);                                      // main street runs north from the depot
+    for (let z = cz - 38; z < cz + 18; z += 9) for (const side of [-1, 1]) {                    // red-brick blocks, 2–3 storeys, cornices
+      const x0 = side < 0 ? cx - 18 : cx + 7, x1 = side < 0 ? cx - 7 : cx + 18, hh = 6 + Math.floor(R() * 2) * 3, fx = side < 0 ? x1 : x0;
+      T.house(x0, z, x1, z + 7, L, hh, B.BRICK, B.BRICK, { door: [fx, z + 3], lantern: true });
+      const nm = CHEY_SIGNS[(((z - cz + 38) / 9) * 2 + (side > 0 ? 1 : 0)) % CHEY_SIGNS.length]; addSign(fx + (side < 0 ? 1 : 0), L + 3.5, z + 4, side < 0 ? "px" : "nx", nm, 6.6, 0.85);
+      T.box(fx, L + hh + 1, z, fx, L + hh + 1, z + 7, B.SANDSTONE);
+      for (let y = L + 4; y < L + hh; y += 3) for (let zz = z + 1; zz < z + 7; zz += 2) T.set(fx, y, zz, B.GLASS); }
+    // Union Pacific Depot: sandstone hall + clock tower
+    T.house(cx - 22, cz + 30, cx + 22, cz + 42, L, 8, B.REDROCK, B.TIN_ROOF, { door: [cx, cz + 30] });
+    T.box(cx - 4, L + 1, cz + 28, cx + 4, L + 22, cz + 34, B.REDROCK); T.box(cx - 3, L + 1, cz + 29, cx + 3, L + 21, cz + 33, 0); T.box(cx, L + 1, cz + 28, cx, L + 3, cz + 28, 0);
+    for (const [x, z] of [[cx, cz + 28], [cx, cz + 34], [cx - 4, cz + 31], [cx + 4, cz + 31]]) T.set(x, L + 19, z, B.CLOCK);
+    T.box(cx - 5, L + 23, cz + 27, cx + 5, L + 23, cz + 35, B.SHINGLE); T.box(cx - 3, L + 24, cz + 29, cx + 3, L + 24, cz + 33, B.SHINGLE); T.set(cx, L + 25, cz + 31, B.GOLD_BLOCK);
+    // Golden Spike replica plaza
+    T.box(cx - 18, L, cz + 8, cx - 10, L, cz + 16, B.SANDSTONE); T.box(cx - 14, L + 1, cz + 12, cx - 14, L + 3, cz + 12, B.GOLD_BLOCK);
+    // rodeo arena with grandstand (east of town)
+    T.box(cx + 44, L, cz - 16, cx + 76, L, cz + 16, B.SAND); T.fenceRing(cx + 44, cz - 16, cx + 76, cz + 16, L + 1, (x, z) => x === cx + 44 && Math.abs(z - cz) <= 1);
+    for (let i = 0; i < 4; i++) T.box(cx + 48, L + 1 + i, cz - 20 - i, cx + 72, L + 1 + i, cz - 20 - i, B.PLANKS);
+    T.board(cx + 8, L + 1, cz);
+  }); }
+
+// ---------- The Canyon Hideout behind a waterfall (Ghost Ranch cliffs, New Mexico) ----------
+const HIDEOUT = { x: 300, z: 362 };
+function buildHideout() {
+  const hx = HIDEOUT.x, fz = HIDEOUT.z; // fz: the cliff face
+  const L = clamp(terrain(hx, fz + 14).h, 22, 34); HIDEOUT.y = L + 1; HIDEOUT.spawn = [hx + 0.5, L + 1, fz - 6.5];
+  info(hx, L + 3, fz + 4, "The Canyon Hideout", "Your secret base behind the waterfall. Sleep here safely, and plan your next adventure.");
+  info(hx + 4, L + 3, fz - 8, "Striped cliffs", "These red, orange and cream stripes are layers of rock laid down over millions of years.");
+  addFeature(hx - 14, fz - 20, hx + 14, fz + 14, ctx => {
+    const T = tb(ctx);
+    for (let x = hx - 14; x <= hx + 14; x++) for (let z = fz - 20; z <= fz; z++) { // make sure the cliff is solid here
+      const top = Math.max(ctx.h(x, z), 48); for (let y = L; y <= top; y++) T.set(x, y, z, rockFor(3, SUB.GHOST, y, top, x, z)); }
+    T.box(hx - 14, L, fz + 1, hx + 14, L, fz + 14, B.SAND); T.box(hx - 14, L + 1, fz + 1, hx + 14, L + 12, fz + 14, 0); // apron in front
+    T.box(hx - 7, L + 1, fz - 16, hx + 7, L + 6, fz - 3, 0); T.box(hx - 7, L, fz - 16, hx + 7, L, fz - 3, B.PLANKS);   // the cave
+    T.box(hx - 2, L + 1, fz - 2, hx + 2, L + 4, fz, 0);                                                                  // entrance
+    T.box(hx - 3, L + 1, fz + 1, hx + 3, 48, fz + 1, B.WATER);                                                           // the waterfall
+    T.box(hx - 4, L - 1, fz + 2, hx + 4, L, fz + 6, B.WATER); T.box(hx - 5, L - 2, fz + 2, hx + 5, L - 2, fz + 7, B.SAND); // plunge pool
+    T.box(hx - 1, L, fz + 1, hx + 1, L, fz + 1, B.SANDSTONE);                                                            // stepping stone through the falls
+    for (const [a, b] of [[-6, -15], [6, -15], [-6, -4], [6, -4]]) T.set(hx + a, L + 3, fz + b, B.LANTERN);
+    T.box(hx + 4, L + 1, fz - 15, hx + 6, L + 1, fz - 14, B.HAY); T.box(hx - 6, L + 1, fz - 15, hx - 4, L + 1, fz - 15, B.PLANKS); // bedroll & table
+    T.box(hx - 6, L + 1, fz - 9, hx - 6, L + 2, fz - 9, B.GOLD_BLOCK);
+  }); }
+
+// ---------- Landmarks ----------
+const GEYSERS = [];
+function buildLandmarks() {
+  const Y = LM.yellow;
+  // Old Faithful–style geyser: a sinter mound with a vent, and a boardwalk at a safe distance
+  { const gx = Y.cx, gz = Y.cz, L = terrain(gx, gz).h; GEYSERS.push({ x: gx + 0.5, y: L + 2, z: gz + 0.5, t: 20, period: 75, big: true });
+    mon(gx - 6, L - 2, gz - 6, gx + 6, L + 2, gz + 6, "Old Faithful–style geyser", "Hot water deep underground boils up and shoots out of the vent. Never step off the boardwalk!");
+    info(gx + 9, L + 2, gz, "Old Faithful–style geyser", "Old Faithful erupts 32–56 m high, about every 90 minutes. Here it goes roughly every minute and a bit. Always stay on the boardwalk!");
+    addFeature(gx - 12, gz - 12, gx + 12, gz + 12, ctx => { const T = tb(ctx);
+      for (let a = -6; a <= 6; a++) for (let b = -6; b <= 6; b++) { const d = Math.hypot(a, b); if (d > 6) continue; const hh = L + (d < 2 ? 2 : d < 4 ? 1 : 0); T.box(gx + a, L - 2, gz + b, gx + a, hh, gz + b, B.TRAVERTINE); }
+      T.set(gx, L + 2, gz, B.VENT);
+      for (let a = -9; a <= 9; a++) for (let b = -9; b <= 9; b++) { const d = Math.hypot(a, b); if (d >= 8.5 && d < 10) { T.set(gx + a, L, gz + b, B.PLANKS); for (let y = L + 1; y < L + 6; y++) T.set(gx + a, y, gz + b, 0); } } }); }
+  // Grand Prismatic–style spring: rings of colour made by tiny heat-loving microbes
+  { const px = Y.cx + 34, pz = Y.cz + 30, L = terrain(px, pz).h; GEYSERS.push({ x: px + 0.5, y: L + 1, z: pz + 0.5, t: 0, period: 0, steam: 16 });
+    mon(px - 18, L - 3, pz - 18, px + 18, L, pz + 18, "Grand Prismatic–style spring", "Its rainbow rings come from tiny microbes that love hot water.");
+    info(px - 21, L + 2, pz, "Grand Prismatic–style spring", "Its rainbow rings come from tiny microbes that love hot water. Blue in the hot middle, orange at the cooler edges.");
+    addFeature(px - 24, pz - 24, px + 24, pz + 24, ctx => { const T = tb(ctx);
+      for (let a = -22; a <= 22; a++) for (let b = -22; b <= 22; b++) { const d = Math.hypot(a, b); if (d > 22) continue;
+        const blk = d < 9 ? B.HOTSPRING : d < 11.5 ? B.MAT_YELLOW : d < 15 ? B.MAT_ORANGE : d < 18 ? B.TRAVERTINE : d < 20 ? 0 : B.PLANKS;
+        T.box(px + a, L - 3, pz + b, px + a, L - 1, pz + b, B.TRAVERTINE);
+        if (blk === B.HOTSPRING) { T.box(px + a, L - 1, pz + b, px + a, L, pz + b, B.HOTSPRING); }
+        else if (blk) T.set(px + a, L, pz + b, blk); else T.set(px + a, L, pz + b, B.TRAVERTINE);
+        for (let y = L + 1; y < L + 6; y++) T.set(px + a, y, pz + b, 0); } }); }
+  // small hot-spring terraces (Mammoth-style), stepped white and orange
+  { const mx = Y.cx - 50, mz = Y.cz - 40, L = terrain(mx, mz).h;
+    mon(mx - 10, L - 1, mz - 10, mx + 10, L + 6, mz + 14, "Hot-spring terraces", "Hot water full of dissolved rock builds white stone steps called travertine terraces.");
+    info(mx, L + 8, mz + 10, "Hot-spring terraces", "Hot water full of dissolved rock builds white stone steps called travertine terraces.");
+    addFeature(mx - 12, mz - 12, mx + 12, mz + 18, ctx => { const T = tb(ctx);
+      for (let k = 0; k < 6; k++) { const z0 = mz - 10 + k * 4, y = L + 6 - k; T.box(mx - 10 + k, L - 1, z0, mx + 10 - k, y, z0 + 3, B.TRAVERTINE);
+        T.box(mx - 8 + k, y, z0 + 1, mx + 8 - k, y, z0 + 2, k % 2 ? B.MAT_ORANGE : B.HOTSPRING); T.box(mx - 10 + k, y + 1, z0, mx + 10 - k, y + 8, z0 + 3, 0); } }); }
+  // Hell Creek: a T. rex skull sticking out of the badlands
+  { const sx = LM.hell.cx, sz = LM.hell.cz, L = terrain(sx, sz).h;
+    mon(sx - 4, L, sz - 3, sx + 5, L + 3, sz + 3, "T. rex skull", "Leave this one for the museum! There are plenty of other fossils to dig in the badlands.");
+    info(sx, L + 4, sz + 6, "Hell Creek fossils", "Hell Creek rocks have given us more T. rex fossils than anywhere else on Earth. Triceratops lived here too!");
+    addFeature(sx - 8, sz - 8, sx + 8, sz + 8, ctx => { const T = tb(ctx);
+      T.box(sx - 4, L, sz - 3, sx + 4, L + 2, sz + 3, B.FOSSIL); T.box(sx - 3, L + 1, sz - 2, sx - 1, L + 1, sz, 0); T.box(sx + 2, L + 3, sz - 2, sx + 4, L + 3, sz + 2, B.FOSSIL);
+      for (let a = -3; a <= 3; a += 2) T.set(sx + 5, L + 1, sz + a, B.FOSSIL); T.box(sx - 4, L + 3, sz - 3, sx + 1, L + 6, sz + 3, 0); }); }
+  info(LM.monument.cx, terrain(LM.monument.cx, LM.monument.cz).h + 2, LM.monument.cz, "Monument Valley–style buttes", "The real Monument Valley is a Navajo Nation Tribal Park on the Arizona–Utah border. Its buttes rise up to 300 m.");
+  info(LM.tent.cx, terrain(LM.tent.cx, LM.tent.cz).h + 2, LM.tent.cz, "Tent Rocks", "Kasha-Katuwe means 'white cliffs' in the Keresan language of Cochiti Pueblo. Hard caprocks protect the soft cones below.");
+  info(LM.chimney.cx + 6, terrain(LM.chimney.cx + 6, LM.chimney.cz).h + 2, LM.chimney.cz, "Chimney Rock", "A tall spire of Entrada sandstone with a harder cap on top that keeps it from washing away.");
+  info(LM.dragoon.cx, terrain(LM.dragoon.cx, LM.dragoon.cz + 40).h + 2, LM.dragoon.cz + 40, "Dragoon Mountains", "Granite boulders piled into knobs. These mountains are the homeland of the Chiricahua Apache.");
+}
+
+function initTownsAndLandmarks() { buildSantaFe(); buildTombstone(); buildVirginia(); buildCheyenne(); buildHideout(); buildLandmarks(); buildRanches(); }

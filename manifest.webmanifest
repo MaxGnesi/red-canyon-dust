@@ -1,0 +1,15 @@
+{
+ "name": "Red Canyon Dust",
+ "short_name": "Red Canyon",
+ "description": "A sunny voxel Wild West adventure: tame mustangs, free the ranches, pan for gold and rebuild Santa Fe.",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "fullscreen",
+ "orientation": "landscape",
+ "background_color": "#000000",
+ "theme_color": "#2a1610",
+ "icons": [
+  { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+ ]
+}

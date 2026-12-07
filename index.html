@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Red Canyon Dust — a voxel Wild West adventure</title>
+<link rel="icon" type="image/png" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2a1610"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#7a3a1a">
+<style>
+  :root { --ink: #fff4dc; --wood: rgba(58, 32, 16, 0.86); --gold: #ffd34a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1a0e08; font-family: Georgia, "Times New Roman", serif; color: var(--ink); user-select: none; -webkit-user-select: none; touch-action: none; }
+  canvas { display: block; }
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #cross { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; border-radius: 50%; mask: radial-gradient(circle, transparent 7px, #000 8px); -webkit-mask: radial-gradient(circle, transparent 7px, #000 8px); }
+  #cross::before, #cross::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 2px #000; }
+  #dot { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: #fff; border-radius: 50%; box-shadow: 0 0 3px #000; }
+  .tag { background: var(--wood); border: 2px solid #c8963e; border-radius: 10px; padding: 6px 12px; font-size: 18px; text-shadow: 0 1px 2px #000; }
+  #topleft { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 6px; max-width: 46vw; }
+  #gold { color: var(--gold); font-weight: bold; }
+  #hp { color: #ff6b6b; letter-spacing: 2px; }
+  #obj { font-size: 14px; line-height: 1.35; }
+  #region { font-size: 14px; }
+  #topright { position: absolute; right: calc(10px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  #minimap { width: 150px; height: 150px; border-radius: 50%; border: 3px solid #c8963e; background: #2a1a10; }
+  #compass { font-weight: bold; font-size: 16px; }
+  #toast { position: absolute; left: 50%; top: 18%; transform: translateX(-50%) translateY(-10px); max-width: min(680px, 86vw); text-align: center; opacity: 0; transition: opacity .3s, transform .3s; font-size: 18px; line-height: 1.35; }
+  #toast.show { opacity: 1; transform: translateX(-50%); }
+  #hotbar { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 4px; pointer-events: auto; }
+  .slot { width: 50px; height: 50px; background: var(--wood); border: 2px solid #8a6030; border-radius: 8px; display: flex; align-items: center; justify-content: center; position: relative; font-size: 26px; }
+  .slot img { width: 34px; height: 34px; image-rendering: pixelated; }
+  .slot b { position: absolute; right: 3px; bottom: 1px; font-size: 12px; font-family: sans-serif; text-shadow: 0 0 3px #000; }
+  .slot.sel { border-color: var(--gold); box-shadow: 0 0 10px var(--gold); transform: translateY(-4px); }
+  #held { position: absolute; left: 50%; bottom: calc(72px + env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 14px; text-shadow: 0 1px 3px #000; }
+  #prompt { position: absolute; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: none; pointer-events: auto; }
+  #pan { position: absolute; left: 50%; top: 26%; transform: translateX(-50%); display: none; text-align: center; font-size: 17px; min-width: 320px; }
+  #pan .panbar { position: relative; height: 22px; margin: 8px 0; background: #6a4a2a; border: 2px solid #c8963e; border-radius: 11px; overflow: hidden; }
+  #pan .panzone { position: absolute; top: 0; bottom: 0; background: #5cbf4a; }
+  #pan .panneedle { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 6px #000; }
+  #rodeo { position: absolute; left: 50%; top: 32%; transform: translateX(-50%); display: none; font-size: 34px; font-weight: bold; text-align: center; }
+  .rbar { width: 260px; height: 12px; background: #3a2010; border-radius: 6px; margin: 8px auto; overflow: hidden; } .rbar i { display: block; height: 100%; background: var(--gold); }
+  #hurt { position: fixed; inset: 0; background: radial-gradient(circle, transparent 50%, rgba(200,0,0,.6)); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+  /* panels */
+  #panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(720px, 94vw); max-height: 86vh; overflow-y: auto; display: none; background: #f3e2bf; color: #3a2210;
+    border: 6px solid #7a4a22; border-radius: 14px; padding: 16px 20px; box-shadow: 0 10px 40px #000a; z-index: 20; touch-action: pan-y; }
+  #panel h2 { margin: 0 0 8px; } #panel h3 { margin: 14px 0 6px; border-bottom: 2px dashed #b08850; }
+  #panel .row { padding: 6px 0; border-bottom: 1px solid #d8c090; line-height: 1.4; } #panel .row.done { opacity: .6; }
+  .small { font-size: 13px; opacity: .85; }
+  #panel button, #pausebox button, #title button { font-family: inherit; font-size: 15px; background: #7a3a1a; color: #fff4dc; border: 2px solid #c8963e; border-radius: 8px; padding: 6px 12px; cursor: pointer; margin: 2px; }
+  #panel button:disabled { opacity: .45; cursor: default; }
+  #panel .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
+  #panel .grid button img { width: 22px; height: 22px; image-rendering: pixelated; vertical-align: middle; }
+  #panel .close { display: block; margin: 14px auto 0; }
+  #bigmap { position: fixed; inset: 0; background: #000c; display: none; z-index: 15; text-align: center; padding-top: 3vh; }
+  #bigmapc { width: min(86vh, 94vw); height: min(86vh, 94vw); image-rendering: pixelated; border: 5px solid #c8963e; border-radius: 10px; }
+  #pause { position: fixed; inset: 0; background: #000a; display: none; align-items: center; justify-content: center; z-index: 25; }
+  #pausebox { background: #f3e2bf; color: #3a2210; border: 6px solid #7a4a22; border-radius: 14px; padding: 18px 22px; width: min(760px, 94vw); max-height: 92vh; overflow-y: auto; touch-action: pan-y; }
+  #pausebox .opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 10px 0; }
+  #pausebox label { display: flex; flex-direction: column; font-size: 14px; } #pausebox select { font-size: 15px; padding: 4px; }
+  #pausebox .row2 { display: flex; flex-wrap: wrap; gap: 4px; } .controls { margin-top: 10px; line-height: 1.5; }
+  #title, #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 30; text-align: center;
+    background: linear-gradient(#f0a060 0%, #e07a40 35%, #a8442a 62%, #4a1e10 100%); }
+  #title { display: none; background: linear-gradient(#f0a060cc 0%, #e07a40cc 35%, #a8442acc 62%, #4a1e10ee 100%); }
+  .logo { font-size: clamp(40px, 8vw, 84px); font-weight: bold; letter-spacing: 3px; color: #fff0c8; text-shadow: 4px 4px 0 #5a2010, 0 0 30px #ffb060; margin: 0; }
+  .sub { font-size: clamp(15px, 2.2vw, 20px); margin: 6px 0 18px; }
+  #chars { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 18px; }
+  .char { width: 150px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px !important; }
+  .char img { width: 96px; height: 96px; image-rendering: pixelated; border-radius: 8px; border: 2px solid #5a3010; }
+  .char small { font-size: 12px; line-height: 1.25; } .char.sel { background: #c8963e !important; color: #2a1408 !important; box-shadow: 0 0 16px #ffd34a; }
+  #playBtn { font-size: 24px !important; padding: 12px 30px !important; }
+  #loadtxt { font-size: 18px; margin-top: 12px; }
+  /* touch */
+  #touchzone { position: fixed; inset: 0; display: none; }
+  .touch #touchzone { display: block; }
+  #stick { position: fixed; width: 120px; height: 120px; border-radius: 50%; border: 3px solid #fff8; background: #0003; display: none; pointer-events: none; }
+  #knob { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%; background: #fffa; }
+  .tb { position: fixed; display: none; width: 64px; height: 64px; border-radius: 50%; background: var(--wood); border: 3px solid #c8963e; font-size: 30px; align-items: center; justify-content: center; pointer-events: auto; }
+  .tb.on { background: #c8963e; } .tb.sm { width: 46px; height: 46px; font-size: 22px; }
+  .touch .tb { display: flex; } .touch.haspad .tb { display: none; }
+  #bAct { right: calc(24px + env(safe-area-inset-right)); bottom: 110px; width: 82px; height: 82px; font-size: 38px; }
+  #bJump { right: calc(118px + env(safe-area-inset-right)); bottom: 60px; } #bUse { right: calc(118px + env(safe-area-inset-right)); bottom: 136px; }
+  #bDown { right: calc(30px + env(safe-area-inset-right)); bottom: 30px; } #bWhistle { right: calc(196px + env(safe-area-inset-right)); bottom: 96px; }
+  #bView { right: calc(10px + env(safe-area-inset-right)); top: 200px; } #bMap { right: calc(64px + env(safe-area-inset-right)); top: 200px; }
+  #bInv { right: calc(118px + env(safe-area-inset-right)); top: 200px; } #bPause { right: calc(172px + env(safe-area-inset-right)); top: 200px; }
+  .touch #hotbar .slot { width: 44px; height: 44px; } .touch #minimap { width: 120px; height: 120px; }
+  @media (max-height: 500px) { #topleft .tag { font-size: 13px; padding: 4px 8px; } #obj { font-size: 12px; } .touch #minimap { width: 96px; height: 96px; } #bView, #bMap, #bInv, #bPause { top: 150px; } }
+</style>
+</head>
+<body>
+<div id="touchzone"></div>
+<div id="stick"><div id="knob"></div></div>
+<div id="hud">
+  <div id="cross"></div><div id="dot"></div>
+  <div id="topleft"><div class="tag"><span id="gold">💰 0</span> &nbsp; <span id="hp"></span></div><div class="tag" id="obj"></div><div class="tag" id="region"></div></div>
+  <div id="topright"><canvas id="minimap" width="150" height="150"></canvas><div class="tag" id="compass">N</div></div>
+  <div class="tag" id="toast"></div>
+  <div id="held"></div>
+  <div class="tag" id="prompt"></div>
+  <div class="tag" id="rodeo"></div>
+  <div class="tag" id="pan"></div>
+  <div id="hotbar"></div>
+</div>
+<div class="tb" id="bAct">⛏</div><div class="tb" id="bJump">⬆️</div><div class="tb" id="bUse">✋</div><div class="tb sm" id="bDown">🐎</div><div class="tb sm" id="bWhistle">📣</div>
+<div class="tb sm" id="bView">👁</div><div class="tb sm" id="bMap">🗺️</div><div class="tb sm" id="bInv">🎒</div><div class="tb sm" id="bPause">⏸</div>
+<div id="hurt"></div><div id="fade"></div>
+<div id="panel"></div>
+<div id="bigmap"><canvas id="bigmapc"></canvas><div id="mapinfo" class="small"></div></div>
+<div id="pause"><div id="pausebox"></div></div>
+<input type="file" id="importFile" accept="application/json,.json" style="display:none">
+<div id="loading"><h1 class="logo">RED CANYON DUST</h1><div class="sub">A voxel Wild West adventure</div><div id="loadtxt">Saddling up…</div></div>
+<div id="title"><h1 class="logo">RED CANYON DUST</h1><div class="sub">Ride the frontier as the Canyon Mask. Choose your hero:</div><div id="chars"></div><button id="playBtn">▶ Start the adventure</button>
+  <div class="small" style="margin-top:14px">Keyboard & mouse · touch · controller. Sound on! 🎵</div></div>
+
+<script src="three.min.js"></script>
+<script src="js/01-config.js"></script>
+<script src="js/02-textures.js"></script>
+<script src="js/03-audio.js"></script>
+<script src="js/04-world.js"></script>
+<script src="js/04b-chunks.js"></script>
+<script src="js/05-towns.js"></script>
+<script src="js/05b-ranches.js"></script>
+<script src="js/06-physics.js"></script>
+<script src="js/06b-characters.js"></script>
+<script src="js/07-horses.js"></script>
+<script src="js/07b-wildlife.js"></script>
+<script src="js/08-folk.js"></script>
+<script src="js/09-gadgets.js"></script>
+<script src="js/09b-panning.js"></script>
+<script src="js/10-sky.js"></script>
+<script src="js/11-jobs.js"></script>
+<script src="js/12-ui.js"></script>
+<script src="js/13-save.js"></script>
+<script src="js/14-main.js"></script>
+</body>
+</html>

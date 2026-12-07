@@ -1,0 +1,204 @@
+// ============================================================================
+// 07b-wildlife.js — real animals of each region (researched: see BLUEPRINT.md), spawned
+// around you as you ride, with simple readable behaviour:
+//   wander · flee · herd (move away from a rider: that's how cattle drives work) · follow a lasso
+//   predators at night with a FAIR TELL (crouch / rattle / rear up) before they lunge
+//   campfires, lanterns and town lights scare predators away · Peaceful mode turns attacks off
+// Hunting is cartoon style: the animal vanishes in a puff and you get a rolled pelt or other find.
+// ============================================================================
+"use strict";
+G.entities = [];
+G.hunting = "trapper"; // "peaceful" (study only) | "predators" | "trapper"
+G.peaceful = false;    // true: nothing attacks you
+
+// size: len (body length), ht (body height), legH. hunt: "never" | "predator" | "game". tell: wind-up before an attack.
+const SPECIES = {
+  mustang:   { name: "Wild mustang", regions: ["nm", "az", "wy"], herd: [2, 4], time: "day", speed: 9, flee: 7, lasso: true, hunt: "never", hp: 20, w: 3, fact: "Mustangs are free-roaming horses descended from Spanish horses." },
+  burro:     { name: "Wild burro", regions: ["az", "nm"], herd: [2, 3], time: "day", speed: 5, flee: 4, lasso: true, hunt: "never", hp: 16, w: 1.5, fact: "Burros came to the Southwest with Spanish settlers. They're sure-footed on rocky trails." },
+  quarter:   { name: "Quarter horse", regions: [], herd: [1, 1], time: "day", speed: 10, flee: 0, lasso: true, hunt: "never", hp: 20, w: 0, fact: "Quarter horses are the fastest sprinters of all horses." },
+  longhorn:  { name: "Longhorn cow", regions: ["wy", "nm"], herd: [3, 6], time: "any", speed: 3.2, herdAway: 7, lasso: true, hunt: "never", hp: 16, w: 3, len: 1.8, ht: 0.95, legH: 0.6, col: 0xa0522d, col2: 0xf0e6d6, horns: "longhorn", patch: 0xf0e6d6, fact: "Texas longhorns could walk hundreds of miles on cattle drives, and their horns can be over 2 m wide tip to tip!" },
+  bison:     { name: "Plains bison", regions: ["wy", "mt"], herd: [4, 8], time: "day", speed: 5, herdAway: 5, charge: 4.5, dmg: 3, tell: "paw", hunt: "game", hp: 40, w: 3, len: 2.4, ht: 1.3, legH: 0.6, col: 0x4a3221, col2: 0x7a5636, hump: true, horns: "short", drops: [["bison wool tuft", 1], ["bison hide", 1]], fact: "Bison went from tens of millions to fewer than about 1,000 by the late 1880s. Yellowstone kept the only herd that stayed wild." },
+  pronghorn: { name: "Pronghorn", regions: ["wy", "nm"], herd: [3, 6], time: "day", speed: 15, flee: 16, lasso: true, hunt: "game", hp: 10, w: 2, len: 1.3, ht: 0.75, legH: 0.75, col: 0xc68a4a, col2: 0xffffff, horns: "prong", drops: [["pronghorn hide", 1]], fact: "Pronghorn are the fastest land animals in North America, about 88 km/h, and they aren't true antelope!" },
+  elk:       { name: "Elk", regions: ["mt"], herd: [3, 6], time: "any", speed: 9, flee: 14, lasso: true, hunt: "game", hp: 24, w: 3, len: 2.0, ht: 1.1, legH: 0.95, col: 0x8b5a2b, col2: 0xd9c49a, horns: "antler", drops: [["elk antler", 1], ["elk hide", 1]], fact: "Bull elk 'bugle' with a high whistling call in autumn." },
+  bighorn:   { name: "Bighorn sheep", regions: ["mt"], herd: [2, 5], time: "day", speed: 8, flee: 12, hunt: "game", hp: 14, w: 1, len: 1.3, ht: 0.8, legH: 0.6, col: 0x8a7560, col2: 0xede6d6, horns: "curl", drops: [["bighorn horn", 1]], fact: "Bighorn sheep can balance on ledges only 5 cm wide." },
+  grizzly:   { name: "Grizzly bear", regions: ["mt"], herd: [1, 1], time: "any", speed: 6, charge: 9, dmg: 3, tell: "rear", hunt: "predator", hp: 50, w: 1, len: 1.9, ht: 1.1, legH: 0.55, col: 0x6b4a2e, col2: 0xa88b5f, hump: true, ears: true, danger: true, drops: [["grizzly pelt", 1]], fact: "A grizzly's shoulder hump is a big muscle for digging. Rangers say: stay at least 100 yards away!" },
+  wolf:      { name: "Timber wolf", regions: ["mt"], herd: [2, 4], time: "night", speed: 7, charge: 10, dmg: 2, tell: "crouch", hunt: "predator", hp: 12, w: 2, len: 1.3, ht: 0.6, legH: 0.6, col: 0x8a8a8a, col2: 0x5a5a5a, ears: true, eyes: true, tail: true, drops: [["wolf pelt", 1]], fact: "Wolves live in family packs and howl to find each other." },
+  beaver:    { name: "Beaver", regions: ["mt"], herd: [1, 2], time: "any", speed: 2.5, flee: 4, nearWater: true, hunt: "game", hp: 6, w: 2, len: 0.8, ht: 0.35, legH: 0.12, col: 0x5a3a22, col2: 0x2a1a10, tail: "flat", drops: [["beaver pelt", 1]], fact: "Beaver dams make ponds and wetlands that help many other animals." },
+  prairiedog:{ name: "Prairie dog", regions: ["wy"], herd: [3, 6], time: "day", speed: 4, flee: 6, small: true, hunt: "never", hp: 3, w: 2, len: 0.35, ht: 0.25, legH: 0.08, col: 0xb89466, col2: 0x8a6a46, fact: "Prairie dogs have different alarm calls for hawks, coyotes and people." },
+  coyote:    { name: "Coyote", regions: ["az", "nm", "wy"], herd: [1, 3], time: "night", speed: 7, charge: 9, dmg: 2, tell: "crouch", hunt: "predator", hp: 10, w: 2, len: 1.1, ht: 0.55, legH: 0.55, col: 0xa88a63, col2: 0xd8c8a8, ears: true, eyes: true, tail: true, drops: [["coyote pelt", 1]], fact: "Coyotes 'sing' in yips and howls to keep track of their families." },
+  javelina:  { name: "Javelina", regions: ["az"], herd: [3, 6], time: "any", speed: 5, flee: 5, hunt: "game", hp: 10, w: 2, len: 1.0, ht: 0.5, legH: 0.3, col: 0x4a4440, col2: 0xbdb6a8, collar: true, drops: [["javelina hide", 1]], fact: "Javelinas aren't pigs! They can even eat spiny prickly pear cactus." },
+  roadrunner:{ name: "Roadrunner", regions: ["az", "nm"], herd: [1, 1], time: "day", speed: 10, flee: 6, bird: true, hunt: "never", hp: 3, w: 2, len: 0.55, ht: 0.3, legH: 0.25, col: 0x6b5a45, col2: 0x2f6f7a, fact: "Roadrunners can run about 30 km/h. The roadrunner is New Mexico's state bird." },
+  rattlesnake:{ name: "Rattlesnake", regions: ["az", "nm", "wy"], herd: [1, 1], time: "any", speed: 0.6, charge: 0, strike: 2.2, dmg: 2, tell: "rattle", snake: true, hunt: "predator", hp: 4, w: 2, len: 1.2, ht: 0.12, legH: 0, col: 0x9c8a6a, col2: 0x3b2e20, drops: [["rattlesnake rattle", 1]], fact: "A rattle means 'back away!' Rattlesnakes only strike when they feel cornered." },
+  muledeer:  { name: "Mule deer", regions: ["nm", "az"], herd: [2, 4], time: "any", speed: 9, flee: 12, lasso: true, hunt: "game", hp: 12, w: 2, len: 1.5, ht: 0.8, legH: 0.8, col: 0x8a7a66, col2: 0xffffff, horns: "antler", ears: true, drops: [["deer hide", 1]], fact: "Mule deer are named for their big mule-like ears. They bounce away on all four legs at once!" },
+  blackbear: { name: "Black bear", regions: ["nm"], herd: [1, 1], time: "any", speed: 5, flee: 9, hunt: "predator", hp: 30, w: 1, len: 1.6, ht: 0.9, legH: 0.5, col: 0x1e1a18, col2: 0x8b5a2b, ears: true, drops: [["bear pelt", 1]], fact: "Many 'black' bears are actually brown or cinnamon coloured." },
+  // legendary: rare, study only (spyglass), never hunted or lassoed
+  whitebison:{ name: "White bison", regions: ["wy"], herd: [1, 1], time: "day", speed: 4, flee: 8, legendary: true, hunt: "never", hp: 99, w: 0.05, len: 2.4, ht: 1.3, legH: 0.6, col: 0xf4f0e6, col2: 0xe0d8c8, hump: true, horns: "short", fact: "A white bison is extremely rare. It is sacred to the Lakota and many other Plains nations, so we only watch it, with respect." },
+  wolverine: { name: "Wolverine", regions: ["mt"], herd: [1, 1], time: "any", speed: 7, flee: 14, legendary: true, hunt: "never", hp: 99, w: 0.05, len: 0.9, ht: 0.45, legH: 0.3, col: 0x3a2a1f, col2: 0xc49a5a, fact: "Wolverines are rare and secretive. One can roam hundreds of kilometres." },
+  jaguar:    { name: "Jaguar", regions: ["az"], herd: [1, 1], time: "night", speed: 7, flee: 14, legendary: true, hunt: "never", hp: 99, w: 0.05, len: 1.6, ht: 0.7, legH: 0.5, col: 0xd9a441, col2: 0x1e1a18, ears: true, tail: true, spots: true, fact: "Jaguars once lived in Arizona, and a few still visit from Mexico today." },
+  graywolf:  { name: "Mexican gray wolf", regions: ["nm", "az"], herd: [1, 1], time: "night", speed: 7, flee: 14, legendary: true, hunt: "never", hp: 99, w: 0.05, len: 1.3, ht: 0.62, legH: 0.6, col: 0x8a7a6a, col2: 0xc9b79a, ears: true, tail: true, eyes: true, fact: "Mexican gray wolves nearly disappeared, and have been returning to the wild since 1998." },
+};
+for (const [k, s] of Object.entries(SPECIES)) s.key = k;
+const PRICES = { "coyote pelt": 3, "wolf pelt": 5, "grizzly pelt": 15, "bear pelt": 10, "beaver pelt": 4, "bison hide": 8, "bison wool tuft": 2, "elk hide": 5, "elk antler": 4,
+  "pronghorn hide": 4, "deer hide": 3, "javelina hide": 3, "bighorn horn": 6, "rattlesnake rattle": 2, fossil: 6, turquoise: 4, "eagle feather": 2 };
+
+// ---------- Quadruped mesh (horses use it too) ----------
+function buildQuadruped(o) {
+  const g = new THREE.Group(), L = o.len || 1.9, Hh = o.ht || 1.0, legH = o.legH ?? 0.8, w = Math.max(0.3, Hh * 0.62), col = o.col, col2 = o.col2 ?? col, legCol = o.legCol ?? col;
+  const m = { g, legs: [] }, bodyY = legH + Hh / 2;
+  if (o.snake) { // a wiggly row of segments
+    m.segs = []; for (let i = 0; i < 8; i++) { const s = boxMesh(0.16, 0.12, 0.18, i % 2 ? col2 : col, 0, 0.06, -0.5 + i * 0.16); g.add(s); m.segs.push(s); }
+    m.rattle = boxMesh(0.1, 0.1, 0.12, 0xd8c8a0, 0, 0.08, 0.82); g.add(m.rattle); m.head = boxMesh(0.2, 0.12, 0.22, col, 0, 0.07, -0.66); g.add(m.head); return m; }
+  if (o.bird) { g.add(boxMesh(0.22, 0.22, 0.4, col, 0, 0.4, 0)); m.head = boxMesh(0.14, 0.14, 0.2, col, 0, 0.6, -0.24); g.add(m.head); g.add(boxMesh(0.04, 0.04, 0.16, 0x333333, 0, 0.6, -0.4));
+    g.add(boxMesh(0.06, 0.08, 0.04, col2, 0.07, 0.62, -0.22)); const t = boxMesh(0.08, 0.06, 0.5, col, 0, 0.5, 0.42); t.rotation.x = -0.4; g.add(t);
+    for (const s of [-0.06, 0.06]) { const lg = new THREE.Group(); lg.position.set(s, 0.3, 0); lg.add(boxMesh(0.03, 0.3, 0.03, 0x7a6a40, 0, -0.15, 0)); g.add(lg); m.legs.push(lg); } return m; }
+  const body = boxMesh(w * (o.wide ? 1.15 : 1), Hh, L, col, 0, bodyY, 0); g.add(body);
+  if (o.patch) { g.add(boxMesh(w + 0.02, Hh * 0.6, L * 0.3, o.patch, 0, bodyY + 0.1, -L * 0.15)); g.add(boxMesh(w + 0.02, Hh * 0.5, L * 0.22, o.patch, 0, bodyY - 0.05, L * 0.3)); }
+  if (o.spots) for (let i = 0; i < 6; i++) g.add(boxMesh(w + 0.02, 0.12, 0.14, col2, 0, bodyY + (i % 2 ? 0.15 : -0.12), -L / 2 + 0.2 + i * L / 7));
+  if (o.hump) g.add(boxMesh(w * 1.05, Hh * 0.5, L * 0.35, col2, 0, bodyY + Hh * 0.45, -L * 0.25));
+  if (o.collar) g.add(boxMesh(w + 0.04, Hh * 0.5, 0.1, col2, 0, bodyY + 0.05, -L * 0.36));
+  // neck + head (horses get a long raised neck)
+  const neck = new THREE.Group(); neck.position.set(0, bodyY + Hh * 0.25, -L / 2 + 0.1); g.add(neck);
+  const nl = o.neck ? 0.9 : 0.3, hs = Math.max(0.22, Hh * 0.45);
+  const nk = boxMesh(w * 0.6, nl, w * 0.6, col, 0, nl / 2, -0.05); neck.add(nk); if (o.neck) neck.rotation.x = 0.45;
+  const head = boxMesh(hs * 0.9, hs, (o.neck ? 0.7 : hs * 1.5), o.hump ? col2 : col, 0, nl, -(o.neck ? 0.25 : hs * 0.6)); neck.add(head); m.head = head;
+  if (o.mane) neck.add(boxMesh(0.08, nl, 0.18, col2, 0, nl / 2, 0.2));
+  if (o.ears) for (const s of [-1, 1]) neck.add(boxMesh(0.07, 0.14, 0.07, col, s * hs * 0.3, nl + hs * 0.55, -0.05));
+  if (o.longEars) for (const s of [-1, 1]) { const ear = boxMesh(0.08, 0.34, 0.06, col, s * hs * 0.3, nl + hs * 0.75, 0.05); ear.rotation.z = s * -0.25; neck.add(ear); }
+  if (o.muzzle) neck.add(boxMesh(hs * 0.92, hs * 0.5, 0.2, o.muzzle, 0, nl - hs * 0.2, -(o.neck ? 0.55 : hs * 1.2)));
+  if (o.eyes) { m.eyes = []; for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.02), new THREE.MeshBasicMaterial({ color: 0xffe14a })); e.position.set(s * hs * 0.25, nl + 0.06, -(hs * 0.6) - hs * 0.76); e.visible = false; neck.add(e); m.eyes.push(e); } }
+  if (o.horns === "longhorn") { neck.add(boxMesh(1.4, 0.07, 0.07, 0xe8e0c8, 0, nl + hs * 0.5, -0.1)); for (const s of [-1, 1]) neck.add(boxMesh(0.07, 0.2, 0.07, 0xe8e0c8, s * 0.7, nl + hs * 0.5 + 0.1, -0.1)); }
+  else if (o.horns === "short") for (const s of [-1, 1]) neck.add(boxMesh(0.08, 0.16, 0.08, 0x2a2018, s * hs * 0.55, nl + hs * 0.45, -0.2));
+  else if (o.horns === "prong") for (const s of [-1, 1]) neck.add(boxMesh(0.05, 0.26, 0.05, 0x1e1a18, s * hs * 0.25, nl + hs * 0.7, -0.05));
+  else if (o.horns === "curl") for (const s of [-1, 1]) { neck.add(boxMesh(0.12, 0.2, 0.2, 0xc8b894, s * hs * 0.5, nl + hs * 0.3, 0.05)); }
+  else if (o.horns === "antler") for (const s of [-1, 1]) { neck.add(boxMesh(0.05, 0.5, 0.05, 0xd8c8a0, s * hs * 0.35, nl + hs * 0.8, 0)); neck.add(boxMesh(0.05, 0.05, 0.35, 0xd8c8a0, s * hs * 0.35, nl + hs * 0.9, 0.05)); neck.add(boxMesh(0.25, 0.05, 0.05, 0xd8c8a0, s * hs * 0.5, nl + hs * 1.0, 0)); }
+  if (o.tail === "flat") g.add(boxMesh(0.26, 0.06, 0.4, col2, 0, legH + 0.05, L / 2 + 0.2));
+  else if (o.tail || o.mane) { const t = boxMesh(0.12, o.mane ? 0.7 : 0.4, 0.12, col2, 0, bodyY - 0.1, L / 2 + 0.05); t.rotation.x = 0.3; g.add(t); m.tail = t; }
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const lg = new THREE.Group(); lg.position.set(sx * (w / 2 - 0.08), legH, sz * (L / 2 - 0.15)); if (legH > 0.05) lg.add(boxMesh(0.14, legH, 0.14, legCol, 0, -legH / 2, 0)); g.add(lg); m.legs.push(lg); }
+  m.neck = neck; return m; }
+
+// ---------- Spawning around the player ----------
+let spawnT = 0;
+function regionKeyAt(x, z) { const t = terrain(Math.floor(x), Math.floor(z)); return { reg: REGIONS[t.reg].key, t }; }
+function spawnAnimal(sp, x, z, tame = false) {
+  if (sp.key === "mustang" || sp.key === "burro" || sp.key === "quarter") return makeHorse(x, z, -1, tame, sp.key);
+  const e = { kind: "animal", sp, pos: new THREE.Vector3(x, surfaceY(Math.floor(x), Math.floor(z)), z), vel: new THREE.Vector3(), hw: Math.max(0.2, Math.min(0.6, (sp.ht || 0.5) * 0.45)), h: Math.max(0.3, (sp.legH ?? 0.5) + (sp.ht || 0.5)),
+    yaw: Math.random() * 6.28, walk: 0, wanderT: 0, phase: Math.random() * 6, hp: sp.hp, state: "idle", tellT: 0 };
+  e.mesh = buildQuadruped(sp); G.scene.add(e.mesh.g); G.entities.push(e); return e; }
+function updateSpawner(dt) {
+  spawnT -= dt; if (spawnT > 0) return; spawnT = 1.5;
+  const near = G.entities.filter(e => !e.gone && e.kind !== "folk" && e.kind !== "boss" && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) < 110).length;
+  // despawn wild animals that are far away (tame / penned / led / quest animals stay)
+  for (const e of G.entities) if (!e.gone && e.kind !== "folk" && e.kind !== "boss" && !e.tame && !e.led && !e.penned && !e.keep && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) > 160) removeEntity(e);
+  if (near >= 22) return;
+  const a = Math.random() * Math.PI * 2, r = 50 + Math.random() * 45, x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r;
+  if (x < 4 || z < 4 || x > WX - 4 || z > WZ - 4 || nearTown(x, z, 6)) return;
+  const { reg, t } = regionKeyAt(x, z); if (t.wl) return;
+  const night = G.night, pool = Object.values(SPECIES).filter(s => s.regions.includes(reg) && (s.time === "any" || (s.time === "night") === night));
+  let sum = pool.reduce((a, s) => a + s.w, 0), r2 = Math.random() * sum, sp = pool[0]; for (const s of pool) { r2 -= s.w; if (r2 <= 0) { sp = s; break; } }
+  if (!sp) return; if (sp.nearWater && !findNear(new THREE.Vector3(x, t.h, z), 6, b => b === B.WATER)) return;
+  const n = sp.herd[0] + Math.floor(Math.random() * (sp.herd[1] - sp.herd[0] + 1));
+  for (let i = 0; i < n; i++) spawnAnimal(sp, x + (Math.random() - 0.5) * 8, z + (Math.random() - 0.5) * 8);
+  if (sp.legendary) toast(`✨ Something rare is nearby... a ${sp.name}? Get out your spyglass!`);
+}
+function removeEntity(e) { e.gone = true; G.scene.remove(e.mesh.g); e.mesh.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+
+// ---------- Behaviour ----------
+const scaryLights = []; let lightScanT = 0;
+function nearLight(p) { return scaryLights.some(l => Math.hypot(l[0] - p.x, l[2] - p.z) < 9) || nearTown(p.x, p.z, 10); }
+function updateAnimals(dt) {
+  lightScanT -= dt; if (lightScanT <= 0) { lightScanT = 2; scaryLights.length = 0; const c = findNear(P.pos, 10, b => b === B.CAMPFIRE || b === B.LANTERN); if (c) scaryLights.push(c); }
+  for (const e of G.entities) {
+    if (e.gone || e.kind === "bandit" || e.kind === "folk" || e.kind === "boss") continue;
+    if (e === P.riding) { animateEntity(e, dt); e.mesh.g.position.y += e.bob || 0; continue; }
+    const sp = e.sp, dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz), rider = P.riding ? P.riding.speed || 0 : P.speed || 0;
+    if (d > 140) continue; // too far to bother
+    let tgtSpeed = 0;
+    if (e.callT > 0) { horseComeToPlayer(e, dt); tgtSpeed = e.walk; }
+    else if (e.led) { // following the lasso
+      if (d > 22) { releaseLasso(); tip("🪢 The rope slipped! Stay closer when you lead an animal."); }
+      else if (d > 3.5) { e.yaw = Math.atan2(-dx, -dz); tgtSpeed = Math.min(13, d * 1.6); } }
+    else if (e.tied || e.stolenTied) { tgtSpeed = 0; }
+    else if (e.penned) { const c = e.penned; e.wanderT -= dt; if (e.wanderT <= 0) { e.wanderT = 2 + Math.random() * 3; e.walk = Math.random() < 0.5 ? 1 : 0; e.yaw = Math.random() * 6.28; }
+      const nx = e.pos.x - Math.sin(e.yaw), nz = e.pos.z - Math.cos(e.yaw); if (nx < c.x0 + 1.5 || nx > c.x1 - 0.5 || nz < c.z0 + 1.5 || nz > c.z1 - 0.5) { e.yaw = Math.atan2(-((c.x0 + c.x1) / 2 - e.pos.x), -((c.z0 + c.z1) / 2 - e.pos.z)); }
+      tgtSpeed = e.walk; }
+    else if (sp.charge !== undefined || sp.strike) { tgtSpeed = predatorAI(e, dt, d, dx, dz); }
+    else if (sp.herdAway && d < sp.herdAway + (P.riding ? 3 : 0)) { e.yaw = Math.atan2(dx, dz); tgtSpeed = sp.speed * (P.riding ? 1 : 0.7); e.mooT = (e.mooT || 0) - dt; if (e.mooT <= 0 && sp.key === "longhorn") { e.mooT = 4 + Math.random() * 4; if (d < 20) SFX.moo(); } }
+    else if ((sp.flee && (d < sp.flee * (rider > 6 ? 1.4 : rider > 3 ? 1 : 0.45))) && !e.tame) { e.yaw = Math.atan2(dx, dz); tgtSpeed = sp.speed; }
+    else { e.wanderT -= dt; if (e.wanderT <= 0) { e.wanderT = 2 + Math.random() * 5; e.walk = Math.random() < (e.tame ? 0.25 : 0.5) ? (sp.speed > 6 ? 1.6 : 1) : 0; if (e.walk) e.yaw = Math.random() * 6.28; }
+      if (e.tame && e.home && Math.hypot(e.pos.x - e.home[0], e.pos.z - e.home[1]) > 5) e.yaw = Math.atan2(-(e.home[0] - e.pos.x), -(e.home[1] - e.pos.z));
+      tgtSpeed = e.walk; }
+    // don't run into lakes or off big drops while wandering
+    const fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw);
+    if (tgtSpeed > 0 && !e.led && e.callT <= 0) { const ax = Math.floor(e.pos.x + fx * 1.5), az = Math.floor(e.pos.z + fz * 1.5), sy = surfaceY(ax, az);
+      if (get(ax, sy - 1, az) === B.WATER || get(ax, sy, az) === B.WATER || sy < e.pos.y - 3 || get(ax, sy - 1, az) === B.HOTSPRING) { e.yaw += Math.PI * (0.6 + Math.random() * 0.8); tgtSpeed = 0; e.wanderT = 1; } }
+    e.vel.x += (fx * tgtSpeed - e.vel.x) * Math.min(1, dt * 5); e.vel.z += (fz * tgtSpeed - e.vel.z) * Math.min(1, dt * 5);
+    if (liquidAt(e.pos.x, e.pos.y + 0.3, e.pos.z)) e.vel.y = Math.min(2, e.vel.y + 18 * dt); else e.vel.y -= GRAV * dt;
+    moveEntity(e, dt, true);
+    if (e.hitWall && e.onGround && tgtSpeed > 0.5) e.vel.y = 7.5;
+    if (e.penned === undefined || e.penned === null) checkPen(e);
+    animateEntity(e, dt);
+  }
+  if (G.frame % 120 === 0) G.entities = G.entities.filter(e => !e.gone);
+}
+// predators: approach at night, then a clear wind-up tell, then a lunge. Lights and Peaceful mode keep you safe.
+function predatorAI(e, dt, d, dx, dz) {
+  const sp = e.sp, scared = nearLight(e.pos) || nearLight(P.pos), angry = !G.peaceful && !P.dead && !scared && (sp.key !== "bison" || d < sp.charge) && (e.hp < sp.hp || sp.time === "night" || sp.key === "grizzly" || sp.key === "rattlesnake" || sp.key === "bison");
+  if (scared && d < 14) { e.yaw = Math.atan2(dx, dz); e.state = "flee"; return sp.speed; }
+  if (sp.key === "rattlesnake") { // only strikes if you come very close: it always rattles first
+    if (d < 4 && angry) { if (e.state !== "tell") { e.state = "tell"; e.tellT = 1.0; rattleSound(); tip("🐍 Rattle rattle! Back away from the rattlesnake!"); }
+      e.yaw = Math.atan2(-dx, -dz); e.tellT -= dt; if (e.tellT <= 0) { e.tellT = 1.4; if (d < sp.strike) hurtPlayer(sp.dmg, e, "The rattlesnake bit you! Ouch!"); else rattleSound(); } }
+    else e.state = "idle"; return d < 6 ? 0 : 0.3; }
+  const aggro = sp.key === "bison" ? sp.charge : sp.key === "grizzly" ? 12 : 16;
+  if (!angry || d > aggro) { e.state = "idle"; e.wanderT -= dt; if (e.wanderT <= 0) { e.wanderT = 3 + Math.random() * 4; e.walk = Math.random() < 0.5 ? 1.2 : 0; e.yaw = Math.random() * 6.28; } return e.walk; }
+  e.yaw = Math.atan2(-dx, -dz);
+  if (e.state === "lunge") { e.lungeT -= dt; if (d < 1.6 && !e.hit) { e.hit = true; hurtPlayer(sp.dmg, e, `The ${sp.name.toLowerCase()} got you!`); } if (e.lungeT <= 0) { e.state = "back"; e.backT = 1.5; } return sp.charge; }
+  if (e.state === "back") { e.backT -= dt; if (e.backT <= 0) e.state = "idle"; e.yaw += Math.PI; return sp.speed * 0.6; }
+  if (d < (sp.key === "grizzly" ? 5 : 6.5) && e.state !== "tell") { e.state = "tell"; e.hit = false; e.tellT = sp.tell === "rear" ? 0.9 : sp.tell === "paw" ? 1.0 : 0.6;
+    if (sp.tell === "rear") { tone("sawtooth", 140, 70, 0.8, 0.12); tip("🐻 The grizzly rears up and roars: get out of the way!"); }
+    else if (sp.tell === "paw") { noiseBurst(0.5, 0.15, 300); tip("🦬 The bison paws the ground: it's going to charge! Move aside!"); }
+    else { tone("sine", 500, 900, 0.5, 0.05); } }
+  if (e.state === "tell") { e.tellT -= dt; if (e.tellT <= 0) { e.state = "lunge"; e.lungeT = 0.5; } return 0; }
+  if (sp.time === "night" && Math.random() < dt * 0.05) howl();
+  return sp.speed; }
+function rattleSound() { for (let i = 0; i < 10; i++) noiseBurst(0.05, 0.08, 5000, i * 0.06, 6); }
+function howl() { tone("sine", 380, 620, 0.6, 0.05); tone("sine", 620, 420, 1.1, 0.05, 0.6); }
+function hurtPlayer(n, e, msg) {
+  if (G.peaceful || P.dead) return; P.hp = Math.max(0, P.hp - n); G.hurtT = 0.4; tone("square", 200, 90, 0.2, 0.08);
+  const k = 6, a = Math.atan2(P.pos.x - e.pos.x, P.pos.z - e.pos.z);
+  if (P.riding) { P.riding.vel.x += Math.sin(a) * k; P.riding.vel.z += Math.cos(a) * k; } else { P.vel.x = Math.sin(a) * k; P.vel.y = 5; P.vel.z = Math.cos(a) * k; }
+  toast(`💥 ${msg} (${P.hp}/${P.maxHp} ❤)`);
+  if (P.hp <= 0) faint(); }
+function faint() { // no harsh penalty: you wake up at your camp or hideout, a little poorer
+  const lost = Math.floor(G.gold * 0.1); G.gold -= lost; if (P.riding) dismount();
+  const s = G.camp && G.camp.stage >= 2 ? [G.camp.x + 0.5, G.camp.y + 0.2, G.camp.z + 2.5] : HIDEOUT.spawn;
+  P.pos.set(...s); P.vel.set(0, 0, 0); P.hp = P.maxHp; G.fadeT = 1.5;
+  toast(`😵 You fainted and woke up safe at ${G.camp && G.camp.stage >= 2 ? "your camp" : "the Canyon Hideout"}.${lost ? ` You dropped ${lost} gold.` : ""}`); refreshHud(); }
+
+// ---------- Animation ----------
+function animateEntity(e, dt) {
+  const m = e.mesh, sp = Math.hypot(e.vel.x, e.vel.z);
+  m.g.position.copy(e.pos); let dy = e.yaw - m.g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); m.g.rotation.y += dy * Math.min(1, dt * 8);
+  e.phase += dt * (2 + sp * 2.2); const sw = Math.min(0.9, sp * 0.13) * Math.sin(e.phase);
+  if (m.legs.length === 4) { m.legs[0].rotation.x = m.legs[3].rotation.x = sw; m.legs[1].rotation.x = m.legs[2].rotation.x = -sw; } else if (m.legs.length === 2) { m.legs[0].rotation.x = sw * 1.5; m.legs[1].rotation.x = -sw * 1.5; }
+  if (m.segs) m.segs.forEach((s, i) => s.position.x = Math.sin(e.phase * 1.5 + i * 0.9) * 0.08 * (e.state === "tell" ? 0.3 : 1));
+  if (m.rattle) m.rattle.position.y = 0.08 + (e.state === "tell" ? Math.abs(Math.sin(G.clock * 40)) * 0.18 : 0);
+  if (m.neck) { const graze = !e.led && sp < 0.3 && e.state !== "tell" && Math.sin(e.phase * 0.2) > 0.3; m.neck.rotation.x += ((e.kind === "horse" ? (graze ? 1.6 : 0.45) : graze ? 0.6 : 0) - m.neck.rotation.x) * Math.min(1, dt * 3); }
+  if (m.tail) m.tail.rotation.z = Math.sin(G.clock * 2 + e.phase) * 0.15;
+  m.g.rotation.x = e.state === "tell" && e.sp.tell === "rear" ? -0.6 : e.state === "tell" && e.sp.tell === "crouch" ? 0.15 : 0;
+  if (m.eyes) { const on = G.night && e.state !== "flee"; m.eyes[0].visible = m.eyes[1].visible = on; }
+}
+
+// ---------- Interacting ----------
+function interactEntity(e) {
+  if (e.kind === "horse") { if (e.led) releaseLasso(); return mount(e); }
+  if (e.kind === "bandit") return; // handled by the lasso
+  if (e.kind === "folk") return talkFolk(e);
+  if (e.kind === "boss") { if (e.role === "crony") return tip("🪢 Rope the crony with your lasso to chase him off!"); return tip("💡 " + BOSSES[e.bossKey].hint); }
+  if (e.sp.danger) { tip(`⚠️ Keep your distance from the ${e.sp.name.toLowerCase()}! Use the spyglass to study it from far away.`); return; }
+  toast(`${e.sp.name}: ${e.sp.fact || "A creature of the frontier."}`); }
+// a led or herded animal that walks into a corral stays there (jobs count them)
+function checkPen(e) {
+  if (e.kind !== "horse" && e.kind !== "animal") return;
+  for (const c of CORRALS) if (e.pos.x > c.x0 && e.pos.x < c.x1 && e.pos.z > c.z0 && e.pos.z < c.z1 && !c.rodeo) {
+    if (e.led) releaseLasso(); if (P.riding === e) return;
+    e.penned = c; e.keep = true; jobEvent("pen", e); return; } }

@@ -1,0 +1,147 @@
+// ============================================================================
+// 09-gadgets.js — Phase 1 gadgets: 🪢 lasso, 🔭 spyglass (field journal), 🎯 repeater rifle
+// (cartoon hunting: animals vanish in a puff), ⛺ quick 4-click camp, and the Coyote Pete
+// horse-thief surprise. (Smoke bombs, trick-shots, TNT and Dead Eye come in Phase 2.)
+// ============================================================================
+"use strict";
+G.lead = null; G.items = {}; G.journal = {}; G.camp = null; G.thief = null;
+function addItemInv(name, n) { G.items[name] = (G.items[name] || 0) + n; G.saveDirty = true; }
+function addInv(id, n) { G.inv[id] = (G.inv[id] || 0) + n; refreshHotbar(); }
+function addGold(n, x, y, z) { G.gold += n; SFX.coin(); if (x !== undefined) burst(x + 0.5, y + 0.5, z + 0.5, [255, 210, 60], 12, 3); refreshHud(); G.saveDirty = true; }
+
+// ---------- Lasso ----------
+let ropeLine = null;
+function throwLasso() {
+  if (G.lead) { releaseLasso(); toast("🪢 You let go of the rope."); return; }
+  SFX.lasso();
+  const te = targetEntity(lassoReach()); if (!te) { tip(`🪢 Aim the lasso at an animal (or a bandit!) within ${lassoReach()} steps, then throw.`); return; }
+  const e = te.e;
+  if (e.kind === "bandit") return lassoBandit(e);
+  if (e.kind === "boss") return ranchLasso(e);
+  if (e.kind === "folk") { if (e.role === "gang") return shooGang(e); tip("🙅 That's a friendly traveller, not a steer! Click them to talk instead."); return; }
+  if (e.sp.legendary) { tip(`✨ The ${e.sp.name.toLowerCase()} is too rare and special to rope. Study it with the spyglass instead!`); return; }
+  if (e.kind !== "horse" && !e.sp.lasso) { tip(e.sp.danger || e.sp.charge !== undefined ? `⚠️ Never rope a ${e.sp.name.toLowerCase()}: much too dangerous!` : `The ${e.sp.name.toLowerCase()} is too small and quick to rope.`); return; }
+  if (e === P.riding) return;
+  e.led = true; e.penned = null; e.tied = null; e.keep = true; G.lead = e; SFX.rope();
+  if (e.kind === "horse" && !e.tame) { e.trust = Math.min(e.br.tame - 1, e.trust + 2); toast(`🪢 Roped a wild ${e.br.name}! Lead it to a corral, or climb on to tame it.`); }
+  else toast(`🪢 Roped the ${e.kind === "horse" ? e.name : e.sp.name.toLowerCase()}! Lead it to a corral.`);
+  jobEvent("lasso", e); }
+function releaseLasso() { if (G.lead) G.lead.led = false; G.lead = null; }
+function updateRope() {
+  if (!G.lead || G.lead.gone) { if (ropeLine) ropeLine.visible = false; if (G.lead && G.lead.gone) G.lead = null; return; }
+  if (!ropeLine) { ropeLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xd8b878 })); G.scene.add(ropeLine); }
+  const a = eyePos(); a.y -= 0.5; const e = G.lead, b = new THREE.Vector3(e.pos.x, e.pos.y + e.h * 0.8, e.pos.z), m = a.clone().lerp(b, 0.5); m.y -= Math.max(0, 2 - a.distanceTo(b) * 0.1);
+  ropeLine.geometry.setFromPoints([a, m, b]); ropeLine.visible = true; }
+
+// ---------- Spyglass: study animals for the Frontier Field Journal ----------
+G.studyT = 0;
+function updateSpyglass(dt) {
+  const zoom = heldItem() === "spyglass" && G.input.act && !G.uiOpen;
+  G.camera.fov = lerp(G.camera.fov, zoom ? 24 : G.baseFov, Math.min(1, dt * 8)); G.camera.updateProjectionMatrix();
+  if (!zoom) { G.studyT = 0; G.studyTarget = null; return; }
+  const te = targetEntity(90); const e = te && te.e;
+  if (!e || e.kind === "bandit") { G.studyT = 0; return; }
+  if (G.studyTarget !== e) { G.studyTarget = e; G.studyT = 0; }
+  G.studyT += dt; const key = e.sp.key;
+  if (G.studyT >= 1.5) { G.studyT = -99;
+    if (!G.journal[key]) { G.journal[key] = true; const pay = e.sp.legendary ? 15 : 2; addGold(pay); SFX.fanfare();
+      toast(`📔 New journal entry: ${e.sp.name}! ${e.sp.fact || ""} (+${pay} gold from the Naturalists' Society)`); jobEvent("study", e); }
+    else toast(`📔 ${e.sp.name}: already in your journal (${Object.keys(G.journal).length}/${Object.keys(SPECIES).length}).`); } }
+
+// ---------- Repeater rifle (cartoon hunting) ----------
+let rifleT = 0;
+function shootRifle() {
+  if (rifleT > 0) return; rifleT = G.perks.belt ? 0.3 : 0.55;
+  noiseBurst(0.12, 0.25, 900, 0, 0.6); tone("square", 160, 60, 0.12, 0.08);
+  const { o, d } = aimRay(); burst(o.x + d.x * 2, o.y + d.y * 2 - 0.3, o.z + d.z * 2, [230, 230, 230], 6, 1);
+  const te = targetEntity(70); if (!te) return; const e = te.e, sp = e.sp;
+  if (e.kind === "boss") return ranchShot(e);
+  if (e.kind === "bandit" || e.kind === "folk") { tip("🎯 No shooting people! Rope bandits with your lasso instead."); return; }
+  const why = sp.legendary ? `✨ The ${sp.name.toLowerCase()} is protected. Only study it with the spyglass!`
+    : sp.hunt === "never" ? `🙅 You'd never hunt a ${e.kind === "horse" ? "horse" : sp.name.toLowerCase()}!`
+    : G.hunting === "peaceful" ? "🕊️ Peaceful mode is on: study animals with the spyglass instead (change it in the pause menu)."
+    : G.hunting === "predators" && sp.hunt !== "predator" ? "🕊️ 'Predators only' is on: you only hunt dangerous animals (change it in the pause menu)." : null;
+  if (why) { tip(why); return; }
+  e.hp -= 10; e.flashT = 0.2; burst(e.pos.x, e.pos.y + e.h * 0.6, e.pos.z, [255, 240, 200], 5, 2);
+  if (e.sp.flee || e.sp.herdAway) { e.yaw = Math.atan2(e.pos.x - P.pos.x, e.pos.z - P.pos.z) + Math.PI; }
+  if (e.hp <= 0) {
+    burst(e.pos.x, e.pos.y + e.h * 0.5, e.pos.z, [240, 240, 240], 24, 3); SFX.poof(); removeEntity(e);
+    const got = (sp.drops || []).map(([n, k]) => { addItemInv(n, k); return `${k} ${n}`; });
+    toast(`💨 Poof! You got ${got.join(" and ") || "nothing"}. Sell it at any Town Board.`); jobEvent("hunt", e); } }
+
+// ---------- ⛺ Quick camp: 1 campfire · 2 tent · 3 hitching post · 4 beans & sleep ----------
+function campClick(hit) {
+  if (P.riding) { tip("⛺ Get off your horse to set up camp."); return; }
+  const here = G.camp && Math.hypot(G.camp.x - P.pos.x, G.camp.z - P.pos.z) < 14 ? G.camp : null;
+  if (!here) {
+    if (nearTown(P.pos.x, P.pos.z, 8)) { tip("⛺ No camping inside town! Ride out into the wild."); return; }
+    const h = hit || targetBlock(5); if (!h || h.n[1] !== 1) { tip("⛺ Look at flat ground in front of you to light a campfire."); return; }
+    const x = h.x, y = h.y + 1, z = h.z; if (get(x, y, z)) { tip("⛺ That spot is taken."); return; }
+    setBlock(x, y, z, B.CAMPFIRE); G.camp = { x, y, z, stage: 1 }; SFX.fire(); burst(x + 0.5, y + 0.5, z + 0.5, [255, 160, 60], 14, 2);
+    toast("🔥 Campfire lit! Wild animals keep away from the light. Click again to pitch your tent."); return; }
+  const c = here, fwd = Math.abs(Math.sin(P.yaw)) > Math.abs(Math.cos(P.yaw)) ? [0, 1] : [1, 0];
+  if (c.stage === 1) { // A-frame tent, 3 long, beside the fire
+    const tx = c.x + 2 * fwd[1], tz = c.z + 2 * fwd[0];
+    for (let k = 0; k < 3; k++) { const x = tx + k * fwd[1] * 0 + (fwd[0] ? 0 : 0), z = tz;
+      const ox = fwd[0] ? k : 0, oz = fwd[0] ? 0 : k; // tent runs away from the fire
+      for (const [a, b, yy] of [[-1, 0, 0], [1, 0, 0], [0, 0, 1]]) { const px = tx + ox + (fwd[0] ? 0 : a), pz = tz + oz + (fwd[0] ? a : 0);
+        if (!get(px, c.y + yy, pz)) setBlock(px, c.y + yy, pz, B.CANVAS); } }
+    c.stage = 2; P.spawn = [c.x + 0.5, c.y, c.z + 2.5]; SFX.place(); toast("⛺ Tent pitched! If you faint, you'll wake up here. Click again for a hitching post."); return; }
+  if (c.stage === 2) {
+    const hx = c.x - 2 * fwd[1] || c.x - 2, hz = c.z - 2 * fwd[0];
+    if (!get(hx, c.y, hz)) setBlock(hx, c.y, hz, B.HITCH_POST); c.stage = 3; c.post = [hx, c.y, hz];
+    const h = G.myHorse; if (h && !h.gone && P.riding !== h && Math.hypot(h.pos.x - c.x, h.pos.z - c.z) < 20) { h.tied = c.post; h.pos.set(hx + 0.5, c.y, hz + 1.5); toast(`🪢 ${h.name} is tied to the hitching post. Smart: tied horses are much harder to steal!`); }
+    else toast("🪢 Hitching post ready. Ride up and get off next to it to tie your horse. Click again for beans & sleep.");
+    return; }
+  // stage 3: beans & sleep
+  P.hp = P.maxHp; SFX.fire(); refreshHud();
+  if (G.time > 0.22 && G.time < 0.72) { toast("🥫 Mmm, campfire beans! Fully healed. (You can only sleep once the sun goes down.)"); return; }
+  G.fadeT = 2.2; G.time = 0.26; toast("🌙 You eat your beans and sleep under the stars... Good morning!");
+  setTimeout(() => maybeHorseThief(c), 1600); }
+
+// ---------- 🐴 The horse-thief surprise ----------
+const PETE = { name: "Coyote Pete", kind: "cowboy", hat: 0x2a2a2a, band: 0xc0392b, skin: 0xd8a47a, hair: 0x3a2a1a, shirt: 0x8a3a2a, vest: 0x2a2018, pants: 0x4a4038, boots: 0x1a120a, bandana: 0x2a2a2a, mask: 0xd8a47a, hairLong: false };
+function maybeHorseThief(c) {
+  const h = G.myHorse; if (!h || h.gone || P.riding === h || G.thief) return;
+  if (Math.hypot(h.pos.x - c.x, h.pos.z - c.z) > 30 || Math.hypot(c.x - HIDEOUT.x, c.z - HIDEOUT.z) < 40) return;
+  const chance = h.tied ? 0.015 : 0.08; if (Math.random() > chance && !G.forceThief) return;
+  // pick a spot 60-90 blocks away on dry land for the bandit camp
+  let bx = 0, bz = 0, ok = false;
+  for (let i = 0; i < 20 && !ok; i++) { const a = Math.random() * 6.28, r = 60 + Math.random() * 30; bx = Math.floor(clamp(c.x + Math.sin(a) * r, 10, WX - 10)); bz = Math.floor(clamp(c.z + Math.cos(a) * r, 10, WZ - 10));
+    ok = !terrain(bx, bz).wl && !nearTown(bx, bz, 10); }
+  if (!ok) return;
+  const by = surfaceY(bx, bz);
+  setBlock(bx, by, bz, B.CAMPFIRE); for (let k = 0; k < 3; k++) { setBlock(bx + 2, by, bz + k, B.RED_PAINT); setBlock(bx + 4, by, bz + k, B.RED_PAINT); setBlock(bx + 3, by + 1, bz + k, B.RED_PAINT); }
+  setBlock(bx - 2, by, bz, B.HITCH_POST);
+  h.tied = null; h.stolen = true; h.stolenTied = true; h.pos.set(bx - 2 + 0.5, by, bz + 1.5);
+  const pete = { kind: "bandit", sp: { name: "Coyote Pete", key: "pete" }, pos: new THREE.Vector3(bx + 0.5, by, bz - 2.5), vel: new THREE.Vector3(), hw: 0.3, h: 1.75, yaw: 0, hp: 99, home: [bx, bz], keep: true };
+  pete.mesh = { g: buildCharacter(PETE), legs: [] }; G.scene.add(pete.mesh.g); G.entities.push(pete);
+  G.thief = { x: bx, z: bz, from: [c.x, c.z], pete, horse: h };
+  if (c.post) setBlock(c.post[0], c.post[1] + 1, c.post[2], B.WANTED);
+  setTimeout(() => { toast(`📜 ${h.name} is gone! A note is pinned to your tent: "Nice mustang — thanks! Signed, Coyote Pete 🤠". Follow the glowing hoofprints!`); SFX.toast(); }, 2200); }
+function updateThief(dt) {
+  const T = G.thief; if (!T) return;
+  // glowing hoofprints from camp to the bandit camp, near the player
+  if (G.frame % 6 === 0) { const [ax, az] = T.from, dx = T.x - ax, dz = T.z - az, L = Math.hypot(dx, dz);
+    for (let s = 0; s < L; s += 3) { const x = ax + dx * s / L + Math.sin(s) * 0.4, z = az + dz * s / L; if (Math.hypot(x - P.pos.x, z - P.pos.z) > 28) continue;
+      if (Math.random() < 0.25) burst(x, surfaceY(Math.floor(x), Math.floor(z)) + 0.05, z, [255, 220, 120], 1, 0.2); } }
+  const p = T.pete; if (p.gone) return;
+  const d = Math.hypot(P.pos.x - p.pos.x, P.pos.z - p.pos.z), u = p.mesh.g.userData;
+  if (p.hopT > 0) { // tied up: hops around comically
+    p.hopT -= dt; p.pos.y = surfaceY(Math.floor(p.pos.x), Math.floor(p.pos.z)) + Math.abs(Math.sin(G.clock * 8)) * 0.6; p.yaw += dt * 2;
+    if (p.hopT <= 0) { removeEntity(p); G.thief = null; } }
+  else if (d < 16) { // taunts and runs in circles around his camp
+    p.yaw = Math.atan2(p.pos.x - P.pos.x, p.pos.z - P.pos.z) + Math.PI + Math.sin(G.clock) * 0.8; const sp = 4.5;
+    p.vel.x = -Math.sin(p.yaw) * sp; p.vel.z = -Math.cos(p.yaw) * sp; p.vel.y -= GRAV * dt; moveEntity(p, dt, true);
+    if (Math.hypot(p.pos.x - p.home[0], p.pos.z - p.home[1]) > 12) { p.pos.x = lerp(p.pos.x, p.home[0], 0.05); p.pos.z = lerp(p.pos.z, p.home[1], 0.05); }
+    if (!T.taunted) { T.taunted = true; toast("🤠 Coyote Pete: \"Ha! You'll never catch me, partner!\" (Use your lasso!)"); } }
+  p.mesh.g.position.copy(p.pos); p.mesh.g.rotation.y = p.yaw;
+  const sw = Math.sin(G.clock * 10) * (p.hopT > 0 ? 0 : 0.7); u.hipL.rotation.x = sw; u.hipR.rotation.x = -sw; u.armL.rotation.x = p.hopT > 0 ? -0.2 : -sw; u.armR.rotation.x = p.hopT > 0 ? -0.2 : sw; }
+function lassoBandit(p) {
+  if (p.hopT > 0) return; p.hopT = 6; SFX.rope(); SFX.cheer();
+  const T = G.thief, h = T.horse; h.stolen = false; h.stolenTied = false; h.tied = null; h.home = [h.pos.x, h.pos.z];
+  addGold(15, p.pos.x, p.pos.y + 1, p.pos.z);
+  toast(`🪢 Got him! Coyote Pete hops around all tied up: "Okay, okay! Take your horse!" ${h.name} is free, and you found a sack with 15 gold!`);
+  jobEvent("thief", p); }
+
+function updateGadgets(dt) { rifleT -= dt; updateRope(); updateSpyglass(dt); updateThief(dt); updatePan(dt); }

@@ -1,0 +1,311 @@
+// ============================================================================
+// 08-folk.js — the people of the frontier: townsfolk in each town (Santa Fe gains
+// residents as you rebuild it), cowboys and Pony Express riders on the trail beside
+// the railroad, prospectors leading pack-burros up the Montana creek, and covered
+// wagons (settlers, a travelling peddler, and the odd wagon that needs a hero).
+// Click anyone for a speech bubble: real Old West history, rumours and tips.
+// Folk are scenery + friends: never saved, never hunted, never roped.
+// ============================================================================
+"use strict";
+
+// ---------- Outfits ----------
+const SKINS = [0xf1c8a0, 0xd8a47a, 0xb97a50, 0x8d5a3a, 0x6b4128];
+function outfit(o, seed) { const R = rng(seed);
+  const pick = a => a[Math.floor(R() * a.length)], skin = pick(SKINS);
+  return Object.assign({ kind: R() < 0.5 ? "cowboy" : "cowgirl", skin, mask: skin, hair: pick([0x2a1a10, 0x4a3020, 0x8a5a30, 0xc8a060, 0x9a9a9a]),
+    hat: pick([0x5a3a1a, 0x7a5a3a, 0x2a2a2a, 0xc8b08a]), band: pick([0x8a2a1a, 0x2a2a2a, 0xd9b44a]), shirt: pick([0xb8a080, 0x8a3a2a, 0x3a5a8a, 0xd8d0c0, 0x6a7a4a]),
+    vest: pick([0x4a3020, 0x2a2018, 0x6a4a2a]), pants: pick([0x3a4a6a, 0x5a4a3a, 0x4a4038]), boots: 0x2a1a0a, bandana: pick([0xc0392b, 0x2a5a9a, 0xd9b44a, 0x2a2a2a]) }, o, { hairLong: o.hairLong ?? undefined }); }
+
+// ---------- Who lives where (lines are short, true and kid-friendly) ----------
+const FOLK = {
+  santafe: [
+    { role: "Adobe baker", o: { shirt: 0xf2ead8, vest: 0xe8dcc0 }, prop: 0xc8904a, lines: [
+      "Fresh bread from the horno! These beehive-shaped clay ovens came to New Mexico with Spanish settlers.",
+      "Adobe is mud and straw dried in the sun. Thick adobe walls keep houses cool by day and warm at night.",
+      "Santa Fe became a capital in 1610, so it's the oldest capital city in the United States!"] },
+    { role: "Turquoise weaver", o: { kind: "cowgirl", shirt: 0x2aa198, vest: 0xc0392b, hairLong: true }, prop: 0x2aa198, lines: [
+      "Pueblo and Navajo artists have worked turquoise for over a thousand years. Some came from the Cerrillos hills near here.",
+      "Navajo weavers make rugs on upright looms. A big rug can take months!",
+      "If you dig up turquoise, the Town Board will buy it. Look for blue-green specks in the rock."] },
+    { role: "Plaza musician", o: { shirt: 0x8a3a2a, vest: 0x2a2018 }, prop: 0x9a6a3a, lines: [
+      "♪ The plaza was the end of the Santa Fe Trail. Wagons rolled in from Missouri from 1821 until the railroad came in 1880! ♪",
+      "Every time Santa Fe rebuilds, more folks move back. Then I get a bigger crowd!",
+      "Ever heard the Loretto Chapel's spiral staircase? Folks say it has no centre pole holding it up!"] },
+    { role: "Rancher", o: {}, lines: [
+      "Wild mustangs graze east of the plaza. Walk up slowly: running spooks them!",
+      "Rebuild the Stable and you can buy a quarter horse: fastest sprinter on the frontier.",
+      "Mind the striped cliffs west of town. Folks say there's a waterfall with a secret behind it…"] },
+    { role: "Settler", o: { kind: "cowgirl", hairLong: true }, lines: [
+      "My family came down the Santa Fe Trail in a covered wagon. Two months of bumpy riding!",
+      "The Palace of the Governors is one of the oldest public buildings in the country. Its long porch is called a portal.",
+      "Light a campfire at night out on the trail. Coyotes and wolves keep away from the light."] },
+  ],
+  tombstone: [
+    { role: "Silver miner", o: { shirt: 0x6a5a4a, hat: 0x4a4038 }, prop: 0xc0c8d0, lines: [
+      "Ed Schieffelin was told all he'd find out here was his tombstone. He found silver instead, and named the town for the joke! (1879)",
+      "Silver ore has grey shiny flecks. Dig deep in the hills around here.",
+      "Water flooded the deep silver mines in the 1880s. That's when the boom went bust."] },
+    { role: "Saloon pianist", o: { shirt: 0xf0ead8, vest: 0x8a2a2a, hat: 0x2a2a2a }, lines: [
+      "♪ Plink plonk! ♪ Every saloon wanted a piano, and they hauled them in by wagon!",
+      "The Tombstone Epitaph newspaper started in 1880 and it's still printed today.",
+      "No root beer for you until you've roped a few longhorns, partner. Just kidding, it's on the house!"] },
+    { role: "Nervous bank clerk", o: { shirt: 0xe8e0d0, vest: 0x2a2a3a, hat: 0x3a3a3a }, lines: [
+      "Th-the Baron's vault is perfectly safe! Nobody knows the back wall is old, cracked brick. Oops… forget I said that!",
+      "The Baron keeps the vault keys on his belt. Not that it matters! Ahem.",
+      "Some say the Gold Express slows right down on the long trestles. I-I wouldn't know!"] },
+    { role: "Cowhand", o: {}, lines: [
+      "Saguaros only grow in the Sonoran desert, west of town. They can live over 150 years!",
+      "Monument buttes are north of here. Big red towers of rock, sheer as a wall.",
+      "Rattlesnakes rattle before they strike. Hear that sound? Back away slowly."] },
+  ],
+  virginia: [
+    { role: "Gold panner", o: { shirt: 0x6a7a4a, hat: 0x7a5a3a }, prop: 0x8a8a8a, lines: [
+      "Gold was found in Alder Gulch in 1863. Ten thousand people rushed in within a year!",
+      "Gold is heavy, so it sinks into creek-bed gravel. Forge a gold pan at any Town Board and pan the creek!",
+      "Try our sluice boxes by the creek: one bucket of gravel at a time!",
+      "Virginia City was the capital of Montana Territory from 1865 to 1875."] },
+    { role: "Lumberjack", o: { shirt: 0xb03a2a, vest: 0x2a2a2a, hat: 0x3a2a1a }, prop: 0x8a8a8a, lines: [
+      "Those tall skinny pines are lodgepoles. Settlers and Native peoples used them for cabins and tipi poles.",
+      "Mining towns needed mountains of timber for shafts, flumes and houses.",
+      "Grizzlies stand up tall before they charge. If one rears, back off fast!"] },
+    { role: "Fossil hunter", o: { shirt: 0xc8b08a, vest: 0x6a4a2a, hat: 0xc8b08a }, prop: 0xeae0c8, lines: [
+      "The 'Bone Wars'! Two scientists, Cope and Marsh, raced to find dinosaurs out West in the 1870s and 1880s.",
+      "The first T. rex skeleton was found at Hell Creek, Montana, in 1902. Dig the badlands east of here for fossils!",
+      "Fossils are bones turned to stone. The Town Board pays well for them."] },
+    { role: "Miner's wife", o: { kind: "cowgirl", hairLong: true }, lines: [
+      "Pack your camp before dark: it gets mighty cold up here in the mountains.",
+      "The geyser basin is south-east of town. Hot water shoots right out of the ground!",
+      "Elk bugle in the autumn. Sounds like a squeaky whistle!"] },
+  ],
+  cheyenne: [
+    { role: "Railroad engineer", o: { shirt: 0x3a5a8a, vest: 0x3a5a8a, hat: 0x5a6a8a }, lines: [
+      "Cheyenne was founded by the Union Pacific Railroad in 1867. It grew so fast folks called it the Magic City of the Plains!",
+      "Steam engines drink water constantly. That's why there are water towers along the line.",
+      "The railroad loop here passes every town. Follow it and you'll never get lost!"] },
+    { role: "Stationmaster", o: { shirt: 0x2a2a3a, vest: 0x2a2a3a, hat: 0x2a2a2a, band: 0xd9b44a }, lines: [
+      "Trains made a trip that took months by wagon take just days.",
+      "Railroads made the clocks match! In 1883 the railroads set up standard time zones.",
+      "Tickets? Not yet, partner. The Baron runs this line… for now."] },
+    { role: "Cattleman", o: { hat: 0xc8b08a }, lines: [
+      "Rodeo comes from the jobs cowhands did every day: riding broncs and roping steers.",
+      "Cheyenne Frontier Days has held a rodeo every summer since 1897!",
+      "Try the bucking bronco in the corral. Lean the way the bronco leans!"] },
+    { role: "Telegraph clerk", o: { kind: "cowgirl", shirt: 0xd8d0c0, vest: 0x3a2a4a, hairLong: true }, lines: [
+      "Dot-dot-dot, dash-dash-dash, dot-dot-dot! That's S-O-S in Morse code.",
+      "The telegraph crossed the whole country in 1861. That same year it put the Pony Express out of business!",
+      "Wyoming let women vote in 1869, the first in the nation. That's why it's called the Equality State!"] },
+  ],
+};
+Object.assign(FOLK, RANCHERS); // friendly ranchers move into cleared ranches
+const RUMORS = [
+  "The Baron's cronies hold four ranches between the towns. Learn each boss's tell, then strike!",
+  "Spotted a white bison out on the plains! Folks say it's sacred. Don't you dare shoot it.",
+  "The rodeo in Cheyenne pays in gold and glory. Lean the way the bronco leans!",
+  "Coyote Pete steals horses from camps at night. Tie yours to a hitching post!",
+  "There's yellow gravel in the Montana creek bends. That's gold dust, partner!",
+  "Folks say the Baron's Gold Express slows down on the long trestles…",
+  "Hell Creek's badlands are full of old bones. Dig carefully!",
+  "Santa Fe's rebuilding! Bring gold to the Town Board and the whole town comes back to life.",
+  "Wolves don't come near a campfire. Always light one when you camp.",
+  "Somebody saw a jaguar down Tombstone way. Very rare in these parts!",
+  "Out past the striped cliffs there's a waterfall. I swear I saw a cave behind it.",
+  "Every creek has treasure: gold in Montana, turquoise in New Mexico, jasper in Arizona, agates in Wyoming. Forge a pan!",
+  "Silver in the Tombstone hills, turquoise in the New Mexico rock. Keep that pickaxe handy!",
+  "A burro is slow, but it'll climb where a horse won't dare.",
+];
+
+// ---------- Speech bubbles ----------
+function bubbleSprite(text) {
+  const c = document.createElement("canvas"), g = c.getContext("2d"); g.font = "28px Georgia, serif";
+  const words = text.split(" "), lines = []; let ln = "";
+  for (const w of words) { const t = ln ? ln + " " + w : w; if (g.measureText(t).width > 460 && ln) { lines.push(ln); ln = w; } else ln = t; } if (ln) lines.push(ln);
+  const W = Math.min(500, Math.max(...lines.map(l => g.measureText(l).width)) + 40), Hh = lines.length * 34 + 34; c.width = W; c.height = Hh + 18;
+  g.fillStyle = "rgba(255,248,230,0.95)"; g.strokeStyle = "#7a4a1a"; g.lineWidth = 4;
+  g.beginPath(); g.roundRect(3, 3, W - 6, Hh - 6, 16); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(W / 2 - 12, Hh - 4); g.lineTo(W / 2, Hh + 14); g.lineTo(W / 2 + 12, Hh - 4); g.fill();
+  g.fillStyle = "#3a2210"; g.font = "28px Georgia, serif"; g.textAlign = "center"; lines.forEach((l, i) => g.fillText(l, W / 2, 44 + i * 34));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, fog: false })); s.renderOrder = 20; s.scale.set(W / 150, (Hh + 18) / 150, 1); s.center.set(0.5, 0); return s; }
+function say(e, text, secs = 6) {
+  if (e.bubble) { e.mesh.g.remove(e.bubble); e.bubble.material.map.dispose(); e.bubble.material.dispose(); }
+  const b = bubbleSprite(text); b.position.y = e.bubbleY || 2.3; e.mesh.g.add(b); e.bubble = b; e.bubbleT = secs; SFX.click(); }
+function tickBubble(e, dt) { if (e.bubble && (e.bubbleT -= dt) <= 0) { e.mesh.g.remove(e.bubble); e.bubble.material.map.dispose(); e.bubble.material.dispose(); e.bubble = null; } }
+
+// ---------- Props held in the right hand ----------
+function personMesh(c, prop) { const g = buildCharacter(c); if (prop !== undefined) g.userData.armR.add(boxMesh(0.12, 0.42, 0.3, prop, 0, -0.7, -0.15)); return g; }
+function legSwing(u, sw) { u.hipL.rotation.set(sw, 0, 0); u.hipR.rotation.set(-sw, 0, 0); u.armL.rotation.x = -sw * 0.8; u.armR.rotation.x = sw * 0.8; }
+function seatPose(u) { u.hipL.rotation.set(-1.2, 0, -0.35); u.hipR.rotation.set(-1.2, 0, 0.35); u.armL.rotation.x = u.armR.rotation.x = -0.7; }
+
+// ---------- Townsfolk ----------
+G.folkTowns = {};
+function townFolkCount(t) { const n = FOLK[t.key].length; return t.key === "santafe" ? Math.min(12, 2 + G.town.stage * 2) : RANCHERS[t.key] ? n : n + 2; }
+const placeOf = k => TOWNS.find(t => t.key === k) || RANCHES.find(t => t.key === k);
+function spawnTownFolk(t) {
+  const list = FOLK[t.key], want = townFolkCount(t), have = G.entities.filter(e => e.kind === "folk" && e.town === t.key && !e.gone).length;
+  for (let i = have, tries = 0; i < want && tries < 80; tries++) {
+    const a = Math.random() * 6.28, r = Math.random() * t.r * 0.65, x = Math.floor(t.cx + Math.sin(a) * r), z = Math.floor(t.cz + Math.cos(a) * r);
+    if (!chunks.has(ck(x >> 4, z >> 4))) continue;
+    const y = surfaceY(x, z); if (y > t.L + 2 || y < t.L - 2 || get(x, y, z) || get(x, y + 1, z) || LIQUID[get(x, y - 1, z)]) continue;
+    const def = list[i % list.length], seed = hash2(i, t.cx, 77) * 1e6 | 0, c = outfit(def.o, seed);
+    const e = { kind: "folk", role: def.role, town: t.key, def, pos: new THREE.Vector3(x + 0.5, y, z + 0.5), vel: new THREE.Vector3(), hw: 0.3, h: 1.8, yaw: Math.random() * 6.28, walk: 0, wanderT: 0, phase: 0, line: Math.floor(Math.random() * 3) };
+    e.mesh = { g: personMesh(c, def.prop), legs: [] }; G.scene.add(e.mesh.g); G.entities.push(e); i++; } }
+function updateTownFolk(e, dt) {
+  const t = placeOf(e.town), dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz), u = e.mesh.g.userData;
+  let sp = 0;
+  if (d < 3.5 && !P.riding) e.yaw = Math.atan2(-dx, -dz);                                          // turn to greet you
+  else { e.wanderT -= dt; if (e.wanderT <= 0) { e.wanderT = 2 + Math.random() * 5; e.walk = Math.random() < 0.55 ? 1.1 : 0; if (e.walk) e.yaw = Math.random() * 6.28; }
+    if (Math.hypot(e.pos.x - t.cx, e.pos.z - t.cz) > t.r * 0.72) e.yaw = Math.atan2(-(t.cx - e.pos.x), -(t.cz - e.pos.z));
+    sp = e.walk; }
+  e.vel.x = -Math.sin(e.yaw) * sp; e.vel.z = -Math.cos(e.yaw) * sp; e.vel.y -= GRAV * dt; moveEntity(e, dt, true);
+  if (e.hitWall) { e.yaw += 1.5 + Math.random(); e.wanderT = 1.5; }
+  e.phase += dt * sp * 5; legSwing(u, Math.sin(e.phase) * 0.6 * Math.min(1, sp));
+  if (e.def.role === "Plaza musician" && sp === 0) u.armR.rotation.x = -0.6 + Math.sin(G.clock * 9) * 0.25;   // strumming
+  e.mesh.g.position.copy(e.pos); e.mesh.g.rotation.y = e.yaw; }
+
+// ---------- Travellers on the trail beside the railroad ----------
+function nearestTrackIndex(x, z) { const S = TRACK.samples; let bi = 0, bd = 1e9; for (let i = 0; i < S.length; i += 4) { const d = (S[i].x - x) ** 2 + (S[i].z - z) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; }
+function trailPos(e) { // a lane beside the rails, at rail-bed height (so trestles and tunnels just work)
+  const S = TRACK.samples, N = S.length, i = ((Math.floor(e.ti) % N) + N) % N, s = S[i];
+  return { x: s.x - s.dz * e.lane, z: s.z + s.dx * e.lane, y: s.y, yaw: Math.atan2(-s.dx * e.dir, -s.dz * e.dir) }; }
+function riderMesh(c, coat, extra) {
+  const g = new THREE.Group(), co = COATS[coat], horse = buildQuadruped({ len: 1.9, ht: 1.0, legH: 0.85, col: co.body, col2: co.mane, legCol: co.legs, neck: true, mane: true, tail: true, patch: co.patch, muzzle: co.muzzle });
+  g.add(horse.g); horse.g.add(boxMesh(0.62, 0.12, 0.8, 0x5a2a12, 0, 1.55, 0));                 // saddle
+  const p = buildCharacter(c); p.position.y = 1.05; seatPose(p.userData); g.add(p);
+  if (extra === "mail") p.userData.body.add(boxMesh(0.2, 0.36, 0.5, 0x8a5a2a, 0.36, 0.25, 0.1)); // mail pouch (mochila)
+  return { g, legs: horse.legs, horse, person: p }; }
+function burroMesh() { const co = COATS[7] || COATS[0];
+  const m = buildQuadruped({ len: 1.4, ht: 0.78, legH: 0.62, col: co.body, col2: co.mane, legCol: co.legs, neck: true, mane: true, tail: true, longEars: true, muzzle: co.muzzle });
+  m.g.add(boxMesh(0.9, 0.35, 0.55, 0x8a6a3a, 0, 1.25, 0.1), boxMesh(0.12, 0.7, 0.12, 0x9a9a9a, 0.3, 1.5, 0.1), boxMesh(0.5, 0.12, 0.5, 0x4a4a4a, -0.25, 1.45, -0.1)); // packs, pick and pan
+  return m; }
+function wagonMesh(kind) {
+  const g = new THREE.Group(), wood = 0x7a5230, canvas = kind === "peddler" ? 0xd8763a : 0xf2ecdc;
+  g.add(boxMesh(1.7, 0.55, 3.4, wood, 0, 0.95, 0));
+  g.add(boxMesh(1.8, 0.9, 3.0, canvas, 0, 1.65, 0.1), boxMesh(1.45, 0.3, 3.0, canvas, 0, 2.25, 0.1), boxMesh(0.95, 0.2, 3.0, canvas, 0, 2.45, 0.1)); // rounded hoop top
+  for (const z of [-1.3, -0.4, 0.5, 1.4]) g.add(boxMesh(1.84, 0.06, 0.08, 0xc8b89a, 0, 1.95, z));                                                         // hoops showing through
+  if (kind === "peddler") for (const z of [-0.9, 0.1, 1.1]) g.add(boxMesh(1.82, 0.92, 0.3, 0xf2ecdc, 0, 1.66, z));                                      // stripes
+  const wheels = [];
+  for (const [x, z, r] of [[-0.95, -1.2, 0.5], [0.95, -1.2, 0.5], [-0.95, 1.2, 0.6], [0.95, 1.2, 0.6]]) { const w = new THREE.Group(); w.position.set(x, r, z);
+    w.add(boxMesh(0.1, r * 2, r * 2, 0x3a2a1a), boxMesh(0.12, r * 1.9, 0.1, 0xb08a5a), boxMesh(0.12, 0.1, r * 1.9, 0xb08a5a)); g.add(w); wheels.push(w); }
+  g.add(boxMesh(0.12, 0.12, 2.2, wood, 0, 0.75, -2.7));                                                                                                   // the tongue
+  const oxen = [-0.55, 0.55].map(x => { const o = buildQuadruped({ len: 1.6, ht: 0.95, legH: 0.6, col: 0x7a5a3a, col2: 0xe8dcc8, legCol: 0x4a3020, horns: "short", tail: true }); o.g.position.set(x, 0, -4.0); g.add(o.g); return o; });
+  const lantern = boxMesh(0.22, 0.3, 0.22, 0xffd070, 0, 1.8, 1.75); lantern.material = new THREE.MeshBasicMaterial({ color: 0xffd070 }); g.add(lantern);
+  return { g, wheels, oxen, lantern, legs: [] }; }
+function makeTraveller(type, ti, dir, forceEvent) {
+  const seed = Math.random() * 1e6 | 0, e = { kind: "folk", role: type, ti, dir, lane: dir > 0 ? 3 : -3, pos: new THREE.Vector3(), vel: new THREE.Vector3(), hw: 0.5, h: 2.6, yaw: 0, phase: 0, greeted: false, bubbleY: 3.1 };
+  if (type === "cowboy") { e.speed = 5.5; e.mesh = riderMesh(outfit({}, seed), Math.floor(Math.random() * 7)); e.person = e.mesh.person; }
+  else if (type === "express") { e.speed = 13; e.mesh = riderMesh(outfit({ kind: "cowboy", shirt: 0xc0392b, vest: 0x2a2018, hat: 0x2a2a2a }, seed), 3, "mail"); e.person = e.mesh.person; }
+  else if (type === "wagon" || type === "peddler") { e.speed = 2.6; e.hw = 1.4; e.h = 2.8; e.bubbleY = 3.2; e.lane = dir > 0 ? 3.2 : -3.2; e.mesh = wagonMesh(type);
+    const dr = buildCharacter(outfit(type === "peddler" ? { kind: "cowboy", hat: 0x2a2a2a, vest: 0x6a2a6a } : {}, seed)); dr.position.set(0, 1.05, -1.35); seatPose(dr.userData); e.mesh.g.add(dr); e.driver = dr;
+    if (type === "peddler") { const s = signSprite("Peddler"); s.scale.multiplyScalar(0.35); s.position.set(0, 3.3, 0); e.mesh.g.add(s); }
+    const r = Math.random(); if (type === "wagon") e.event = forceEvent !== undefined ? forceEvent : r < 0.3 ? "gang" : r < 0.5 ? "stuck" : null; }
+  else if (type === "prospector") { e.speed = 1.4; e.h = 1.8; e.bubbleY = 2.3; e.mesh = { g: new THREE.Group(), legs: [] };
+    const p = personMesh(outfit({ kind: "cowboy", hair: 0xd0d0d0, hat: 0x6a5a4a, shirt: 0x8a7a5a, vest: 0x4a3a2a }, seed), 0x8a8a8a); e.mesh.g.add(p); e.person = p;
+    e.burro = burroMesh(); G.scene.add(e.burro.g); }
+  const tp = trailPos(e); e.pos.set(tp.x, tp.y, tp.z); e.yaw = tp.yaw;
+  G.scene.add(e.mesh.g); G.entities.push(e);
+  if (e.event === "gang") { e.speed = 0; e.gang = [0, 1].map(k => { const b = { kind: "folk", role: "gang", wagon: e, k, pos: e.pos.clone(), vel: new THREE.Vector3(), hw: 0.3, h: 1.8, yaw: 0, phase: 0, bubbleY: 2.3 };
+      b.mesh = { g: buildCharacter(outfit({ kind: "cowboy", hat: 0x1a1a1a, band: 0xc0392b, vest: 0x1a1a1a, shirt: 0x5a2a2a, bandana: 0xc0392b }, seed + k + 1)), legs: [] };
+      b.mesh.g.userData.head.add(boxMesh(0.47, 0.18, 0.47, 0xc0392b, 0, 0.12, 0)); G.scene.add(b.mesh.g); G.entities.push(b); return b; }); }
+  if (e.event === "stuck") e.speed = 0;
+  return e; }
+function updateTraveller(e, dt) {
+  const S = TRACK.samples, N = S.length;
+  // the peddler pulls up when you come near; event wagons stay put
+  const dP = Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z); let v = e.speed;
+  if (e.role === "peddler" && dP < 9) v = 0;
+  if (e.role === "prospector") { // walks along the Montana creek bank instead of the railroad
+    e.cz += e.dir * v * dt; if (e.cz < 4 || e.cz > RIVER_END - 4) { e.dir *= -1; }
+    const x = riverX(e.cz) + 3.5, z = e.cz; e.pos.set(x, surfaceY(Math.floor(x), Math.floor(z)), z); e.yaw = e.dir > 0 ? Math.PI : 0;
+    const bz = z - e.dir * 2.2, bx = riverX(bz) + 3.5; e.burro.g.position.set(bx, surfaceY(Math.floor(bx), Math.floor(bz)), bz); e.burro.g.rotation.y = e.yaw;
+    e.phase += dt * 6 * (v ? 1 : 0); legSwing(e.person.userData, Math.sin(e.phase) * 0.5); const sw = Math.sin(e.phase) * 0.4;
+    if (e.burro.legs.length === 4) { e.burro.legs[0].rotation.x = e.burro.legs[3].rotation.x = sw; e.burro.legs[1].rotation.x = e.burro.legs[2].rotation.x = -sw; } }
+  else {
+    e.ti = (e.ti + e.dir * v * dt / 0.5 + N) % N; const tp = trailPos(e);
+    e.pos.set(tp.x, tp.y, tp.z); let dy = tp.yaw - e.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); e.yaw += dy * Math.min(1, dt * 4);
+    e.phase += dt * (2 + v * 1.6); const sw = Math.min(0.9, v * 0.12) * Math.sin(e.phase);
+    const legs = e.mesh.legs.length ? e.mesh.legs : [];
+    if (legs.length === 4) { legs[0].rotation.x = legs[3].rotation.x = sw; legs[1].rotation.x = legs[2].rotation.x = -sw; }
+    if (e.mesh.oxen) for (const o of e.mesh.oxen) { o.legs[0].rotation.x = o.legs[3].rotation.x = sw; o.legs[1].rotation.x = o.legs[2].rotation.x = -sw; }
+    if (e.mesh.wheels) for (const w of e.mesh.wheels) w.rotation.x -= v * dt / 0.55;
+    if (e.mesh.lantern) e.mesh.lantern.visible = SKY_STATE.day < 0.75;
+    if (e.event === "stuck") { e.mesh.g.rotation.z = 0.12; if (Math.random() < dt * 3) burst(e.pos.x, e.pos.y + 0.3, e.pos.z, [110, 80, 50], 3, 1.5); }
+    if (e.person && e.role !== "prospector") e.person.position.y = 1.05 + Math.abs(Math.sin(e.phase)) * (v > 8 ? 0.18 : 0.06); }
+  e.mesh.g.position.copy(e.pos); e.mesh.g.rotation.y = e.yaw;
+  // friendly greeting as you pass
+  if (!e.greeted && dP < 8) { e.greeted = true;
+    const hi = e.role === "express" ? "Mail coming through! 📬 Yah!" : e.role === "peddler" ? "Whoa there! Care to trade, partner? Click my wagon!" : e.event === "gang" ? "Help! The Coyote Gang's hassling us! Rope 'em with your lasso!"
+      : e.event === "stuck" ? "Help! We're stuck in this muddy wash! Could your horse pull us out?" : e.role === "prospector" ? "Gold's in them creek bends, I tell ya! 🥇" : ["Howdy, partner! 🤠", "Evenin'! Nice day for a ride.", "Howdy! Watch for rattlers out here."][Math.floor(Math.random() * 3)];
+    say(e, hi, 5);
+    if (e.role === "cowboy" && e.person) e.hatTipT = 1.2; }
+  if (e.hatTipT > 0 && e.person) { e.hatTipT -= dt; e.person.userData.armR.rotation.x = -2.6; }
+  else if (e.person && e.role !== "prospector") e.person.userData.armR.rotation.x = -0.7;
+  if (e.gang) updateGang(e, dt); }
+function updateGang(w, dt) {
+  for (const b of w.gang) { if (b.gone) continue; const u = b.mesh.g.userData;
+    if (b.fleeT > 0) { b.fleeT -= dt; b.pos.x += -Math.sin(b.yaw) * 9 * dt; b.pos.z += -Math.cos(b.yaw) * 9 * dt; b.pos.y = surfaceY(Math.floor(b.pos.x), Math.floor(b.pos.z)) + Math.abs(Math.sin(G.clock * 10)) * 0.3;
+      if (b.fleeT <= 0) { burst(b.pos.x, b.pos.y + 1, b.pos.z, [200, 190, 170], 20, 3); SFX.poof(); removeEntity(b); } }
+    else { const a = G.clock * 1.4 + b.k * Math.PI, x = w.pos.x + Math.sin(a) * 4, z = w.pos.z + Math.cos(a) * 4;
+      b.pos.set(x, Math.max(w.pos.y, surfaceY(Math.floor(x), Math.floor(z))), z); b.yaw = a + Math.PI / 2; }
+    legSwing(u, Math.sin(G.clock * 10) * 0.7); u.armR.rotation.x = -2.4 + Math.sin(G.clock * 12) * 0.4;        // waving a hat, whooping
+    if (!b.bubble && Math.random() < dt * 0.15 && !b.fleeT) say(b, ["Yee-haw! Hand over them beans!", "This wagon's ours now!", "Nobody tells the Coyote Gang what to do!"][Math.floor(Math.random() * 3)], 3);
+    tickBubble(b, dt); b.mesh.g.position.copy(b.pos); b.mesh.g.rotation.y = b.yaw; }
+  if (w.gang.every(b => b.gone) && w.event === "gang") { w.event = null; w.speed = 2.6; const g = 12; addGold(g, w.pos.x, w.pos.y + 2, w.pos.z); SFX.cheer();
+    say(w, `Thank you, stranger! Here's ${g} gold for your trouble. Who was that masked hero?`, 6); jobEvent("wagon", w); } }
+
+// ---------- Talking, trading, rescuing ----------
+function talkFolk(e) {
+  if (e.role === "gang") { tip("🪢 Rope the bandit with your lasso to chase him off!"); return; }
+  if (e.role === "peddler") return openPeddler(e);
+  if (e.event === "stuck") {
+    if (!P.riding) { say(e, "You'll need a horse to pull us out, partner!", 4); return; }
+    e.event = null; e.speed = 2.6; e.mesh.g.rotation.z = 0; SFX.rope(); SFX.neigh(); addGold(8, e.pos.x, e.pos.y + 2, e.pos.z);
+    say(e, `Heave-ho! ${P.riding.name || "Your horse"} pulled us right out! Take 8 gold, with our thanks!`, 6); jobEvent("wagon", e); return; }
+  if (e.event === "gang") { say(e, "Rope those bandits with your lasso!", 3); return; }
+  if (e.def) { say(e, `${e.def.role}: ${e.def.lines[e.line++ % e.def.lines.length]}`, 8); return; }
+  const who = { cowboy: "Cowboy", express: "Pony Express rider", wagon: "Settler", prospector: "Old prospector" }[e.role] || "Traveller";
+  const extra = e.role === "express" ? "The Pony Express ran from Missouri to California in 1860–61, swapping horses every 10–15 miles! " : e.role === "wagon" ? "We're heading west to start a homestead. " : "";
+  say(e, `${who}: ${extra}${RUMORS[Math.floor(Math.random() * RUMORS.length)]}`, 8); }
+function shooGang(b) { if (b.fleeT > 0) return; SFX.rope(); b.fleeT = 2.5; b.yaw = Math.atan2(b.pos.x - P.pos.x, b.pos.z - P.pos.z) + Math.PI; say(b, "Yikes! Let's skedaddle!", 2.5); }
+const PEDDLER = [
+  { label: "Can of beans (heals 2 ❤)", cost: 1, fn: () => { P.hp = Math.min(P.maxHp, P.hp + 4); } },
+  { label: "8 lanterns", cost: 5, fn: () => addInv(B.LANTERN, 8) }, { label: "16 planks", cost: 2, fn: () => addInv(B.PLANKS, 16) },
+  { label: "4 hitching posts", cost: 3, fn: () => addInv(B.HITCH_POST, 4) }, { label: "8 hay bales", cost: 2, fn: () => addInv(B.HAY, 8) },
+];
+function openPeddler(e) {
+  const sellable = Object.entries(G.items).filter(([n, c]) => c > 0 && PRICES[n]);
+  let h = `<h2>🛞 Travelling Peddler</h2><p class="small">"Pelts, hides, fossils, I buy it all, partner! And I've got supplies." You have <b>${G.gold}</b> gold.</p>`;
+  h += sellable.length ? sellable.map(([n, c]) => `<div class="row">${n} ×${c} <button data-act="sell" data-k="${n}">Sell for ${PRICES[n] * c}</button></div>`).join("") : `<p class="small">Nothing to sell yet.</p>`;
+  h += `<div class="grid">${PEDDLER.map((o, i) => `<button data-act="buy" data-k="${i}" ${G.gold < o.cost ? "disabled" : ""}>${o.label}<br><small>${o.cost} gold</small></button>`).join("")}</div>`;
+  h += `<button class="close" data-act="close">Close (Esc)</button>`;
+  openPanel(h, (act, k) => {
+    if (act === "close") return closePanel();
+    if (act === "sell") { const c = G.items[k]; G.items[k] = 0; addGold(PRICES[k] * c); }
+    if (act === "buy") { const o = PEDDLER[+k]; if (G.gold < o.cost) return; G.gold -= o.cost; o.fn(); SFX.coin(); }
+    refreshHud(); openPeddler(e); }); }
+
+// ---------- Spawning and despawning ----------
+let folkT = 0;
+function removeFolk(e) { if (e.burro) { G.scene.remove(e.burro.g); } if (e.gang) e.gang.forEach(b => !b.gone && removeEntity(b)); removeEntity(e); }
+function updateFolk(dt) {
+  if (!G.worldReady) return;
+  for (const e of G.entities) { if (e.kind !== "folk" || e.gone) continue;
+    if (e.town) updateTownFolk(e, dt); else if (e.role !== "gang") updateTraveller(e, dt);
+    tickBubble(e, dt); }
+  folkT -= dt; if (folkT > 0) return; folkT = 1.5;
+  // townsfolk: appear as you approach a town, go home when you leave
+  for (const t of [...TOWNS, ...RANCHES.filter(r => cleared(r.key))]) { const d = Math.hypot(P.pos.x - t.cx, P.pos.z - t.cz);
+    if (d < t.r + 70) spawnTownFolk(t);
+    else if (d > t.r + 110) for (const e of G.entities) if (e.kind === "folk" && e.town === t.key && !e.gone) removeEntity(e); }
+  if (G.town.stage !== G.folkStage) { G.folkStage = G.town.stage; }  // spawnTownFolk tops Santa Fe up after each rebuild
+  // travellers: a few at a time, coming toward you along the trail
+  const trav = G.entities.filter(e => e.kind === "folk" && !e.town && e.role !== "gang" && !e.gone);
+  for (const e of trav) if (Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z) > 170) removeFolk(e);
+  if (trav.length < 3 && Math.random() < 0.35 && TRACK.samples) {
+    const reg = G.regionKey, wagons = trav.filter(e => e.role === "wagon" || e.role === "peddler").length;
+    if (reg === "mt" && !trav.some(e => e.role === "prospector") && Math.abs(P.pos.x - riverX(P.pos.z)) < 90 && P.pos.z < RIVER_END && Math.random() < 0.4) {
+      const dir = Math.random() < 0.5 ? 1 : -1, e = makeTraveller("prospector", 0, dir); e.cz = clamp(P.pos.z - dir * 50, 6, RIVER_END - 6); return; }
+    const i0 = nearestTrackIndex(P.pos.x, P.pos.z), s0 = TRACK.samples[i0]; if (Math.hypot(s0.x - P.pos.x, s0.z - P.pos.z) > 110) return;
+    const dir = Math.random() < 0.5 ? 1 : -1, ti = (i0 - dir * (130 + Math.floor(Math.random() * 60)) + TRACK.samples.length) % TRACK.samples.length;
+    const r = Math.random(), type = wagons < 1 && (reg === "wy" || reg === "nm" || r < 0.3) && r < 0.55 ? (Math.random() < 0.3 ? "peddler" : "wagon") : r < 0.75 ? "cowboy" : "express";
+    makeTraveller(type, ti, dir); } }
+const FOLK_MARKS = () => G.entities.filter(e => e.kind === "folk" && !e.gone && (e.event || e.role === "peddler")).map(e => ({ x: e.pos.x, z: e.pos.z, icon: e.event ? "❗" : "🛞" }));

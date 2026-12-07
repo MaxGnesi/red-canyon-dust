@@ -1,0 +1,230 @@
+// ============================================================================
+// 12-ui.js — input (keyboard + mouse, touch, controller), HUD, toasts, hotbar & inventory,
+// the minimap and big map, plaques, the pause menu, and the title / character-select screen.
+// ============================================================================
+"use strict";
+G.input = { fwd: 0, strafe: 0, jump: false, run: false, act: false, dismount: false };
+G.uiOpen = false; G.autoJump = false; G.actHeld = 0;
+const keys = {};
+const TOOLS = { pick: { icon: "⛏️", name: "Pickaxe" }, lasso: { icon: "🪢", name: "Lasso" }, rifle: { icon: "🎯", name: "Repeater rifle" }, spyglass: { icon: "🔭", name: "Spyglass" }, camp: { icon: "⛺", name: "Camp kit" }, pan: { icon: "🥘", name: "Gold pan" } };
+function heldItem() { const it = G.hotbar[G.slot]; return it === undefined ? null : it; }
+
+// ---------- Toasts & tips ----------
+const toastQ = []; let toastT = 0, lastTip = "", tipT = 0;
+function toast(msg) { toastQ.push(msg); if (toastQ.length > 4) toastQ.shift(); }
+function tip(msg) { if (msg === lastTip && tipT > 0) return; lastTip = msg; tipT = 4; toast(msg); }
+function updateToasts(dt) { tipT -= dt; toastT -= dt;
+  if (toastT <= 0 && toastQ.length) { const el = $("toast"); el.textContent = toastQ.shift(); el.classList.add("show"); toastT = 3.2 + Math.min(3, el.textContent.length / 40); SFX.click(); }
+  else if (toastT <= 0) $("toast").classList.remove("show"); }
+
+// ---------- HUD ----------
+let hudCache = "";
+function refreshHud() { hudCache = ""; }
+function updateHud() {
+  const J = G.jobs.active && JOBS[G.jobs.active], st = STORY[G.story.step];
+  const s = `${G.gold}|${P.hp}|${G.jobs.n}|${G.jobs.active}|${G.story.step}|${G.regionKey}|${G.buckle}`;
+  if (s !== hudCache) { hudCache = s;
+    $("gold").textContent = `💰 ${G.gold}${G.buckle ? " 🏆" : ""}`;
+    $("hp").textContent = "❤".repeat(Math.ceil(P.hp / 2)) + "♡".repeat(Math.max(0, Math.ceil((P.maxHp - P.hp) / 2)));
+    $("obj").innerHTML = (st ? `⭐ ${st.text}` : "") + (J ? `<br>📋 ${J.title}: ${G.jobs.n}/${J.goal}` : "");
+    const R = REGIONS.find(r => r.key === G.regionKey); $("region").textContent = R ? `${R.icon} ${R.name}` : ""; }
+  // crosshair progress (mining / spyglass study)
+  const prog = G.mine ? G.mine.t / G.mine.need : G.studyT > 0 ? G.studyT / 1.5 : 0;
+  $("cross").style.background = prog > 0 ? `conic-gradient(#ffd34a ${prog * 360}deg, transparent 0)` : "none";
+  // compass
+  const deg = ((-P.yaw * 180 / Math.PI) % 360 + 360) % 360, dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]; $("compass").textContent = dirs[Math.round(deg / 45) % 8];
+  // plaque nearby
+  const inf = nearInfo(); $("prompt").style.display = inf ? "block" : "none"; if (inf) $("prompt").textContent = `📜 ${G.touch ? "Tap here" : G.pad ? "D-pad ↓" : "F"}: ${inf.title}`;
+  $("hurt").style.opacity = G.hurtT > 0 ? 0.5 : 0; $("fade").style.opacity = G.fadeT > 0 ? Math.min(1, G.fadeT) : 0;
+}
+function nearInfo() { let best = null, bd = 5; for (const i of INFO) { const d = Math.hypot(i.x - P.pos.x, i.z - P.pos.z, (i.y - P.pos.y) * 0.5); if (d < bd) { bd = d; best = i; } } return best; }
+function readInfo() { const i = nearInfo(); if (!i) return; openPanel(`<h2>📜 ${i.title}</h2><p>${i.text}</p><button class="close" data-act="close">Close</button>`, () => closePanel()); }
+
+// ---------- Hotbar & inventory ----------
+function refreshHotbar() {
+  const el = $("hotbar"); el.innerHTML = "";
+  G.hotbar.forEach((it, i) => { const d = document.createElement("div"); d.className = "slot" + (i === G.slot ? " sel" : "");
+    if (typeof it === "number") { d.innerHTML = `<img src="${blockIcon(it, 32)}"><b>${G.inv[it] || 0}</b>`; d.title = BLOCK[it].name; }
+    else if (it && TOOLS[it]) { d.innerHTML = `<span>${TOOLS[it].icon}</span>`; d.title = TOOLS[it].name; }
+    d.onpointerdown = ev => { ev.stopPropagation(); selectSlot(i); }; el.appendChild(d); });
+  const it = heldItem(); $("held").textContent = typeof it === "number" ? BLOCK[it].name : it ? TOOLS[it].name : ""; }
+function selectSlot(i) { G.slot = (i + G.hotbar.length) % G.hotbar.length; refreshHotbar(); SFX.click();
+  const it = heldItem(); if (it === "spyglass") tip("🔭 Hold the action button on an animal to study it."); if (it === "camp") tip("⛺ Look at the ground out in the wild and click: 1 campfire, 2 tent, 3 hitching post, 4 beans & sleep."); }
+function openInventory() {
+  const blocks = Object.entries(G.inv).filter(([, n]) => n > 0).map(([id]) => +id);
+  let h = `<h2>🎒 Saddlebag</h2><p class="small">Click a block to put it in hotbar slot ${G.slot + 1}${G.slot < 5 ? " (pick one of slots 6–9 first)" : ""}.</p><div class="grid">`;
+  h += blocks.map(id => `<button data-act="pick" data-k="${id}" ${G.slot < 5 ? "disabled" : ""}><img src="${blockIcon(id, 24)}"> ${BLOCK[id].name}<br><small>×${G.inv[id]}</small></button>`).join("") + "</div>";
+  const items = Object.entries(G.items).filter(([, n]) => n > 0);
+  if (items.length) h += `<h3>Finds</h3><p>${items.map(([n, c]) => `${n} ×${c}`).join(" · ")}</p>`;
+  const jn = Object.keys(G.journal); h += `<h3>📔 Field Journal (${jn.length}/${Object.keys(SPECIES).length})</h3><p class="small">${jn.map(k => SPECIES[k].name).join(" · ") || "Use the 🔭 spyglass on animals to fill it."}</p>`;
+  if (G.myHorse && !G.myHorse.gone) h += `<p>🐎 Your horse: <b>${G.myHorse.name}</b> (${COATS[G.myHorse.coat].name})</p>`;
+  h += `<button class="close" data-act="close">Close (E)</button>`;
+  openPanel(h, (a, k) => { if (a === "close") return closePanel(); if (a === "pick") { G.hotbar[G.slot] = +k; refreshHotbar(); closePanel(); } }); }
+
+// ---------- Panels ----------
+let panelCb = null;
+function openPanel(html, cb) { const p = $("panel"); p.innerHTML = html; p.style.display = "block"; panelCb = cb; G.uiOpen = true; if (document.pointerLockElement) document.exitPointerLock(); }
+function closePanel() { $("panel").style.display = "none"; G.uiOpen = false; panelCb = null; if (!G.touch && G.started && !G.paused) lockPointer(); }
+document.addEventListener("click", ev => { const b = ev.target.closest("[data-act]"); if (!b || b.disabled) return; const box = b.closest("#panel"); if (box && panelCb) { ev.stopPropagation(); panelCb(b.dataset.act, b.dataset.k); } });
+
+// ---------- Keyboard & mouse ----------
+let lastW = 0;
+function lockPointer() { const c = G.renderer.domElement; if (c.requestPointerLock && !G.touch) c.requestPointerLock(); }
+addEventListener("keydown", e => {
+  if (e.repeat && !["KeyW", "KeyA", "KeyS", "KeyD", "Space"].includes(e.code)) return; audioInit();
+  if (G.uiOpen) { if (e.code === "Escape" || e.code === "KeyE" || e.code === "KeyM" || e.code === "KeyF") { if ($("bigmap").style.display === "block") toggleMap(); else closePanel(); } return; }
+  if (!G.started) return;
+  if (e.code === "Escape" || e.code === "KeyP" || e.code === "KeyH") { pauseGame(); return; }
+  keys[e.code] = true;
+  if (e.code === "KeyW" && !e.repeat) { const t = performance.now(); if (t - lastW < 280) G.runToggle = true; lastW = t; }
+  if (e.code.startsWith("Digit")) { const n = +e.code.slice(5); if (n >= 1 && n <= G.hotbar.length) selectSlot(n - 1); }
+  if (e.code === "ShiftLeft" || e.code === "ShiftRight") { if (P.riding) G.input.dismount = true; }
+  if (e.code === "KeyE") openInventory();
+  if (e.code === "KeyM") toggleMap();
+  if (e.code === "KeyR") whistle();
+  if (e.code === "KeyV") { G.view = G.view === 3 ? 1 : 3; toast(G.view === 3 ? "🎥 Third person" : "👀 First person"); }
+  if (e.code === "KeyF") readInfo();
+  if (e.code === "KeyB") { G.music = !G.music; toast(G.music ? "🎵 Music on" : "🔇 Music off"); }
+  if (e.code === "KeyN") { G.sound = !G.sound; toast(G.sound ? "🔊 Sound on" : "🔇 All sound off"); }
+  if (e.code === "KeyQ") { selectSlot(G.slot - 1); }
+});
+addEventListener("keyup", e => { keys[e.code] = false; if (e.code === "KeyW") G.runToggle = false; });
+addEventListener("mousemove", e => { if (document.pointerLockElement && !G.uiOpen) { P.yaw -= e.movementX * 0.0025 * G.sens; P.pitch = clamp(P.pitch - e.movementY * 0.0025 * G.sens, -1.5, 1.5); } });
+addEventListener("mousedown", e => {
+  audioInit(); if (!G.started || G.uiOpen || G.touch) return;
+  if (!document.pointerLockElement) { lockPointer(); return; }
+  if (e.button === 0) { if (e.shiftKey) secondaryAction(); else { G.input.act = true; actionDown(); } }
+  if (e.button === 2) secondaryAction(); });
+addEventListener("mouseup", e => { if (e.button === 0 && G.input.act) { G.input.act = false; actionUp(); } });
+addEventListener("contextmenu", e => e.preventDefault());
+addEventListener("wheel", e => { if (G.started && !G.uiOpen) selectSlot(G.slot + Math.sign(e.deltaY)); }, { passive: true });
+document.addEventListener("pointerlockchange", () => { if (typeof TEST !== "undefined" && TEST.autostart) return; if (!document.pointerLockElement && G.started && !G.uiOpen && !G.paused && !G.touch) pauseGame(); });
+
+// ---------- Touch ----------
+const touch = { move: null, look: null, mx: 0, my: 0 };
+function setupTouch() {
+  G.touch = true; document.body.classList.add("touch"); G.autoJump = true;
+  const tc = $("touchzone");
+  tc.addEventListener("touchstart", e => { audioInit(); for (const t of e.changedTouches) {
+    if (t.clientX < innerWidth * 0.42 && !touch.move) { touch.move = { id: t.identifier, x: t.clientX, y: t.clientY }; const s = $("stick"); s.style.display = "block"; s.style.left = t.clientX - 60 + "px"; s.style.top = t.clientY - 60 + "px"; }
+    else if (!touch.look) touch.look = { id: t.identifier, x: t.clientX, y: t.clientY, t: performance.now(), sx: t.clientX, sy: t.clientY }; } e.preventDefault(); }, { passive: false });
+  tc.addEventListener("touchmove", e => { for (const t of e.changedTouches) {
+    if (touch.move && t.identifier === touch.move.id) { touch.mx = clamp((t.clientX - touch.move.x) / 50, -1.6, 1.6); touch.my = clamp((t.clientY - touch.move.y) / 50, -1.6, 1.6); $("knob").style.transform = `translate(${clamp(touch.mx, -1, 1) * 40}px,${clamp(touch.my, -1, 1) * 40}px)`; }
+    if (touch.look && t.identifier === touch.look.id) { P.yaw -= (t.clientX - touch.look.x) * 0.006 * G.sens; P.pitch = clamp(P.pitch - (t.clientY - touch.look.y) * 0.006 * G.sens, -1.5, 1.5); touch.look.x = t.clientX; touch.look.y = t.clientY; } } e.preventDefault(); }, { passive: false });
+  const end = e => { for (const t of e.changedTouches) {
+    if (touch.move && t.identifier === touch.move.id) { touch.move = null; touch.mx = touch.my = 0; $("stick").style.display = "none"; $("knob").style.transform = ""; }
+    if (touch.look && t.identifier === touch.look.id) { // a quick tap on the world = smart action on what's under the finger
+      if (performance.now() - touch.look.t < 250 && Math.hypot(t.clientX - touch.look.sx, t.clientY - touch.look.sy) < 12) tapAt(t.clientX, t.clientY);
+      touch.look = null; } } };
+  tc.addEventListener("touchend", end); tc.addEventListener("touchcancel", end);
+  const btn = (id, down, up) => { const b = $(id); b.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); audioInit(); b.classList.add("on"); down(); }, { passive: false });
+    b.addEventListener("touchend", e => { e.preventDefault(); b.classList.remove("on"); up && up(); }, { passive: false }); };
+  btn("bAct", () => { G.input.act = true; actionDown(); }, () => { G.input.act = false; actionUp(); });
+  btn("bJump", () => G.input.tjump = true, () => G.input.tjump = false);
+  btn("bUse", () => secondaryAction());
+  btn("bDown", () => { if (P.riding) G.input.dismount = true; });
+  btn("bWhistle", () => whistle());
+  btn("bView", () => { G.view = G.view === 3 ? 1 : 3; });
+  btn("bMap", () => toggleMap()); btn("bInv", () => openInventory()); btn("bPause", () => pauseGame());
+  $("prompt").addEventListener("touchstart", e => { e.preventDefault(); readInfo(); }, { passive: false });
+}
+function tapAt(cx, cy) { // aim the camera ray at the tapped point for one smart action
+  const ndc = new THREE.Vector2(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1), rc = new THREE.Raycaster(); rc.setFromCamera(ndc, G.camera);
+  const save = { yaw: P.yaw, pitch: P.pitch }, d = rc.ray.direction; G.tapDir = d.clone(); actionDown(); actionUp(); G.tapDir = null; Object.assign(P, save); }
+
+// ---------- Controller ----------
+const padPrev = {};
+function pollPad(dt) {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : []; const gp = [...pads].find(p => p && p.connected); G.pad = !!gp;
+  document.body.classList.toggle("haspad", G.pad);
+  if (!gp) return null;
+  const b = i => gp.buttons[i] && gp.buttons[i].pressed, pressed = i => b(i) && !padPrev[i], dz = v => Math.abs(v) < 0.18 ? 0 : v;
+  if (!G.started) { if (pressed(9) || pressed(0)) $("playBtn").click(); for (let i = 0; i < 17; i++) padPrev[i] = b(i); return null; }
+  if (G.uiOpen || G.paused) { if (pressed(1) || pressed(9)) { if (G.paused) resumeGame(); else if ($("bigmap").style.display === "block") toggleMap(); else closePanel(); } for (let i = 0; i < 17; i++) padPrev[i] = b(i); return null; }
+  P.yaw -= dz(gp.axes[2] || 0) * dt * 2.6 * G.sens; P.pitch = clamp(P.pitch - dz(gp.axes[3] || 0) * dt * 2.2 * G.sens, -1.5, 1.5);
+  if (pressed(7)) { G.input.act = true; actionDown(); } if (!b(7) && padPrev[7]) { G.input.act = false; actionUp(); }
+  if (pressed(6)) secondaryAction(); if (pressed(1) && P.riding) G.input.dismount = true; if (pressed(3)) whistle(); if (pressed(2)) openInventory();
+  if (pressed(4)) selectSlot(G.slot - 1); if (pressed(5)) selectSlot(G.slot + 1); if (pressed(9)) pauseGame(); if (pressed(12)) toggleMap(); if (pressed(13)) readInfo();
+  if (pressed(11)) G.view = G.view === 3 ? 1 : 3; if (pressed(10)) G.padRun = !G.padRun;
+  const out = { fwd: -dz(gp.axes[1] || 0), strafe: dz(gp.axes[0] || 0), jump: b(0) };
+  if (Math.hypot(out.fwd, out.strafe) < 0.2) G.padRun = false;
+  for (let i = 0; i < 17; i++) padPrev[i] = b(i); return out; }
+
+function readInput(dt) {
+  const I = G.input, k = c => keys[c] ? 1 : 0;
+  I.fwd = k("KeyW") + k("ArrowUp") - k("KeyS") - k("ArrowDown"); I.strafe = k("KeyD") - k("KeyA");
+  if (k("ArrowLeft")) P.yaw += dt * 2.2; if (k("ArrowRight")) P.yaw -= dt * 2.2;
+  I.jump = !!keys.Space || !!I.tjump; I.run = !!(keys.ControlLeft || G.runToggle);
+  if (G.touch && touch.move) { I.fwd = -touch.my; I.strafe = touch.mx; I.run = Math.hypot(touch.mx, touch.my) > 1.15; }
+  const pad = pollPad(dt); if (pad) { if (pad.fwd || pad.strafe) { I.fwd = pad.fwd; I.strafe = pad.strafe; } I.jump = I.jump || pad.jump; I.run = I.run || G.padRun; }
+  if (I.act) G.actHeld += dt; }
+
+// ---------- Maps ----------
+let mapCanvas = null; const MS = WX / 256, BMS = WX / 512; // blocks per map pixel (minimap image, big map)
+function buildMapImage(cb) { // the whole frontier at 1 pixel = MS blocks, painted from the terrain generator
+  const S = 256, c = document.createElement("canvas"); c.width = c.height = S; const g = c.getContext("2d"), im = g.createImageData(S, S); let row = 0;
+  const step = () => { const t0 = performance.now();
+    while (row < S && performance.now() - t0 < 30) { for (let i = 0; i < S; i++) { const x = i * MS + MS / 2, z = row * MS + MS / 2, t = terrain(x, z), o = (row * S + i) * 4;
+        let col; if (t.wl) col = [60, 120, 196]; else { const surf = surfaceFor(t.reg, t.sub, t.h - 1, false) || rockFor(t.reg, t.sub, t.h - 1, t.h - 1, x, z); col = TOPCOL[surf]; }
+        const sh = 0.7 + (t.h - 20) * 0.012; im.data[o] = clamp(col[0] * sh, 0, 255); im.data[o + 1] = clamp(col[1] * sh, 0, 255); im.data[o + 2] = clamp(col[2] * sh, 0, 255); im.data[o + 3] = 255; } row++; }
+    if (row < S) { $("loadtxt").textContent = `Drawing the map of the frontier… ${Math.round(row / S * 100)}%`; requestAnimationFrame(step); return; }
+    g.putImageData(im, 0, 0); g.strokeStyle = "#3a2a1a"; g.lineWidth = 1.2; g.beginPath(); TRACK.samples.forEach((s, i) => { if (i % 8) return; i ? g.lineTo(s.x / MS, s.z / MS) : g.moveTo(s.x / MS, s.z / MS); }); g.closePath(); g.stroke();
+    mapCanvas = c; cb(); };
+  step(); }
+const MAP_MARKS = () => [...TOWNS.map(t => ({ x: t.cx, z: t.cz, icon: REGIONS.find(r => r.key === t.region).icon, name: t.name })),
+  { x: HIDEOUT.x, z: HIDEOUT.z, icon: "🏕️", name: "Canyon Hideout" }, { x: LM.yellow.cx, z: LM.yellow.cz, icon: "♨️", name: "Geyser basin" }, { x: LM.hell.cx, z: LM.hell.cz, icon: "🦖", name: "Hell Creek" },
+  ...RANCHES.map(r => ({ x: r.cx, z: r.cz, icon: cleared(r.key) ? "🏡" : "🏚️", name: r.name })), { x: LM.monument.cx, z: LM.monument.cz, icon: "🗿", name: "Monument buttes" }, { x: LM.tent.cx, z: LM.tent.cz, icon: "⛰️", name: "Tent Rocks" }, { x: LM.ghost.cx, z: LM.ghost.cz - 20, icon: "🏜️", name: "Striped cliffs" }];
+function drawMinimap() {
+  if (!mapCanvas) return; const c = $("minimap"), g = c.getContext("2d"), S = c.width, px = P.pos.x / MS, pz = P.pos.z / MS, half = 80 / MS;
+  g.imageSmoothingEnabled = false; g.clearRect(0, 0, S, S); g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 2, 0, 6.29); g.clip();
+  g.drawImage(mapCanvas, px - half, pz - half, half * 2, half * 2, 0, 0, S, S);
+  const k = S / (half * 2); g.font = "13px sans-serif"; g.textAlign = "center";
+  for (const m of [...MAP_MARKS(), ...FOLK_MARKS()]) { const x = (m.x / MS - px) * k + S / 2, y = (m.z / MS - pz) * k + S / 2; if (x > -10 && y > -10 && x < S + 10 && y < S + 10) g.fillText(m.icon, x, y + 5); }
+  if (G.thief) { const x = (G.thief.x / MS - px) * k + S / 2, y = (G.thief.z / MS - pz) * k + S / 2; g.fillText("🤠", clamp(x, 8, S - 8), clamp(y, 8, S - 8)); }
+  if (G.myHorse && !G.myHorse.gone && P.riding !== G.myHorse) { const x = (G.myHorse.pos.x / MS - px) * k + S / 2, y = (G.myHorse.pos.z / MS - pz) * k + S / 2; g.fillText("🐎", clamp(x, 8, S - 8), clamp(y, 8, S - 8)); }
+  g.restore(); g.save(); g.translate(S / 2, S / 2); g.rotate(-P.yaw); g.fillStyle = "#fff"; g.strokeStyle = "#000"; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(0, 3); g.lineTo(-5, 6); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+function toggleMap() {
+  const m = $("bigmap"); if (m.style.display === "block") { m.style.display = "none"; G.uiOpen = false; if (!G.touch) lockPointer(); return; }
+  if (!mapCanvas) return; m.style.display = "block"; G.uiOpen = true; if (document.pointerLockElement) document.exitPointerLock();
+  const c = $("bigmapc"), g = c.getContext("2d"); c.width = c.height = 512; g.imageSmoothingEnabled = false; g.drawImage(mapCanvas, 0, 0, 512, 512);
+  g.font = "bold 14px sans-serif"; g.textAlign = "center";
+  for (const m2 of MAP_MARKS()) { const x = m2.x / BMS, y = m2.z / BMS; g.font = "20px sans-serif"; g.fillText(m2.icon, x, y + 6); g.font = "bold 12px sans-serif"; g.fillStyle = "#fff"; g.strokeStyle = "#000"; g.lineWidth = 3; g.strokeText(m2.name, x, y + 22); g.fillText(m2.name, x, y + 22); g.fillStyle = "#000"; }
+  for (const r of REGIONS) { g.font = "bold 18px serif"; g.fillStyle = "rgba(60,30,10,0.55)"; g.fillText(r.name.toUpperCase(), r.cx / BMS, r.cz / BMS - 40); }
+  g.fillStyle = "#e33"; g.beginPath(); g.arc(P.pos.x / BMS, P.pos.z / BMS, 6, 0, 6.29); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke();
+  $("mapinfo").textContent = "🔴 You · 🐎 the railroad loops past every town · tap or press M to close"; }
+$("bigmap").addEventListener("click", () => toggleMap());
+
+// ---------- Pause menu ----------
+function pauseGame() { if (!G.started) return; G.paused = true; G.uiOpen = true; if (document.pointerLockElement) document.exitPointerLock(); renderPause(); $("pause").style.display = "flex"; }
+function resumeGame() { G.paused = false; G.uiOpen = false; $("pause").style.display = "none"; if (!G.touch) lockPointer(); }
+function renderPause() {
+  const opt = (k, label, vals) => `<label>${label} <select data-set="${k}">${vals.map(([v, t]) => `<option value="${v}" ${String(G[k]) === String(v) ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
+  $("pausebox").innerHTML = `<h2>⏸ Paused</h2>
+    <button id="resume">▶ Keep riding</button>
+    <div class="opts">
+      ${opt("view", "Camera", [[3, "Third person"], [1, "First person"]])}
+      ${opt("renderDist", "View distance", [[4, "Short (phones)"], [6, "Medium"], [8, "Far"], [10, "Very far"]])}
+      ${opt("hunting", "Hunting", [["trapper", "Trapper (game & predators)"], ["predators", "Predators only"], ["peaceful", "Peaceful: study only"]])}
+      ${opt("peaceful", "Wild animals", [[false, "Can attack (with warnings)"], [true, "Never attack"]])}
+      ${opt("music", "Music", [[true, "On"], [false, "Off"]])}
+      ${opt("autoJump", "Auto-jump", [[false, "Off"], [true, "On"]])}
+      ${opt("sens", "Look speed", [[0.6, "Slow"], [1, "Normal"], [1.5, "Fast"]])}
+    </div>
+    <div class="row2"><button id="bExport">💾 Back up my game</button><button id="bImport">📂 Load a backup</button><button id="bChar">🤠 Change hero</button><button id="bReset">🗑 Start over</button></div>
+    <div class="small controls">${G.touch ? "Left thumb: ride/walk (push far to gallop) · Right: look · tap things to use them · ⛏ hold to mine" :
+      "WASD move · double-tap W (or Ctrl) run/gallop · Space jump · Mouse look · Left click: smart action (hold to mine) · Right click: place/use · Shift: get off horse · R whistle · E saddlebag · M map · F read plaque · V camera · 1–9 hotbar · B music"}
+      <br>🎮 Left stick move (click to gallop) · Right stick look · A jump · B get off · ZR action · ZL place/use · Y whistle · X saddlebag · L/R hotbar · D-pad ↑ map ↓ read · R3 camera</div>`;
+  $("resume").onclick = resumeGame;
+  for (const s of $("pausebox").querySelectorAll("select")) s.onchange = () => { const k = s.dataset.set, v = s.value; G[k] = v === "true" ? true : v === "false" ? false : isNaN(+v) ? v : +v; G.saveDirty = true; if (k === "renderDist") applyRenderDist(); };
+  $("bExport").onclick = exportSave; $("bImport").onclick = () => $("importFile").click();
+  $("bChar").onclick = () => { $("pause").style.display = "none"; showTitle(true); };
+  $("bReset").onclick = () => { if (confirm("Start the whole adventure again? Your world, gold and horse will be gone.") && confirm("Really? Make a backup first if you might want it back.")) { localStorage.removeItem(SAVE_KEY); location.reload(); } }; }
+
+// ---------- Title & character select ----------
+function showTitle(changing) {
+  G.uiOpen = true; $("title").style.display = "flex";
+  $("chars").innerHTML = CHARACTERS.map((c, i) => `<button class="char ${i === G.character ? "sel" : ""}" data-i="${i}"><img src="${portrait(c)}"><b>${c.name}</b><small>${c.kind === "cowgirl" ? "Cowgirl" : "Cowboy"} · ${c.blurb}</small></button>`).join("");
+  for (const b of $("chars").querySelectorAll(".char")) b.onclick = () => { G.character = +b.dataset.i; for (const x of $("chars").querySelectorAll(".char")) x.classList.toggle("sel", x === b); SFX.click(); };
+  $("playBtn").textContent = changing ? "✔ Ride on" : G.hasSave ? "▶ Continue the adventure" : "▶ Start the adventure";
+  $("playBtn").onclick = () => { audioInit(); $("title").style.display = "none"; setCharacter(G.character); G.saveDirty = true;
+    if (changing) { G.paused = false; G.uiOpen = false; if (!G.touch) lockPointer(); return; } startGame(); }; }

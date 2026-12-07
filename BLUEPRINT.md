@@ -1,0 +1,237 @@
+# Red Canyon Dust — Blueprint (living spec)
+
+The whole design in one place: what is built (Phase 1), the decisions behind it, the research it rests on, and the roadmap. Update this file whenever a design decision changes.
+
+## 1. Concept & tone
+
+A sunny, kid-and-teen-friendly 3D voxel Wild West adventure, part Robin Hood, part masked-rider legend, part block sandbox. It runs free in the browser on desktop, laptop, tablet, iPhone in landscape, and with a controller.
+
+- **The hero.** You are **the Canyon Mask**, played as one of four original heroes (cowboys Cody and Mateo, cowgirls Rosa and Juniper). You win back the taxes and land deeds hoarded by the railroad tycoon **Baron Ironjaw**, and you spend the gold rebuilding frontier towns. The hero is an original character: no Zorro or other licensed names.
+- **Cartoon action, no gore.**
+  - People are never hurt: you lasso them, knock their hats off, or leave them dizzy with spinning stars.
+  - Hunting is cartoon style: the animal vanishes in a puff and leaves a rolled pelt. It is optional, with three modes: Trapper, Predators only, or Peaceful (study only).
+  - Legendary and sacred animals can only be studied.
+- **Rhythm.** Cozy and sandbox-y by day. At night, predators come out, and every attack has a fair warning first: a crouch, a rattle or a roar. A **Peaceful** setting turns attacks off.
+
+## 2. The map (true-to-life layout)
+
+The world is 512 × 64 × 512 blocks (1 block ≈ 1 m), and north is −Z. It was 1024 at first, but landmarks then sat 120–250 blocks from the towns, beyond the fog, so the frontier felt empty; at 512 every town has a landmark on its skyline (60–110 blocks away). The research showed the original sketch had Arizona and New Mexico swapped, so the regions follow the real geography (Cheyenne really is almost due north of Santa Fe):
+
+| Region | Corner | Town (centre) | Signature terrain |
+|---|---|---|---|
+| Montana | NW | Virginia City (140, 125) | Ridged Rockies with snow above y≈49 and dense lodgepole pines; the Yellowstone geyser basin (228, 192) with a lake and the mountain river; Hell Creek badlands (272, 52) with fossils |
+| Wyoming | NE | Cheyenne (400, 150) | Big Sky plains with ±6-block swells, golden prairie grass, wildflowers, cottonwoods by water; the granite Laramie Range to the west (x≈322) |
+| Arizona | SW | Tombstone (140, 400) | Desert grassland with stepped red mesas, mesquite, yucca, red boulders and hoodoos; a Sonoran edge with saguaro clusters (x < ~98); Dragoon granite knobs (210, 345); a Monument Valley–style butte field (125, 285) |
+| New Mexico | SE | Santa Fe (385, 400) | High-desert piedmont with stepped mesas (terrace math), arroyos, junipers, piñons and hoodoos; Ghost Ranch striped cliffs and the **Canyon Hideout** behind a waterfall (300, 362); Chimney Rock (276, 302); Tent Rocks cones (470, 470); Sangre de Cristo foothills to the east (x > 440) |
+
+**Ranch outposts** (one per state, on the trails between towns): Rancho Rojo (300, 440), Windmill Silver Ranch (165, 320), Big Sky Cattle Ranch (100, 180), Plains Stagecoach Relay (350, 225).
+
+**How the terrain is generated** (`04-world.js`):
+
+- **Four height recipes:**
+  - stepped terraces for mesas and buttes;
+  - ridged noise for the Rockies;
+  - low-amplitude noise for the plains;
+  - cone fields for Tent Rocks.
+- **Blending:** the recipes blend smoothly using domain-warped distances to each region's centre.
+- **Rock layers:** stripes are picked by `y` plus a little noise, using each region's palette.
+- **The river:** it only flows downhill, because its water level is the running minimum of the valley floor. It carves a gorge.
+- **The railroad:** a closed Catmull-Rom spline through every town's depot (about 2 km long). Its height is the terrain smoothed over about 40 blocks with a 1-in-10 grade limit, and it is pulled to ground level at each town. Where hills rise above it, it becomes a cutting or tunnel; where valleys fall away, a timber trestle; small gaps get a gravel embankment.
+
+## 3. Architecture (zero build tools)
+
+These are plain ordered `<script>` files sharing a global `G`. They work from `file://`, GitHub Pages and itch.io.
+
+```
+index.html          HUD, menus, touch buttons, CSS, script tags
+three.min.js        Three.js r15x (same bundle as Sakura Ancient World)
+js/01-config.js     world size, block table, characters, regions, landmarks, towns, track points, rebuild stages
+js/02-textures.js   procedural 16x16 tile atlas (60+ tiles), block→tile map, icons, minimap colours
+js/03-audio.js      Web Audio synth: SFX, music moods, folk tunes, Morricone-style colours, ambience
+js/04-world.js      noise, region heights, river/lake, railroad, plants, genChunk()
+js/04b-chunks.js    chunk store, get/set, mesher (per-vertex AO + sky shade), streaming
+js/05-towns.js      town builders, painted signs, interiors, hideout, landmarks, plaques (INFO), protected MONUMENTS, corrals, boards
+js/05b-ranches.js   the four ranch outposts, their mini-boss showdowns, rewards (perks) and ranchers
+js/06-physics.js    collision, raycasts, walking, mining/placing, the one smart button
+js/06b-characters.js the four heroes (voxel models), third-person camera, portraits
+js/07-horses.js     mustang / quarter horse / burro: taming, riding, whistle, hitching
+js/07b-wildlife.js  species table, spawner, AI (herd, flee, predators with tells), hunting rules
+js/08-folk.js       townsfolk, trail riders, Pony Express, prospectors, covered wagons, peddler, speech bubbles
+js/09-gadgets.js    lasso, spyglass + field journal, repeater rifle, 4-click camp, horse-thief event
+js/09b-panning.js   the forge (gold pan → riffled pan → rocker box), creek panning skill game, sluice boxes
+js/10-sky.js        gradient sky dome, golden hour, crisp lighting, distant horizon silhouettes, dust motes, tumbleweeds
+js/11-jobs.js       Act 1 story, Frontier Jobs, rodeo, Town Board (jobs · trading post · rebuild)
+js/12-ui.js         input (keyboard, mouse, touch, controller), HUD, maps, pause menu, character select
+js/13-save.js       localStorage autosave + JSON backup/restore (edits-only)
+js/14-main.js       bootstrap, loop, particles, geysers, town signs, region & music mood, self-test
+```
+
+Reserved for later phases: `08b-train.js` (Phase 3) and heist code in `10b-ai.js` / `11b-heists.js` (Phase 2).
+
+### Key engine decisions
+
+- **Streaming.** A 512 × 64 × 512 world is about 17 M blocks; rather than generate it all up front, chunks (16 × 64 × 16) are generated on demand around the player.
+  - Meshing gets a time budget each frame, closest chunks first.
+  - Meshes are dropped beyond the view distance + 2, and block data beyond + 4.
+  - View distance can be 4, 6, 8 or 10 chunks (phones default to 5).
+- **Deterministic generation.** Terrain is a pure function of (x, z) and the seed. Towns and landmarks are *features* whose builders re-run, clipped, for each chunk they touch.
+- **Saves are diffs.** Only player edits are stored, per chunk, as `[index, block, …]`, plus player state, tame horses, inventory, journal, jobs, story and settings.
+- **Protected landmarks ("magic walls", same idea as Sakura).**
+  - Protected: famous buildings, plus natural wonders (buttes, Chimney Rock, Tent Rocks, the Ghost Ranch cliff faces, the geyser, the springs, the terraces and the T. rex skull).
+  - Clicking one shows its fact.
+  - Always breakable: any block the player placed, and heist weak spots (the bank's cracked brick and skylight). The hideout cave stays diggable.
+  - Rails, vault steel and the vault door are unbreakable.
+- **The look** (`10-sky.js`, mesher).
+  - A gradient sky dome (cobalt zenith, pale horizon) that the fog fades into; fog starts at 65% of the view distance.
+  - A white-gold sun and cool blue-violet shadows by day; at golden hour the sun turns amber and the sky glows around it.
+  - A horizon ring: for 256 compass directions the terrain generator is sampled from the fog edge out to ~640 blocks, keeping the highest silhouette in two bands drawn as hazed, camera-centred cylinders. Past the map edge, hazy backdrop ranges (snowy in Montana, stepped mesas in the south) close the world. It rebuilds a little each frame after you move ~48 blocks.
+  - Sagebrush and wildflowers are crossed-X planes; drifting dust motes in dry country; up to three tumbleweeds bounce downwind in Arizona, New Mexico and Wyoming.
+- **One smart button**, as in Sakura. The left click / ZR / ⛏ does the right thing for what you look at and what you hold. Touch players can also tap the world.
+
+## 4. What Phase 1 contains (built)
+
+- **Heroes.** Four heroes, all wearing the Canyon Mask; third and first person.
+- **Riding animals:**
+
+  | Breed | Speed (trot / gallop) | Tame time | Where |
+  |---|---|---|---|
+  | Mustang | 7.5 / 13 | 7 s | NM, AZ, WY |
+  | Quarter horse | 8.5 / 16 | 9 s | Bought at the Santa Fe stable (rebuild stage 2) |
+  | Burro | 5 / 8, gentle | 3 s | AZ, NM |
+
+  - Wild horses buck while you ride them; trust grows the longer you stay on.
+  - The whistle (R / Y / 📣) brings your horse from anywhere.
+  - Dismounting next to a hitching post or fence ties the horse up.
+- **Wildlife** (researched; see §6). Herds spawn around you and despawn far away.
+  - Cattle and bison move away from a rider, which is how herding works.
+  - Predators come out at night, with tells: wolves and coyotes crouch 0.6 s, rattlesnakes rattle 1 s, grizzlies rear and roar, bison paw the ground.
+  - Campfires, lanterns and towns scare predators off.
+  - Fainting is gentle: you wake at your tent or the hideout and lose 10% of your gold.
+- **Gadgets:**
+  - 🪢 Lasso: lead calm animals to corrals, or rope Coyote Pete.
+  - 🔭 Spyglass: hold on an animal for 1.5 s to add a Field Journal entry, a fact and a small reward.
+  - 🎯 Repeater rifle: follows the hunting rules above.
+  - ⛺ Camp kit: four clicks (campfire, tent that sets your respawn, hitching post, beans that fully heal, then sleep until sunrise at night).
+- **Horse-thief surprise.** After sleeping at a wild camp there is an 8% chance (1.5% if the horse is tied up) that your horse is stolen. Glowing hoofprints lead to Coyote Pete's camp; lasso him and he hops around tied up while you get your horse back plus 15 gold. You never lose a horse for good.
+- **Frontier folk** (`08-folk.js`). Click anyone for a speech bubble with real history or a rumour.
+  - Townsfolk: Santa Fe (adobe baker, turquoise weaver, plaza musician; more move in at every rebuild stage), Tombstone (silver miner, saloon pianist, a nervous bank clerk who leaks heist hints), Virginia City (gold panner, lumberjack, Bone Wars fossil hunter), Cheyenne (engineer, stationmaster, cattleman, telegraph clerk).
+  - On the trail beside the railroad: cowboys who tip their hats, Pony Express riders, covered wagons (oxen, canvas hoops, a lantern at dusk), and a travelling peddler who stops to trade. Prospectors with pack-burros walk the Montana creek.
+  - Wagon hero moments: Coyote Gang bandits hassling a wagon (rope them, +12 gold), or a wagon stuck in a wash (pull it out on horseback, +8 gold). Both show ❗ on the minimap.
+- **Ranch outposts** (`05b-ranches.js`). Riding up to one starts a showdown: rope the two cronies, then beat the mini-boss by reading the tell. Every hit lands only in the boss's open window, three hits win. Cleared ranches get a flag, campfire, hitching posts, hay and friendly ranchers.
+
+  | Ranch | Signature | Boss: tell → window | Reward |
+  |---|---|---|---|
+  | 🏜️ Rancho Rojo (NM) | walled hacienda with a tall arch, fountain | Coyote Pete spins his lasso → throws at where you stood → reels in (rope him) | Silver Spurs: gallop ×1.15, higher jumps, +25 gold |
+  | 🌵 Windmill Silver Ranch (AZ) | spinning windmill, water tank, barn hiding a silver mine | "Dynamite" Dan lights TNT → red blast ring → after 3 barrels he catches his breath (shoot his hat off or rope him) | Quick-Draw Belt: rifle reload 0.55 → 0.3 s, 8 silver ore |
+  | 🌲 Big Sky Cattle Ranch (MT) | log cabin + stone chimney, big red barn with white X-doors | "Iron-Pan" Hank paws → straight charge; his stove-lid stops ropes, so bait him into a wall or hay → dizzy (rope him) | Montana Fur Coat (+2 hearts), Patches the paint mustang, a longhorn herd |
+  | 🌾 Plains Stagecoach Relay (WY) | watchtower, brick-and-timber station, red stagecoach | Captain Vance raises his rope while galloping laps → throws → his horse rears (rope him, but only from horseback) | Grappling Lasso: reach 18 → 28 |
+- **Forge & panning** (`09b-panning.js`). The Town Board forge sells a tin pan (5 gold + 8 planks), a riffled steel pan (20 gold + 6 coal) and a rocker box (35 gold + 24 planks + 10 coal). Panning by any creek, river or lake is four swirls: tap while the needle is in the green (the zone shrinks with better pans; the needle speeds up each swirl). Finds depend on the state: Montana gold dust, nuggets and sapphires; New Mexico flakes and turquoise; Arizona silver nuggets and red jasper; Wyoming moss agates, and fool's gold everywhere (with a fact on telling it apart). Each 8 × 8 spot gives 4 washes, then refills after ~8 minutes. The Alder Gulch sluice boxes in Virginia City wash a whole bucket (3 finds) every 5 minutes.
+- **Act 1 story** (on the HUD): tame a horse, then reach the Santa Fe Town Board, rebuild the Water Tower, finish a job, find the hideout, and rebuild the Stable.
+- **Frontier Jobs:**
+  - Santa Fe: Mustang Roundup, Great Cow Roundup (one cow on the tracks!)
+  - Cheyenne: Bucking Bronco Rodeo (8 s of ← → ⬆ prompts, wins the Golden Belt Buckle), Count the Herd
+  - Virginia City: Naturalists' Society, *That's Not a Cow Bone!* (fossils)
+  - Tombstone: Varmint Trouble (hidden in Peaceful mode), Silver for the Town
+- **Trading Post:** sell finds, buy block packs.
+- **Santa Fe rebuild:** Water Tower → Stable → Blacksmith → Bakery with a horno oven → Plaza Festival with lanterns and nightly fireworks. Houses lose their boards as the stages go up.
+- **Economy:** gold and silver ore, gold-flecked creek gravel, fossils and turquoise.
+- **Plaques** (F / 📜) at every landmark and key building, with short, accurate kid facts.
+- **Music:**
+  - Moods: canyon (Morricone-style whip, choir, jaw-harp, bell and an original whistled theme; trumpet at sunset), modern trail (sub-bass, hi-hat rolls, claps), big sky, saloon (public-domain "Oh! Susanna" and "Camptown Races" on honky-tonk piano and banjo), campfire ("Red River Valley"), and action.
+  - Music plays for about 1½–2½ minutes, then rests for about a minute of wind, crickets, birds and the odd distant howl.
+  - Folk tunes sometimes play as "trail remixes" over the modern beat.
+
+## 5. Towns & buildings (as built, simplified 1:1)
+
+- **Santa Fe:**
+  - The plaza, with the 1867 obelisk, cottonwoods and the Town Board.
+  - The Palace of the Governors: a long adobe with a portal along the front.
+  - San Miguel Chapel with its bell tower, and the "Oldest House" next to it.
+  - Loretto Chapel: stone, pointed roof, tall windows.
+  - The Cathedral under construction (flat towers and scaffolding, which was true in 1869–86).
+  - The End of the Trail wagons, adobe homes with vigas and blue or turquoise doors, and the ranch corral.
+- **Every false-front street** has painted signs (SHERIFF, BARBER, GENERAL STORE, LIVERY…), porch lanterns that glow at dusk, and simple interiors: a bar with a piano, jail bars, a bank teller cage, store shelves, hotel beds.
+- **Tombstone:** Allen Street with weathered boardwalks and false fronts, the two-storey Crystal Palace Saloon (balcony, batwing doors, stairs) and Cosmopolitan Hotel, hitching posts, the O.K. Corral shown as a stable, the Bird Cage Theatre, the Frontier Bank (vault steel, vault door, gold, cracked back wall, skylight), and a silver mine (headframe and sloping tunnel through silver seams).
+- **Virginia City:** Wallace Street false fronts, the two-storey Fairweather Hotel, the stone brewery (today a theatre), log cabins up the slope, and Alder Creek with gold gravel and sluice boxes.
+- **Cheyenne:** a red-brick main street running north from the Union Pacific Depot (sandstone hall, tin roof, clock tower), a Golden Spike *replica* plaza with an honest sign, a votes-for-women plaque, and a rodeo arena with a grandstand (Frontier Days began in 1897, so this is a fun extra for the era).
+
+## 6. Research notes (sources: NPS, BLM, USGS, Smithsonian, state historical societies, Wikipedia)
+
+**Palettes, plants and building details per region**
+- **NM:**
+  - Colours: adobe #B5835A, Chinle red #A0442C, Entrada orange #D9853B, cream #EAD9B5, piñon green #4F5F3A, turquoise trim #3FA7A0.
+  - Plants: piñon, juniper, chamisa, cholla; cottonwoods only along streams.
+  - The "Pueblo Revival" look dates from the 1900s, so 1880s Santa Fe was plainer and muddier.
+- **AZ:**
+  - The town sits on Goose Flats above the mines; the Dragoon Mountains rise to the north-east.
+  - Saguaros don't grow at Tombstone (they belong to the Sonoran Desert), so they are kept to a western sub-biome.
+  - Monument Valley is far to the north, on the Navajo Nation, and its signs say so.
+- **MT:**
+  - Alder Gulch is a narrow V-valley.
+  - Old Faithful erupts 32–56 m about every 90 min; the game compresses this to about 75 s.
+  - Grand Prismatic's colour rings come from thermophile microbes.
+  - Hell Creek has yielded more T. rex fossils than anywhere else.
+- **WY:**
+  - Cheyenne's first train arrived on 14 Nov 1867. The depot was built in 1886–87 and the clock added in 1890.
+  - The real Golden Spike was driven at Promontory Summit, Utah, on 10 May 1869.
+
+**Wildlife** (real for the 1860s–80s). ⚠ = keep your distance: spyglass only, never lassoed.
+- **MT:** grizzly ⚠, elk, bighorn sheep, timber wolf (at night), beaver; legendary wolverine.
+- **WY:** bison ⚠ (charges if crowded), pronghorn (the fastest land animal in North America, about 88 km/h), prairie dog, longhorn cattle, rattlesnake ⚠; legendary **white bison**, sacred to the Lakota and other Plains nations, so it can only be watched, never roped or hunted.
+- **AZ:** javelina, roadrunner, rattlesnake ⚠, coyote; legendary jaguar.
+- **NM:** mule deer, black bear ⚠, roadrunner (the state bird); legendary Mexican gray wolf (reintroduced since 1998).
+
+**Sensitivities to keep**
+- Present Pueblo, Apache, Navajo and Plains nations as living peoples. Don't copy sacred designs or specific villages.
+- Avoid the O.K. Corral gunfight, the vigilante hangings and Boot Hill.
+- Give a gentle, truthful note about the bison and the railroad's impact.
+- Credit the Chinese and Irish railroad workers on the Golden Spike sign.
+- Make hot springs off-limits ("stay on the boardwalk").
+- Keep alcohol out (the brewery is a theatre, the saloon serves sarsaparilla).
+
+**Commonly misstated facts we avoid**
+- The 1881 gunfight was not inside the O.K. Corral.
+- Old Faithful is not the tallest geyser and not perfectly regular.
+- San Miguel's "oldest church" title rests on tradition.
+- The Loretto staircase story is a legend.
+
+## 7. Roadmap
+
+**Phase 2 — The first bank heist (Tombstone)**
+- **Gunsmith** at the Trading Post: trick-shot pop-revolver (knocks hats off and leaves guards dizzy for 6 s), Twin Peacemakers, then a Repeater upgrade.
+  - Ammo types: blanks, whistle-shots (distract guards), flare rounds (light up mines and scare wolves).
+  - Gear: smoke bombs, cartoon TNT (red bundle with a sizzling fuse), Dead Eye slow motion (gauge refills on stunts and perfect dodges), saddlebags. (Spurs, the fur coat and the grappling lasso now come from the ranches.)
+- **Baron's guards** with vision cones that go ? → !. Counterplay: sneak, smoke, lasso (they hop around tied up), or trick-shot their hats.
+- **Mounted posse and Wanted heat** (★ to ★★★) shown on a wanted poster. Escape into canyons, or hide in hay or a cave. Getting caught costs half your pocket gold.
+- **Break-in routes** into the Frontier Bank: tunnel up from the silver mine, drop through the skylight, or TNT the cracked wall. Then a dial safe-cracking puzzle (click pitch and a little shake), and the stolen deeds.
+- **"Quick-Draw" Silas** high-noon hat duel at the O.K. Corral: watch for his belt glint, then Dead Eye.
+- **Night outlaws:** the Coyote Gang, carrying lanterns on canyon roads.
+
+**Phase 3 — The Gold Express**
+- `08-train.js`: a multi-car steam train (engine, boxcars, vault car, caboose) following `TRACK.samples`.
+- Leap aboard from horseback, run along the roofs, duck under tunnels, uncouple cars, TNT the vault car, then jump back into the saddle.
+- **The Iron Conductor** boss (steam-whistle charge, shovel sweep).
+- A Midnight Ghost Train easter egg.
+
+**Phase 4 — Cheyenne finale & side activities**
+- Baron Ironjaw's Armored Steam-Engine boss: coal fireballs and steam blasts with clear tells; shoot the glowing brass valves in Dead Eye.
+- A Grand Central Bank infiltration, the full rebuild, and the Frontier Festival.
+- **Side quests:**
+  - Pony Express "fragile" delivery from Santa Fe to Tombstone (birthday cake or a chicken crate)
+  - A cheeky raccoon that steals from your gold pan
+  - Runaway saloon sheet music
+  - The Sheriff's missing hat (on a butte or a saguaro)
+  - Fishing for trout
+  - Bandelier-style cliff dwellings, shown respectfully
+  - The Loretto spiral staircase inside the chapel
+  - Canyon Road with its acequia
+  - Nevada City's relocated buildings
+  - A Madison River valley ranch
+  - A Dale Creek–style tall trestle
+- Herding bonuses: a stampede event, and a trout to distract a grizzly.
+
+**Phase 5 — Polish & release**
+- An iPad and iPhone landscape pass.
+- Pick and confirm the remaining public-domain folk melodies ("Home on the Range", "Shenandoah", "Streets of Laredo", "I've Been Working on the Railroad").
+- An itch.io cover, banner and trailer.
+- Publish on GitHub Pages and itch.io.

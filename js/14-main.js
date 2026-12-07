@@ -1,0 +1,187 @@
+// ============================================================================
+// 14-main.js — bootstrap and the game loop: renderer, sky & day/night, particles,
+// geysers, town signs, block highlight, region detection, music mood, autosave.
+// ============================================================================
+"use strict";
+G.sens = 1; G.baseFov = 72; G.clock = 0; G.frame = 0; G.hurtT = 0; G.fadeT = 0; G.night = false;
+const DAY_LEN = 720; // seconds for a whole day
+
+// ---------- Three.js ----------
+function initRenderer() {
+  const r = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+  r.setPixelRatio(Math.min(devicePixelRatio, G.touch ? 1.5 : 2)); r.setSize(innerWidth, innerHeight); document.body.prepend(r.domElement); G.renderer = r;
+  G.scene = new THREE.Scene(); G.scene.fog = new THREE.Fog(0xa9d6f6, 70, 110);
+  G.camera = new THREE.PerspectiveCamera(G.baseFov, innerWidth / innerHeight, 0.05, 400); G.camera.rotation.order = "YXZ"; G.scene.add(G.camera);
+  G.hemi = new THREE.HemisphereLight(0xdcecff, 0x5a5a80, 1.2); G.scene.add(G.hemi);
+  G.sun = new THREE.DirectionalLight(0xfff0d8, 1.8); G.scene.add(G.sun, G.sun.target);
+  addEventListener("resize", () => { r.setSize(innerWidth, innerHeight); G.camera.aspect = innerWidth / innerHeight; G.camera.updateProjectionMatrix(); });
+  // sun, moon, stars
+  G.sunMesh = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshBasicMaterial({ color: 0xfff2a8, fog: false }));
+  G.moonMesh = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({ color: 0xe8eeff, fog: false })); G.scene.add(G.sunMesh, G.moonMesh);
+  const sp = [], R = rng(99); for (let i = 0; i < 900; i++) { const u = R() * 2 - 1, th = R() * 6.283, rr = Math.sqrt(1 - u * u); sp.push(rr * Math.cos(th) * 300, Math.abs(u) * 300, rr * Math.sin(th) * 300); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3));
+  G.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0 })); G.scene.add(G.stars);
+  // block highlight
+  G.hl = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.004, 1.004, 1.004)), new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45 })); G.scene.add(G.hl);
+  initParticles(); }
+function applyRenderDist() { const d = G.renderDist * CH; G.scene.fog.near = d * 0.65; G.scene.fog.far = d * 0.98; if (typeof HZ !== "undefined") HZ.need = true; }
+
+// ---------- Sky & day / night: see 10-sky.js ----------
+
+// ---------- Particles (dust, sparks, steam, geysers, fireworks) ----------
+const PMAX = 1500; let pGeo, pPos, pCol, pVel, pLife, pIdx = 0;
+function initParticles() {
+  pGeo = new THREE.BufferGeometry(); pPos = new Float32Array(PMAX * 3); pCol = new Float32Array(PMAX * 3); pVel = new Float32Array(PMAX * 3); pLife = new Float32Array(PMAX);
+  for (let i = 0; i < PMAX; i++) pPos[i * 3 + 1] = -999;
+  pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3)); pGeo.setAttribute("color", new THREE.BufferAttribute(pCol, 3));
+  const pts = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.22, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false })); pts.frustumCulled = false; G.scene.add(pts); }
+function burst(x, y, z, col, n = 8, sp = 2, up = 0) {
+  const c = Array.isArray(col) ? col : [(col >> 16) & 255, (col >> 8) & 255, col & 255];
+  for (let k = 0; k < n; k++) { const i = pIdx; pIdx = (pIdx + 1) % PMAX;
+    pPos[i * 3] = x; pPos[i * 3 + 1] = y; pPos[i * 3 + 2] = z; pVel[i * 3] = (Math.random() - 0.5) * sp; pVel[i * 3 + 1] = Math.random() * sp + up; pVel[i * 3 + 2] = (Math.random() - 0.5) * sp;
+    pCol[i * 3] = c[0] / 255; pCol[i * 3 + 1] = c[1] / 255; pCol[i * 3 + 2] = c[2] / 255; pLife[i] = 0.6 + Math.random() * 0.8 + (up ? 1.5 : 0); } }
+function updateParticles(dt) {
+  for (let i = 0; i < PMAX; i++) { if (pLife[i] <= 0) continue; pLife[i] -= dt; if (pLife[i] <= 0) { pPos[i * 3 + 1] = -999; continue; }
+    pVel[i * 3 + 1] -= (pVel[i * 3 + 1] > 6 ? 6 : 9) * dt; pPos[i * 3] += pVel[i * 3] * dt; pPos[i * 3 + 1] += pVel[i * 3 + 1] * dt; pPos[i * 3 + 2] += pVel[i * 3 + 2] * dt; }
+  pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true; }
+
+// ---------- Geysers & steam ----------
+function updateGeysers(dt) {
+  for (const g of GEYSERS) { const d = Math.hypot(g.x - P.pos.x, g.z - P.pos.z); if (d > 140) continue;
+    if (g.steam) { if (Math.random() < dt * g.steam) burst(g.x + (Math.random() - 0.5) * 14, g.y + 0.5, g.z + (Math.random() - 0.5) * 14, [235, 240, 245], 1, 0.6, 1.5); continue; }
+    g.t -= dt; if (Math.random() < dt * 4) burst(g.x, g.y, g.z, [235, 240, 245], 1, 0.5, 1.5);
+    if (g.t <= 0 && g.t > -7) { for (let k = 0; k < 6; k++) burst(g.x + (Math.random() - 0.5) * 0.8, g.y, g.z + (Math.random() - 0.5) * 0.8, Math.random() < 0.5 ? [255, 255, 255] : [190, 225, 240], 1, 1.6, 20 + Math.random() * 8);
+      if (!g.roar && d < 90) { g.roar = true; noiseBurst(6, 0.12, 700, 0, 0.4); if (d < 60) toast("♨️ The geyser erupts! Whoosh!"); } }
+    if (g.t <= -7) { g.t = g.period; g.roar = false; } } }
+
+// ---------- Town name signs ----------
+function signSprite(text) { const c = document.createElement("canvas"), g = c.getContext("2d"); g.font = "bold 56px Georgia, serif"; const w = Math.ceil(g.measureText(text).width) + 50; c.width = w; c.height = 84;
+  g.font = "bold 56px Georgia, serif"; g.fillStyle = "rgba(60,32,14,0.82)"; g.fillRect(0, 0, w, 84); g.strokeStyle = "#e8c070"; g.lineWidth = 5; g.strokeRect(3, 3, w - 6, 78);
+  g.fillStyle = "#f8e6b8"; g.textAlign = "center"; g.fillText(text, w / 2, 60); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, fog: false, depthTest: true })); s.scale.set(w / 84 * 3, 3, 1); return s; }
+function addTownSigns() { for (const t of TOWNS) { const s = signSprite(t.name); s.position.set(t.cx, t.L + 16, t.cz); G.scene.add(s); }
+  const h = signSprite("Canyon Hideout"); h.position.set(HIDEOUT.x, HIDEOUT.y + 12, HIDEOUT.z + 6); h.scale.multiplyScalar(0.6); G.scene.add(h); }
+
+// ---------- Region & music mood ----------
+let regionT = 0;
+function updateRegion(dt) {
+  regionT -= dt; if (regionT > 0) return; regionT = 0.5;
+  const w = regionWeights(P.pos.x, P.pos.z); let best = 0, k = 0; for (let i = 0; i < 4; i++) if (w[i] > best) { best = w[i]; k = i; }
+  const key = REGIONS[k].key; if (key !== G.regionKey && (best > 0.6 || !G.regionKey)) { const first = !G.regionKey; G.regionKey = key; refreshHud(); if (!first) { const R = REGIONS[k]; toast(`${R.icon} Welcome to ${R.name}! ${R.fact}`); } }
+  // music mood
+  const town = TOWNS.find(t => Math.hypot(P.pos.x - t.cx, P.pos.z - t.cz) < t.r + 6);
+  const danger = G.rodeo || G.entities.some(e => !e.gone && (e.state === "tell" || e.state === "lunge") && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) < 20);
+  const alt = Math.floor(G.clock / 240) % 2;
+  G.musicMood = danger ? "action" : (G.night && nearLight(P.pos) && !town) ? "campfire" : town && town.key !== "santafe" ? "saloon"
+    : (G.regionKey === "mt") ? "bigsky" : G.regionKey === "wy" ? (alt ? "modern" : "bigsky") : (alt ? "modern" : "canyon"); }
+
+// ---------- Startup ----------
+let saved = null;
+// test hooks for automated screenshots: index.html?autostart=1&at=770,800&time=0.5&yaw=0&pitch=-0.2&view=3&ride=1&fresh=1
+const TEST = Object.fromEntries(new URLSearchParams(location.search));
+addEventListener("error", e => console.error("ERR " + e.message + " @ " + (e.filename || "").split("/").pop() + ":" + e.lineno));
+function boot() {
+  if (TEST.fresh) localStorage.removeItem(SAVE_KEY);
+  if ("ontouchstart" in window && matchMedia("(pointer: coarse)").matches) setupTouch();
+  if (G.touch) G.renderDist = 5;
+  saved = loadSaveEarly(); G.hasSave = !!saved;
+  if (!saved) { G.inv = Object.assign({}, START_INV); G.hotbar = START_HOTBAR.slice(); G.hotbar.splice(1, 0, "lasso", "rifle", "spyglass", "camp"); G.hotbar = G.hotbar.slice(0, 9); }
+  initRenderer(); initMaterials(); applyRenderDist(); initSky();
+  $("loadtxt").textContent = "Laying the railroad…";
+  setTimeout(() => {
+    initRiver(); initTowns(); initTrack(); initTownsAndLandmarks(); addTownSigns(); G.worldReady = true;
+    const sf = TOWNS.find(t => t.key === "santafe");
+    if (saved) loadSaveLate(saved);
+    else { P.pos.set(sf.cx + 0.5, sf.L + 1, sf.cz + 12.5); P.yaw = 0; G.newGame = true;
+      for (const [a, b, br] of [[60, -8, "mustang"], [64, -4, "mustang"], [68, -10, "burro"]]) makeHorse(sf.cx + a, sf.cz + b, -1, false, br); }
+    if (TEST.at) { const [x, z] = TEST.at.split(",").map(Number); P.pos.set(x + 0.5, surfaceY(Math.floor(x), Math.floor(z)) + 0.2, z + 0.5); }
+    if (TEST.time) G.time = +TEST.time; if (TEST.yaw) P.yaw = +TEST.yaw; if (TEST.pitch) P.pitch = +TEST.pitch;
+    if (TEST.folk) setTimeout(() => { const i = nearestTrackIndex(P.pos.x, P.pos.z); const w0 = makeTraveller(TEST.folk === "gang" ? "wagon" : "peddler", i + 22, 1, TEST.folk === "gang" ? "gang" : undefined); w0.speed = 0; w0.lane = -3.2; makeTraveller("cowboy", i - 10, 1); makeTraveller("wagon", i + 40, -1, null);
+      folkT = 0; updateFolk(0.05); const f = G.entities.find(e => e.kind === "folk" && e.town); if (f) talkFolk(f); }, 500);
+    if (TEST.ride) { const h = makeHorse(P.pos.x, P.pos.z, 2, true); G.myHorse = h; P.riding = h; }
+    setCharacter(G.character); refreshHotbar();
+    buildMapImage(() => preload()); }, 30); }
+function preload() { // stream the first ring of chunks before the title screen goes away
+  const step = () => { streamChunks(P.pos.x, P.pos.z, 40); const [n, all] = pendingChunks(P.pos.x, P.pos.z);
+    $("loadtxt").textContent = `Raising mesas and canyons… ${Math.round((1 - n / all) * 100)}%`;
+    if (n > all * 0.15) { requestAnimationFrame(step); return; }
+    P.pos.y = Math.max(P.pos.y, surfaceY(Math.floor(P.pos.x), Math.floor(P.pos.z)));
+    $("loading").style.display = "none"; showTitle(false); requestAnimationFrame(frame);
+    if (TEST.autostart) { $("playBtn").click(); closePanel(); if (TEST.view) G.view = +TEST.view; if (TEST.selftest) setTimeout(selfTest, 500); } };
+  step(); }
+function startGame() {
+  G.started = true; G.paused = false; G.uiOpen = false; if (!G.touch) lockPointer();
+  if (G.newGame) { G.newGame = false; const c = CHARACTERS[G.character];
+    openPanel(`<h2>🤠 Act 1 — The Masked Rider</h2><p>Santa Fe, New Mexico Territory. Baron Ironjaw, the greedy railroad tycoon, has taxed the frontier towns dry and hoarded their gold and land deeds.</p>
+      <p>By day you are <b>${c.name}</b>. By night, you are <b>the Canyon Mask</b>: you'll win back what was taken and help every town rebuild.</p>
+      <p>First things first: a hero needs a horse. Wild mustangs are grazing just east of the plaza. Walk up slowly and climb on!</p>
+      <button class="close" data-act="close">Let's ride! 🐎</button>`, () => closePanel()); }
+  else toast(`Welcome back, ${CHARACTERS[G.character].name}! ⭐ ${STORY[G.story.step] ? STORY[G.story.step].text : ""}`); }
+
+// ---------- The loop ----------
+let last = performance.now(), saveT = 0, mmT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; G.frame++; G.clock += dt;
+  if (G.started && !G.paused) {
+    readInput(dt);
+    if (!G.uiOpen) { updatePlayer(dt); updateMining(dt); }
+    updateAnimals(dt); updateFolk(dt); updateRanches(dt); updateSpawner(dt); updateGadgets(dt); updateRodeo(dt); updateStory(dt); updateGeysers(dt); updateRegion(dt);
+    G.hurtT -= dt; G.fadeT -= dt;
+    saveT += dt; if (saveT > 20 && G.saveDirty) { saveT = 0; saveGame(); }
+    if (G.town.stage >= 5 && G.night && Math.random() < dt * 0.7) { const sf = TOWNS.find(t => t.key === "santafe"); if (Math.hypot(P.pos.x - sf.cx, P.pos.z - sf.cz) < 120) { const fx = sf.cx + (Math.random() - 0.5) * 30, fz = sf.cz + (Math.random() - 0.5) * 30, col = [[255, 90, 90], [255, 220, 90], [120, 200, 255], [200, 120, 255]][Math.floor(Math.random() * 4)]; burst(fx, sf.L + 26 + Math.random() * 8, fz, col, 40, 9); noiseBurst(0.4, 0.08, 400); } }
+  }
+  updateSky(G.started && !G.paused ? dt : 0); if (G.started && !G.paused) updateAtmosphere(dt); updateCamera(dt); animateHero(dt); updateParticles(dt);
+  // block highlight
+  const it = heldItem(), h = G.started && !G.uiOpen && (it === "pick" || typeof it === "number" || it === "camp") ? targetBlock() : null;
+  G.hl.visible = !!h; if (h) G.hl.position.set(h.x + 0.5, h.y + 0.5, h.z + 0.5);
+  streamChunks(P.pos.x, P.pos.z, G.touch ? 4 : 6);
+  if (G.started) { updateHud(); updateToasts(dt); mmT -= dt; if (mmT <= 0) { mmT = 0.15; drawMinimap(); } musicTick(); }
+  G.renderer.render(G.scene, G.camera); }
+// ---------- automated smoke test of the gameplay systems (index.html?fresh=1&autostart=1&selftest=1) ----------
+function selfTest() {
+  const log = (...a) => console.log("TEST " + a.join(" ")), sf = TOWNS.find(t => t.key === "santafe");
+  const step = (name, fn) => { try { const r = fn(); log("ok  ", name, r === undefined ? "" : JSON.stringify(r)); } catch (e) { console.error("TEST FAIL " + name + ": " + e.message + " " + (e.stack || "").split("\n")[1]); } };
+  step("chunks loaded", () => chunks.size);
+  step("track length", () => Math.round(TRACK.length));
+  step("monument protects palace", () => !!magicWall(sf.cx, sf.L + 2, sf.cz - 34, B.ADOBE));
+  step("plain ground not protected", () => !magicWall(sf.cx, terrain(sf.cx, sf.cz + 75).h - 1, sf.cz + 75, B.SAND));
+  let h; step("wild horse", () => { h = G.entities.find(e => e.kind === "horse" && !e.tame); return !!h; });
+  step("mount + tame", () => { mount(h); h.trust = h.br.tame - 0.01; G.input.fwd = 1; for (let i = 0; i < 30; i++) { updatePlayer(0.05); } G.input.fwd = 0; return [h.tame, h.name, G.story.step]; });
+  step("dismount", () => { dismount(); return !P.riding; });
+  step("whistle", () => { P.pos.x += 100; whistle(); for (let i = 0; i < 20; i++) updateAnimals(0.05); return Math.round(Math.hypot(h.pos.x - P.pos.x, h.pos.z - P.pos.z)); });
+  step("spawn animals", () => { for (const k of ["longhorn", "bison", "coyote", "rattlesnake", "elk", "roadrunner", "prairiedog", "whitebison"]) spawnAnimal(SPECIES[k], P.pos.x + 6, P.pos.z + 6); for (let i = 0; i < 40; i++) updateAnimals(0.05); return G.entities.length; });
+  step("lasso cow", () => { const c = G.entities.find(e => e.sp && e.sp.key === "longhorn"); G.camera.position.set(c.pos.x, c.pos.y + 1, c.pos.z + 4); G.camera.lookAt(c.pos.x, c.pos.y + 0.5, c.pos.z); G.view = 1; P.pos.set(c.pos.x, c.pos.y, c.pos.z + 4);
+    const te = targetEntity(18); if (te) { G.lead = null; c.led = true; G.lead = c; } updateRope(); return !!te; });
+  step("pen cow", () => { const c = G.lead; const co = CORRALS[0]; startJob("cows"); c.job = "cows"; c.pos.set((co.x0 + co.x1) / 2, sf.L + 1, (co.z0 + co.z1) / 2); checkPen(c); return [!!c.penned, G.jobs.n]; });
+  step("hunt coyote", () => { const c = G.entities.find(e => e.sp && e.sp.key === "coyote"); c.hp = 1; G.camera.position.set(c.pos.x, c.pos.y + 0.4, c.pos.z + 5); G.camera.lookAt(c.pos.x, c.pos.y + 0.3, c.pos.z); rifleT = 0; G.hotbar[G.slot] = "rifle"; shootRifle(); return [!!c.gone, G.items]; });
+  step("protected white bison", () => { const w = G.entities.find(e => e.sp && e.sp.key === "whitebison"); G.camera.position.set(w.pos.x, w.pos.y + 0.8, w.pos.z + 6); G.camera.lookAt(w.pos.x, w.pos.y + 0.8, w.pos.z); rifleT = 0; shootRifle(); return !w.gone; });
+  step("spyglass study", () => { const w = G.entities.find(e => e.sp && e.sp.key === "bison" && !e.gone); G.camera.position.set(w.pos.x, w.pos.y + 1, w.pos.z + 8); G.camera.lookAt(w.pos.x, w.pos.y + 0.8, w.pos.z); G.hotbar[G.slot] = "spyglass"; G.input.act = true; for (let i = 0; i < 40; i++) updateSpyglass(0.05); G.input.act = false; return Object.keys(G.journal); });
+  step("camp 4 clicks", () => { G.view = 3; const cx = sf.cx - 20, cz = sf.cz + 80; P.pos.set(cx, 0, cz); P.pos.y = surfaceY(cx, cz); const y = P.pos.y; const hit = { x: cx, y: y - 1, z: cz - 3, n: [0, 1, 0], b: get(cx, y - 1, cz - 3) };
+    G.hotbar[G.slot] = "camp"; campClick(hit); campClick(hit); campClick(hit); G.time = 0.9; G.forceThief = true; G.myHorse.pos.set(cx + 2, y, cz); G.myHorse.tied = null; campClick(hit); return [get(cx, y, cz - 3), G.camp.stage, G.time]; });
+  setTimeout(() => step("horse thief", () => [!!G.thief, G.myHorse.stolen]), 2000);
+  setTimeout(() => step("lasso pete", () => { if (!G.thief) return "no thief"; lassoBandit(G.thief.pete); return [G.myHorse.stolen, G.gold]; }), 2500);
+  step("board + donate", () => { G.gold += 100; openBoard(BOARDS.find(b => b.town === "santafe")); panelCb("donate"); return [G.town.stage, G.story.step]; });
+  step("rebuild regen", () => { const t = sf; return get(t.cx - 16, t.L + 3, t.cz - 30); });
+  step("mine silver", () => { breakBlock(sf.cx + 60, 10, sf.cz); setBlock(sf.cx + 60, 10, sf.cz, B.SILVER_ORE); breakBlock(sf.cx + 60, 10, sf.cz); return G.gold; });
+  step("rodeo setup", () => { closePanel(); G.jobs.active = null; startJob("rodeo"); mount(G.bronco); updateRodeo(0.1); for (let i = 0; i < 100; i++) { G.input.strafe = G.rodeo && G.rodeo.prompt ? (G.rodeo.prompt[0] === "left" ? -1 : G.rodeo.prompt[0] === "right" ? 1 : 0) : 0; G.input.jump = G.rodeo && G.rodeo.prompt && G.rodeo.prompt[0] === "jump"; updateRodeo(0.1); } G.input.strafe = 0; G.input.jump = false; return [G.buckle, G.jobs.done]; });
+  step("save roundtrip", () => { saveGame(); const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return [Object.keys(d.edits).length, d.horses.length, d.town.stage]; });
+  step("townsfolk", () => { if (P.riding) dismount(); G.rodeo = null; P.pos.set(sf.cx + 0.5, sf.L + 1, sf.cz + 12.5); streamChunks(P.pos.x, P.pos.z, 2000); updateFolk(0.05); folkT = 0; updateFolk(0.05); const f = G.entities.filter(e => e.kind === "folk" && e.town === "santafe" && !e.gone); if (f[0]) talkFolk(f[0]); return [f.length, !!(f[0] && f[0].bubble)]; });
+  step("travellers", () => { const i0 = nearestTrackIndex(P.pos.x, P.pos.z), w = makeTraveller("wagon", i0, 1), c = makeTraveller("cowboy", i0 + 40, -1), x = makeTraveller("express", i0 + 80, 1), pd = makeTraveller("peddler", i0 + 120, 1);
+    for (let i = 0; i < 20; i++) updateFolk(0.05); return [w.pos.y | 0, c.mesh.legs.length, x.speed, pd.role]; });
+  step("gang rescue", () => { const w = makeTraveller("wagon", nearestTrackIndex(P.pos.x, P.pos.z), 1, "gang"), g0 = G.gold; w.gang.forEach(shooGang); for (let i = 0; i < 80; i++) updateFolk(0.05); return [w.event, G.gold - g0]; });
+  step("stuck wagon", () => { const w = makeTraveller("wagon", nearestTrackIndex(P.pos.x, P.pos.z), 1, "stuck"); const g0 = G.gold; P.riding = G.myHorse; talkFolk(w); P.riding = null; return [w.event, G.gold - g0]; });
+  for (const rk of ["rojo", "windmill", "bigsky", "relay"]) step("ranch " + rk, () => { const r = ranch(rk); if (P.riding) dismount(); P.pos.set(r.cx + 0.5, r.L + 1, r.cz + 14); streamChunks(P.pos.x, P.pos.z, 3000);
+    updateRanches(0.05); if (!RF) return "no fight"; RF.cronies.forEach(ranchLasso); for (let i = 0; i < 60; i++) updateRanches(0.05);
+    const b = RF.boss, st0 = b.state; for (let i = 0; i < 40; i++) updateRanches(0.05);
+    if (rk === "relay") P.riding = G.myHorse;
+    for (let k = 0; k < 3; k++) { b.state = rk === "hank" || rk === "bigsky" ? "dizzy" : "open"; b.t = 2; rk === "windmill" ? ranchShot(b) : ranchLasso(b); }
+    P.riding = null; for (let i = 0; i < 90; i++) updateRanches(0.05); return [st0, cleared(rk), Object.keys(G.perks).join("+"), P.maxHp]; });
+  step("forge + pan", () => { G.gold += 100; G.inv[B.COAL_ORE] = 20; G.inv[B.PLANKS] = 64; forge(1); forge(2); const z = 60, x = Math.round(riverX(z)); if (P.riding) dismount();
+    P.pos.set(x + 0.5, 0, z + 0.5); streamChunks(x, z, 3000); P.pos.y = surfaceY(x, z); G.slot = G.hotbar.indexOf("pan"); const g0 = G.gold, w = waterNear(); panClick(); if (!PAN) return ["no pan", w];
+    const reg = PAN.reg; for (let i = 0; i < 4; i++) { PAN.zone = [0, 1]; panTap(); } return [G.perks.pan, w, reg, G.gold - g0, JSON.stringify(G.items).slice(0, 80), spotLeft()]; });
+  step("sluice", () => { const t = TOWNS.find(t => t.key === "virginia"); const ok = useSluice({ b: B.PLANKS, x: t.cx + 12, y: t.L + 1, z: t.cz + 19 }); const again = useSluice({ b: B.PLANKS, x: t.cx + 12, y: t.L + 1, z: t.cz + 19 }); return [ok, again, G.sluiceT > Date.now()]; });
+  step("music moods", () => { audioInit(); for (const m of ["canyon", "modern", "bigsky", "saloon", "campfire", "action"]) { startSession(m, 0); MUS.t = 0; G.musicMood = m; try { musicTick(); } catch (e) { throw new Error(m + ": " + e.message); } } return "ok"; });
+  setTimeout(() => log("done"), 3000);
+}
+boot();
