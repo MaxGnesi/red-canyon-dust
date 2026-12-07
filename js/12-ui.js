@@ -65,7 +65,7 @@ function openInventory() {
 // ---------- Panels ----------
 let panelCb = null;
 function openPanel(html, cb) { const p = $("panel"); p.innerHTML = html; p.style.display = "block"; panelCb = cb; G.uiOpen = true; if (document.pointerLockElement) document.exitPointerLock(); }
-function closePanel() { $("panel").style.display = "none"; G.uiOpen = false; panelCb = null; if (!G.touch && G.started && !G.paused) lockPointer(); }
+function closePanel() { if (typeof DIAL !== "undefined") DIAL.open = false; $("panel").style.display = "none"; G.uiOpen = false; panelCb = null; if (!G.touch && G.started && !G.paused) lockPointer(); }
 document.addEventListener("click", ev => { const b = ev.target.closest("[data-act]"); if (!b || b.disabled) return; const box = b.closest("#panel"); if (box && panelCb) { ev.stopPropagation(); panelCb(b.dataset.act, b.dataset.k); } });
 
 // ---------- Keyboard & mouse ----------

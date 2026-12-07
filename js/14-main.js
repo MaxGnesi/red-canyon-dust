@@ -205,12 +205,16 @@ function selfTest() {
     let st = ""; for (let i = 0; i < 20; i++) { updateHeist(0.1); if (!st.endsWith(g.state[0])) st += g.state[0]; } const r = [HST.guards.length, s0, st, HST.alarm, G.heat, HST.posse.length]; G.gold = 40; caught("test"); return [...r, G.gold, G.heat, HST.posse.length]; });
   step("act2 smoke + trick shot", () => { const t = bankT(), g = HST.guards[0]; g.pos.set(t.cx - 34.5, t.L + 1, t.cz + 15.5); g.yaw = -Math.PI / 2; g.wait = 9; P.pos.set(t.cx - 30.5, t.L + 1, t.cz + 15.5);
     SMOKES.push({ x: t.cx - 32.5, y: t.L + 1, z: t.cz + 15.5, t: 5, puffs: [] }); const blind = guardSees(g); SMOKES.length = 0; trickShot(g); const dz = g.dizzyT; g.dizzyT = 0; g.sus = 0; g.state = "patrol"; return [blind, dz]; });
+  step("act2 fixes", () => { const t = bankT(); const boards = get(t.cx - 2, t.L - 3, t.cz + 38) === B.WEATHERED && get(t.cx - 2, t.L - 2, t.cz + 38) === B.WEATHERED;
+    openDial(); closePanel(); const dialClosed = !DIAL.open; P.pos.set(t.cx - 26.5, t.L + 1, t.cz + 18.5); const hiddenInBank = playerHidden(); return [boards, dialClosed, hiddenInBank]; });
   step("act2 dial", () => { openDial(); const c = G.act2.combo; for (const n of c) { DIAL.v = n; tryDial(); } const t = bankT(); closePanel(); return [c, G.act2.vaultOpen, get(t.cx - 32, t.L + 1, t.cz + 16), get(t.cx - 32, t.L + 2, t.cz + 16)]; });
   step("act2 TNT wall + ladder", () => { const t = bankT(); explode(t.cx - 31.5, t.L + 1.5, t.cz + 23.5); const wall = [get(t.cx - 32, t.L + 2, t.cz + 21), get(t.cx - 32, t.L + 2, t.cz + 22), get(t.cx - 35, t.L + 2, t.cz + 22) === B.BRICK];
     P.pos.set(t.cx - 31.5, t.L - 3, t.cz + 18.5); P.vel.set(0, 0, 0); G.input.jump = true; for (let i = 0; i < 20; i++) updatePlayer(0.05); G.input.jump = false; return [...wall, +(P.pos.y - t.L).toFixed(1)]; });
   step("act2 loot + escape", () => { const t = bankT(); for (const g of HST.guards) g.dizzyT = 99; P.pos.set(t.cx - 32.5, t.L + 1, t.cz + 18.5); updateHeist(0.1); const loot = HST.loot;
     P.pos.set(t.cx + 180, t.L + 1, t.cz - 150); for (let i = 0; i < 90 && !G.act2.heistDone; i++) updateHeist(0.25); const g0 = G.gold;
-    return [loot, G.act2.heistDone, G.heat, STORY[G.story.step].ev, HST.guards.length]; });
+    return [loot, G.act2.heistDone, G.heat, HST.posse.length, STORY[G.story.step].ev, HST.guards.length]; });
+  step("folk talk", () => { const e = G.entities.find(e => e.kind === "folk" && e.def && !e.gone); if (!e) return "no folk"; const out = [];
+    const orig = say; for (let i = 0; i < 3; i++) { talkFolk(e); out.push(e.bubble ? "bubble" : "none"); } return [e.def.role, out.join(","), storyHint(e).slice(0, 60)]; });
   step("forge + pan", () => { G.gold += 100; G.inv[B.COAL_ORE] = 20; G.inv[B.PLANKS] = 64; forge(1); forge(2); const z = 60, x = Math.round(riverX(z)); if (P.riding) dismount();
     P.pos.set(x + 0.5, 0, z + 0.5); streamChunks(x, z, 3000); P.pos.y = surfaceY(x, z); G.slot = G.hotbar.indexOf("pan"); const g0 = G.gold, w = waterNear(); panClick(); if (!PAN) return ["no pan", w];
     const reg = PAN.reg; for (let i = 0; i < 4; i++) { PAN.zone = [0, 1]; panTap(); } return [G.perks.pan, w, reg, G.gold - g0, JSON.stringify(G.items).slice(0, 80), spotLeft()]; });

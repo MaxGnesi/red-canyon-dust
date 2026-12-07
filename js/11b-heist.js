@@ -202,6 +202,7 @@ function setHeat(n) { G.heat = clamp(n, 0, 3); HST.seenT = 0; const t = bankT();
     e.pos.y = surfaceY(Math.floor(e.pos.x), Math.floor(e.pos.z)); m.g.position.copy(e.pos); G.scene.add(m.g); G.entities.push(e); HST.posse.push(e); SFX.neigh(); }
   refreshWanted(); }
 function playerHidden() {
+  if (restricted(P.pos) || inVault(P.pos)) return false;
   if (inSmoke(P.pos.x, P.pos.y + 1, P.pos.z)) return true;
   if (!P.riding && findNear(P.pos, 1, b => b === B.HAY)) return true;                                                // crouched behind a hay bale
   const x = Math.floor(P.pos.x), z = Math.floor(P.pos.z); for (let y = Math.floor(P.pos.y) + 2; y < P.pos.y + 14 && y < H; y++) if (OPAQUE[get(x, y, z)]) return true; // a cave, overhang or roof
@@ -256,7 +257,7 @@ function tryDial() {
       closeDial(); tone("sawtooth", 120, 60, 0.6, 0.08); toast("🔓 *CLUNK-CLICK-CREEEAK* The vault door swings open!"); return; } }
   else { DIAL.k = 0; tone("square", 120, 80, 0.25, 0.1); toast("🔒 CLUNK! Wrong number. The dial resets to the first number."); const t = bankT(); heistNoise(t.cx - 32, t.cz + 15.5, 10, 0.5); }
   drawDial(); }
-addEventListener("keydown", e => { if (!DIAL.open) return; if (e.code === "KeyA" || e.code === "ArrowLeft") turnDial(-1); else if (e.code === "KeyD" || e.code === "ArrowRight") turnDial(1); else if (e.code === "Space") { e.preventDefault(); tryDial(); } });
+addEventListener("keydown", e => { if (!DIAL.open) return; if (!G.uiOpen || !$("panel").innerHTML.includes("vault")) { DIAL.open = false; return; } if (e.code === "KeyA" || e.code === "ArrowLeft") turnDial(-1); else if (e.code === "KeyD" || e.code === "ArrowRight") turnDial(1); else if (e.code === "Space") { e.preventDefault(); tryDial(); } });
 
 // ---------- Heist flow ----------
 function updateHeist(dt) {
@@ -269,7 +270,8 @@ function updateHeist(dt) {
   if (DIAL.shake > 0) DIAL.shake -= dt;
   if (!HST.loot && !G.act2.heistDone && inVault(P.pos)) { HST.loot = true; SFX.coin(); SFX.fanfare();
     if (HST.alarm) { setHeat(3); toast("📜 You grabbed the stolen town deeds and a sack of the Baron's gold! Now GET OUT and lose that posse!"); }
-    else { HST.pendingT = 20; toast("📜 You grabbed the stolen town deeds and a sack of the Baron's gold! Sneak away: the Baron's silent alarm rings in 20 seconds!"); } }
+    else { HST.pendingT = 20; toast("📜 You grabbed the stolen town deeds and a sack of the Baron's gold! Sneak away: the Baron's silent alarm rings in 20 seconds. Get 90 steps from the bank before then and nobody follows!"); } }
+  if (HST.loot && HST.pendingT > 0 && G.heat === 0 && dBank > 90) { HST.pendingT = 0; toast("🤫 You slipped away before the silent alarm even rang!"); heistComplete(); return; }
   if (HST.pendingT > 0 && (HST.pendingT -= dt) <= 0) { bell(880, 0, 0.1); bell(880, 0.4, 0.1); toast("🔔 The silent alarm! One posse rider is on your trail."); setHeat(Math.max(G.heat, 1)); }
   updatePosse(dt);
   if (HST.loot && G.heat === 0 && HST.pendingT <= 0 && dBank > 40) heistComplete(); }

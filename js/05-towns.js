@@ -227,11 +227,6 @@ function buildTombstone() {
     T.box(cx - 33, L + 1, cz + 21, cx - 31, L + 3, cz + 22, B.CRACKED_BRICK);                                                                         // cracked back wall: TNT goes through both layers
     T.box(cx - 34, L + 1, cz + 17, cx - 34, L + 2, cz + 20, B.GOLD_BLOCK); T.box(cx - 30, L + 1, cz + 19, cx - 30, L + 1, cz + 20, B.GOLD_BLOCK);
     T.set(cx - 32, L, cz + 18, B.WEATHERED);                                                                                                         // loose floorboard over the old tunnel
-    // the old collapsed mine tunnel: from the silver mine, west under the street, then north to a ladder under the vault
-    for (let x = cx - 32; x <= cx - 2; x++) { T.box(x, L - 4, cz + 38, x, L - 4, cz + 38, B.PLANKS); T.box(x, L - 3, cz + 38, x, L - 2, cz + 38, x <= cx - 18 && x >= cx - 24 ? (x % 2 ? B.GRAVEL : B.SAND) : 0); T.set(x, L - 1, cz + 38, x % 4 === 0 ? B.LOG : B.SANDSTONE); }
-    T.box(cx - 2, L - 3, cz + 38, cx - 2, L - 2, cz + 38, B.WEATHERED);                                                                             // boarded up on the mine side
-    for (let z = cz + 19; z <= cz + 37; z++) { T.set(cx - 32, L - 4, z, B.PLANKS); T.box(cx - 32, L - 3, z, cx - 32, L - 2, z, 0); T.set(cx - 32, L - 1, z, z % 4 === 0 ? B.LOG : B.SANDSTONE); }
-    T.set(cx - 32, L - 4, cz + 18, B.PLANKS); T.box(cx - 32, L - 3, cz + 18, cx - 32, L - 1, cz + 18, B.LADDER);
     T.set(cx - 22, L + 2, cz + 9, B.WANTED); T.set(cx - 22, L + 1, cz + 9, B.FENCE);
     // O.K. Corral: fenced yard with a barn
     T.box(cx - 36, L, cz - 36, cx - 12, L, cz - 26, B.DIRT); T.fenceRing(cx - 36, cz - 36, cx - 12, cz - 26, L + 1, (x, z) => z === cz - 26 && x >= cx - 24 && x <= cx - 22);
@@ -245,6 +240,11 @@ function buildTombstone() {
     for (let i = 0; i < 18; i++) { const z = mz + 5 + i, y = L - Math.floor(i / 1.5); T.box(mx - 1, y - 1, z, mx + 1, y + 3, z, 0); T.box(mx - 1, y - 2, z, mx + 1, y - 2, z, B.PLANKS);
       for (const s of [-2, 2]) for (let yy = y - 1; yy <= y + 3; yy++) T.set(mx + s, yy, z, (i + yy) % 3 === 0 ? B.SILVER_ORE : B.SANDSTONE);
       T.box(mx - 2, y + 4, z, mx + 2, y + 4, z, i % 4 === 0 ? B.LOG : B.SANDSTONE); if (i % 4 === 0) { T.box(mx - 2, y - 1, z, mx - 2, y + 3, z, B.LOG); T.box(mx + 2, y - 1, z, mx + 2, y + 3, z, B.LOG); } }
+    // the old collapsed mine tunnel (built after the mine so its boards aren't painted over): from the silver mine, west under the street, then north to a ladder under the vault
+    for (let x = cx - 32; x <= cx - 2; x++) { T.box(x, L - 4, cz + 38, x, L - 4, cz + 38, B.PLANKS); T.box(x, L - 3, cz + 38, x, L - 2, cz + 38, x <= cx - 18 && x >= cx - 24 ? (x % 2 ? B.GRAVEL : B.SAND) : 0); T.set(x, L - 1, cz + 38, x % 4 === 0 ? B.LOG : B.SANDSTONE); }
+    T.box(cx - 2, L - 3, cz + 38, cx - 2, L - 2, cz + 38, B.WEATHERED);                                                                             // boarded up on the mine side
+    for (let z = cz + 19; z <= cz + 37; z++) { T.set(cx - 32, L - 4, z, B.PLANKS); T.box(cx - 32, L - 3, z, cx - 32, L - 2, z, 0); T.set(cx - 32, L - 1, z, z % 4 === 0 ? B.LOG : B.SANDSTONE); }
+    T.set(cx - 32, L - 4, cz + 18, B.PLANKS); T.box(cx - 32, L - 3, cz + 18, cx - 32, L - 1, cz + 18, B.LADDER);
     for (let x = cx - 40; x < cx + 40; x += 10) { T.set(x, L + 1, cz - 5, B.HITCH_POST); T.set(x + 5, L + 1, cz + 5, B.HITCH_POST); }
     T.board(cx + 2, L + 1, cz + 8);
   }); }

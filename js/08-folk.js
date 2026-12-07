@@ -253,18 +253,56 @@ function updateGang(w, dt) {
     say(w, `Thank you, stranger! Here's ${g} gold for your trouble. Who was that masked hero?`, 6); jobEvent("wagon", w); } }
 
 // ---------- Talking, trading, rescuing ----------
+// ---------- what folks tell you: their own town's history, a hint for your next step, a Wild West fun fact ----------
+const WEST_FACTS = [
+  "About one cowboy in four was Black, and many were Mexican vaqueros. Lots of cowboy words are Spanish: lasso (lazo), rodeo, ranch (rancho), lariat (la reata)!",
+  "Levi Strauss and tailor Jacob Davis patented riveted blue jeans in 1873, tough enough for miners.",
+  "Railroads invented time zones! Before 1883 every town set its own clocks by the sun.",
+  "John B. Stetson made his famous 'Boss of the Plains' hat in 1865. A wide brim keeps off sun and rain.",
+  "Charles Goodnight built the first chuckwagon in 1866: a kitchen on wheels for cattle drives.",
+  "Bass Reeves was one of the first Black deputy U.S. marshals west of the Mississippi, famous for his disguises.",
+  "The first telegraph line across the country was finished in 1861. It put the Pony Express out of business in days!",
+  "Cattle drives went north from Texas to railroad towns like Abilene, about 15 miles a day.",
+  "Barbed wire came in 1874 and slowly ended the open range.",
+  "A cowboy's bandana kept off dust, sun and cold. It could even be a sling or a sieve!",
+  "The Homestead Act of 1862 gave settlers 160 acres of land if they farmed it for five years.",
+  "Horses aren't native to the Americas: Spanish horses came in the 1500s, and the wild ones became mustangs.",
+];
+const HEIST_HINTS = ["Psst... an old mine tunnel once ran from the silver mine toward the bank. It caved in years ago. Bring a pickaxe!",
+  "The bank's skylight... the guard on the roof only watches what's in front of him.", "The bank's back wall is cracked. A bit of TNT would do it, but the guards would hear the BANG!",
+  "The vault dial clicks at the right number. Turn it slowly and watch it shake.", "If a posse chases you, ride hard or hide: smoke, behind a hay bale, or under a rock overhang. They give up after a while."];
+function storyHint(e) {
+  const ev = STORY[G.story.step] && STORY[G.story.step].ev, R = n => n[Math.floor(Math.random() * n.length)];
+  const H = { tame: "Wild mustangs graze near Santa Fe's plaza. Walk up slowly and click one to climb on, then hold on while it bucks!",
+    board_santafe: "Head to the 📋 Town Board in Santa Fe's plaza. That's where folks post jobs and the rebuilding plans.",
+    stage1: "To rebuild the Water Tower you need 15 gold: mine silver or gold in the rocks, or take a Frontier Job from a Town Board.",
+    jobdone: "Take any Frontier Job from a 📋 Town Board. The Mustang Roundup in Santa Fe is a good first one!",
+    hideout: "They say there's a secret hideout behind the waterfall in the striped cliffs. It's on your map (🏕️).",
+    stage2: "Bring gold to Santa Fe's Town Board to rebuild the Stable.",
+    gap1: "A rockslide buried the railroad between Santa Fe and Tombstone (🪨 on your map)! Mine the boulders, then lay rails in the gaps.",
+    kit: "The Gunsmith on Tombstone's Town Board sells a heist kit: a trick-shot pop-revolver, cartoon TNT and smoke bombs.",
+    ranch_windmill: "Dynamite Dan holds Windmill Silver Ranch, north of Tombstone. Step out of the red rings, then pop his hat while he catches his breath!",
+    heist: R(HEIST_HINTS) }[ev];
+  if (H) return H;
+  const todo = RANCHES.find(r => !cleared(r.key)); if (todo) return `${todo.name} is still held by the Baron's gang. ${BOSSES[todo.boss].hint}`;
+  if (!G.buckle) return "The Cheyenne rodeo has three rounds: a bronco, a wild stallion, and El Diablo the bull! Lean against the buck and grip on the leap.";
+  if (!(G.perks.pan >= 2)) return "Forge a better gold pan at a Town Board and try Montana's creeks for gold and sapphires!";
+  return "Rumour says the Baron's Gold Express will start rolling once the old trestle bridge is fixed. Keep your spurs ready!"; }
 function talkFolk(e) {
-  if (e.role === "gang") { tip("🪢 Rope the bandit with your lasso to chase him off!"); return; }
+  if (e.role === "gang") { say(e, "Mind your own business, stranger!", 2.5); return; }
   if (e.role === "peddler") return openPeddler(e);
   if (e.event === "stuck") {
     if (!P.riding) { say(e, "You'll need a horse to pull us out, partner!", 4); return; }
     e.event = null; e.speed = 2.6; e.mesh.g.rotation.z = 0; SFX.rope(); SFX.neigh(); addGold(8, e.pos.x, e.pos.y + 2, e.pos.z);
     say(e, `Heave-ho! ${P.riding.name || "Your horse"} pulled us right out! Take 8 gold, with our thanks!`, 6); jobEvent("wagon", e); return; }
-  if (e.event === "gang") { say(e, "Rope those bandits with your lasso!", 3); return; }
-  if (e.def) { say(e, `${e.def.role}: ${e.def.lines[e.line++ % e.def.lines.length]}`, 8); return; }
+  if (e.event === "gang") { say(e, "Help! Those bandits won't leave us alone!", 3); return; }
+  if (e.def) { const k = (e.talks = (e.talks || 0) + 1) % 3;
+    const line = k === 1 ? e.def.lines[e.line++ % e.def.lines.length] : k === 2 ? "💡 " + storyHint(e) : "🤠 " + WEST_FACTS[Math.floor(Math.random() * WEST_FACTS.length)];
+    say(e, `${e.def.role}: ${line}`, 9); return; }
   const who = { cowboy: "Cowboy", express: "Pony Express rider", wagon: "Settler", prospector: "Old prospector" }[e.role] || "Traveller";
   const extra = e.role === "express" ? "The Pony Express ran from Missouri to California in 1860–61, swapping horses every 10–15 miles! " : e.role === "wagon" ? "We're heading west to start a homestead. " : "";
-  say(e, `${who}: ${extra}${RUMORS[Math.floor(Math.random() * RUMORS.length)]}`, 8); }
+  const k = (e.talks = (e.talks || 0) + 1) % 3, body = k === 1 ? extra + RUMORS[Math.floor(Math.random() * RUMORS.length)] : k === 2 ? "💡 " + storyHint(e) : "🤠 " + WEST_FACTS[Math.floor(Math.random() * WEST_FACTS.length)];
+  say(e, `${who}: ${body}`, 9); }
 function shooGang(b) { if (b.fleeT > 0) return; SFX.rope(); b.fleeT = 2.5; b.yaw = Math.atan2(b.pos.x - P.pos.x, b.pos.z - P.pos.z) + Math.PI; say(b, "Yikes! Let's skedaddle!", 2.5); }
 const PEDDLER = [
   { label: "Can of beans (heals 2 ❤)", cost: 1, fn: () => { P.hp = Math.min(P.maxHp, P.hp + 4); } },

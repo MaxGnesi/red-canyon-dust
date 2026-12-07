@@ -194,9 +194,9 @@ function interactEntity(e) {
   if (e.kind === "horse") { if (e.led) releaseLasso(); return mount(e); }
   if (e.kind === "bandit") return; // handled by the lasso
   if (e.kind === "folk") return talkFolk(e);
-  if (e.kind === "guard") return tip("🤫 One of the Baron's guards. Stay out of his vision cone, or use smoke, your lasso or a trick shot.");
-  if (e.kind === "posse") return tip("🏇 A posse rider! Outride him, hide, or rope him off his horse.");
-  if (e.kind === "boss") { if (e.role === "crony") return tip("🪢 Rope the crony with your lasso to chase him off!"); return tip("💡 " + BOSSES[e.bossKey].hint); }
+  if (e.kind === "guard") return say(e, ["Move along, cowpoke. Bank business only.", "The Baron pays me to keep an eye on YOU.", "Nothing to see here!"][Math.floor(Math.random() * 3)], 2.5);
+  if (e.kind === "posse") return say(e, "You're coming with us, masked rider!", 2);
+  if (e.kind === "boss") return say(e, e.role === "crony" ? ["Scram! This ranch belongs to the Baron now!", "You don't scare me!", "Yee-haw! Try and catch me!"][Math.floor(Math.random() * 3)] : ["Ha! You'll never beat me!", "This ranch is MINE, partner!", "Come and get it, if you dare!"][Math.floor(Math.random() * 3)], 2.5);
   if (e.sp.danger) { tip(`⚠️ Keep your distance from the ${e.sp.name.toLowerCase()}! Use the spyglass to study it from far away.`); return; }
   toast(`${e.sp.name}: ${e.sp.fact || "A creature of the frontier."}`); }
 // a led or herded animal that walks into a corral stays there (jobs count them)

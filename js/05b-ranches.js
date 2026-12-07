@@ -125,13 +125,13 @@ const BOSSES = {
     intro: "You ran off my boys? Then it's you and me, partner! Yee-haw!", lose: "Okay, okay! I give up! Rancho Rojo is yours!" },
   dan: { name: "\"Dynamite\" Dan", look: { kind: "cowboy", hat: 0x5a3a1a, band: 0xc0392b, skin: 0xe0b088, hair: 0xc85a2a, shirt: 0xd8c090, vest: 0x8a2a1a, pants: 0x4a4038, boots: 0x1a120a, bandana: 0xd9b44a, mask: 0xe0b088 },
     hint: "Get out of the red ring before the TNT pops! When he runs out of barrels he's catching his breath: shoot his hat off or rope him!",
-    intro: "Kaboom-time! Mind the red rings, hero!", lose: "My hat! My beautiful hat! Fine, the ranch is yours!" },
+    intro: "Kaboom-time! Hope you like fireworks, hero!", lose: "My hat! My beautiful hat! Fine, the ranch is yours!" },
   hank: { name: "\"Iron-Pan\" Hank", look: { kind: "cowboy", hat: 0x3a2a1a, band: 0x8a8a8a, skin: 0xc8946a, hair: 0x2a1a10, shirt: 0x6a3a2a, vest: 0x5a5a62, pants: 0x3a3a4a, boots: 0x1a120a, bandana: 0x8a2a1a, mask: 0xc8946a }, scale: 1.3,
     hint: "His iron stove-lid stops your rope from the front! When he paws the ground, stand in front of a wall or hay bale and dodge: he'll crash into it and get dizzy. Then rope him!",
     intro: "Nobody gets past Iron-Pan Hank! *CLANG*", lose: "Ooh, my head's spinning… All right, you win, the herd's yours!" },
   vance: { name: "Captain Vance", look: { kind: "cowboy", hat: 0x1a1a2a, band: 0xd9b44a, skin: 0xe8c0a0, hair: 0x6a4a2a, shirt: 0x2a3a6a, vest: 0x1a2440, pants: 0x3a3a4a, boots: 0x1a120a, bandana: 0xd9b44a, mask: 0xe8c0a0 }, mounted: true,
     hint: "A horseback duel! Ride your horse into the corral. When his horse rears up after a throw, rope him!",
-    intro: "A showdown on horseback! First one roped loses!", lose: "Well ridden, stranger! The relay station is yours. I'll tell the Baron I quit!" },
+    intro: "Think you can out-ride Captain Vance? HA!", lose: "Well ridden, stranger! The relay station is yours. I'll tell the Baron I quit!" },
 };
 function PETE_LOOK() { return Object.assign({}, typeof PETE !== "undefined" ? PETE : {}, { kind: "cowboy", hat: 0x2a2a2a, band: 0xc0392b, skin: 0xd8a47a, hair: 0x3a2a1a, shirt: 0x8a3a2a, vest: 0x2a2018, pants: 0x4a4038, boots: 0x1a120a, bandana: 0x2a2a2a, mask: 0xd8a47a }); }
 
@@ -167,7 +167,7 @@ function ranchLasso(e) {
   if (b.state === "wait") { tip("🪢 Chase off the cronies first!"); return; }
   if (b.state === "beaten") return;
   if (b.bossKey === "vance" && !P.riding) { say(b, "Face me on horseback, partner! Fair's fair.", 3); return; }
-  if (b.bossKey === "hank" && b.state !== "dizzy") { SFX.twang(); say(b, "*CLANG!* Ha! My iron pan stops ropes!", 2.5); tip("🍳 " + B0.hint); return; }
+  if (b.bossKey === "hank" && b.state !== "dizzy") { SFX.twang(); say(b, "*CLANG!* Ha! Nothing gets past my pan!", 2.5); tip("🍳 " + B0.hint); return; }
   if (b.state !== "open" && b.state !== "dizzy") { say(b, ["Too slow!", "Missed me!", "Ha! Nice try!"][b.hits % 3], 2); tip("💡 " + B0.hint); return; }
   bossHit(b); }
 function ranchShot(e) {
