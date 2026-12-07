@@ -149,8 +149,8 @@ function blockIcon(id, size = 32) {
   const tl = TILE[id] || [0, 0, 0, 0, 0, 0], bk = BLOCK[id] || {}, src = t => [(t % AT) * TS, Math.floor(t / AT) * TS];
   const face = (t, a, b, cc, d, e, f, shade) => { const [sx, sy] = src(t); g.setTransform(a, b, cc, d, e, f); g.drawImage(atlas, sx, sy, TS, TS, 0, 0, TS, TS);
     if (shade) { g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgba(30,16,6,${shade})`; g.fillRect(0, 0, TS, TS); g.globalCompositeOperation = "source-over"; } };
-  const sh = bk.shape, flat = bk.cross || (sh && sh[4] - sh[1] < 0.3) || (sh && sh[3] - sh[0] < 0.5 && sh[5] - sh[2] < 0.5);
-  if (flat) { const t = sh && sh[4] - sh[1] < 0.3 ? tl[3] : tl[0]; const [sx, sy] = src(t); g.drawImage(atlas, sx, sy, TS, TS, S * 0.1, S * 0.1, S * 0.8, S * 0.8); }
+  const sh = bk.shape, rail = id === B.RAIL_X || id === B.RAIL_Z, flat = rail || bk.cross || (sh && sh[4] - sh[1] < 0.3) || (sh && sh[3] - sh[0] < 0.5 && sh[5] - sh[2] < 0.5) || [B.SALOON_DOOR, B.IRON_BARS, B.LADDER, B.CAMPFIRE, B.HITCH_POST, B.LANTERN, B.AGAVE, B.PRICKLY_PEAR].includes(id); // thin / see-through blocks: a flat sprite
+  if (flat) { const t = rail || (sh && sh[4] - sh[1] < 0.3) ? tl[3] : tl[0]; const [sx, sy] = src(t); g.drawImage(atlas, sx, sy, TS, TS, S * 0.1, S * 0.1, S * 0.8, S * 0.8); }
   else { const u = S / 2 / TS, m = S * 0.04; // isometric: top rhombus, left and right faces
     face(tl[3], u, u / 2, -u, u / 2, S / 2, m, 0);
     face(tl[0], u, u / 2, 0, u * 1.1, 0, S / 4 + m, 0.22);

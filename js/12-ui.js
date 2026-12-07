@@ -21,10 +21,278 @@ const TOOL_PIX = {
   tnt: ["..........y.....", ".........yoy....", "..........kf....", ".........kf.....", "....kkkkkfkkk...", "...ktktktktktk..", "...ktTktTktTtk..", "...kkkkkkkkkkk..", "...kcccccccccck.", "...kckTkTkTkck..", "...kcccccccccck.", "...kkkkkkkkkkk..", "...ktTktTktTtk..", "...ktTktTktTtk..", "...ktTktTktTtk..", "...kkkkkkkkkkk.."],
   smoke: ["................", "................", ".......kkk......", ".....kkGGGk.....", "....kGGGGGGk....", "..kkGGGHGGGkkk..", ".kGGGGHHGGGGGGk.", "kGGGGGGGGGHGGGGk", "kGGHGGGGGGHHGGGk", "kGGHHGGGGGGGGGHk", ".kGGGGGGHHGGGHk.", "..kkGGGHHGGGkk..", "....kkkkkkkk....", "................", "................", "................"] };
 const TOOL_ICON_CACHE = {};
-function toolIcon(k) { if (TOOL_ICON_CACHE[k]) return TOOL_ICON_CACHE[k]; const rows = TOOL_PIX[k]; if (!rows) return "";
+function toolIcon(k) { if (TOOL_ICON_CACHE[k]) return TOOL_ICON_CACHE[k]; if (k === "revolver") return (TOOL_ICON_CACHE[k] = renderPixelSprite(REVOLVER_SPRITE.rows, REVOLVER_SPRITE.pal, 16)); const rows = TOOL_PIX[k]; if (!rows) return "";
   const c = document.createElement("canvas"); c.width = c.height = 16; const g = c.getContext("2d");
   rows.forEach((r, y) => { for (let x = 0; x < 16; x++) { const col = TOOL_PAL[r[x]]; if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); } } });
   return (TOOL_ICON_CACHE[k] = c.toDataURL()); }
+
+// ---- from Gemini's icon proposal: a six-shooter sprite and pixel icons for Saddlebag finds ----
+const _iconCache = new Map();
+function renderPixelSprite(rows, palette, size = 32) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 16;
+  const g = c.getContext("2d");
+  for (let y = 0; y < rows.length; y++) {
+    const row = rows[y];
+    for (let x = 0; x < row.length; x++) {
+      const ch = row[x];
+      if (ch === "." || ch === " ") continue;
+      const col = palette[ch];
+      if (!col) continue;
+      g.fillStyle = col;
+      g.fillRect(x, y, 1, 1);
+    }
+  }
+  if (size === 16) return c.toDataURL();
+  const out = document.createElement("canvas");
+  out.width = out.height = size;
+  const og = out.getContext("2d");
+  og.imageSmoothingEnabled = false;
+  og.drawImage(c, 0, 0, size, size);
+  return out.toDataURL();
+}
+const REVOLVER_SPRITE = {
+    pal: {
+      O: "#1f140d",
+      S: "#94a2b0", // steel mid
+      L: "#dce6f0", // steel highlight
+      D: "#525e6b", // steel shadow
+      W: "#9c5628", // walnut grip
+      w: "#c47842", // grip highlight
+      G: "#e5b03a", // brass accent
+      Y: "#ffe866", // playful pop-spark
+    },
+    rows: [
+      ".............Y..",
+      "..............Y.",
+      "....OOOOOOOOO...",
+      "...OLLLLLLLLLO.Y",
+      "..OSSSSSSSSSSO..",
+      "..ODGGLGSDDDDO..",
+      ".OODGGLGSOOOO...",
+      ".OWOSSSSO.......",
+      ".OWwOOOGOO......",
+      ".OWwWO..O.......",
+      "OOWwWO..........",
+      "OWwWDO..........",
+      "OWWDO...........",
+      "OOOO............",
+      "................",
+      "................",
+    ],
+  };
+const FIND_TEMPLATES = {
+  pelt: [
+    "....OO....OO....",
+    "...OMMO..OMMO...",
+    "..OMLLOOOOLLMO..",
+    "...OMLLLLLLMO...",
+    "....OMLLLLMO....",
+    "...OMMLLLLMMO...",
+    "..OMMLLLLLLMMO..",
+    "..OMMLLDDLLMMO..",
+    "...OMMDDDDMMO...",
+    "....OMMMMMMO....",
+    "...OMMOOOO MMO..",
+    "..OMMO....OMMO..",
+    "...OO......OO...",
+    "................",
+    "................",
+    "................",
+  ].map(r => r.replace(/ /g, ".")),
+
+  gem: [
+    "................",
+    ".....OOOOOO.....",
+    "....OLLLLLLO....",
+    "...OLLMMMMLLO...",
+    "..OLMMMMMMMMDO..",
+    "..OMMMMMMMMMDO..",
+    "..OMMMMMMMMMDO..",
+    "...OMMMMMMMDO...",
+    "....OMMMMMDO....",
+    ".....OMMMDO.....",
+    "......OMDO......",
+    ".......OO.......",
+    "................",
+    "................",
+    "................",
+    "................",
+  ],
+
+  bottle: [
+    "......OOOO......",
+    "......OCCO......",
+    "......OGGO......",
+    "......OGGO......",
+    ".....OGLLGO.....",
+    "....OGMMMMGO....",
+    "....OGLMMMGO....",
+    "....OGPPPMGO....",
+    "....OGPPPMGO....",
+    "....OGMMMMGO....",
+    "....OGDDDDGO....",
+    "....OGDDDDGO....",
+    ".....OOOOOO.....",
+    "................",
+    "................",
+    "................",
+  ],
+
+  antler: [
+    "..........OO....",
+    "...OO....OLLO...",
+    "..OLLO...OLMO...",
+    "...OLMO..OLMO...",
+    "...OLMO.OLMO....",
+    "....OLMOOLMO....",
+    "....OLLMMLO.....",
+    ".....OMMMO......",
+    "....OMMDO.......",
+    "...OMMDO........",
+    "...OMDO.........",
+    "..OMDO..........",
+    "..OOO...........",
+    "................",
+    "................",
+    "................",
+  ],
+
+  feather: [
+    "..........OOO...",
+    ".........OLLLO..",
+    "........OLLMMLO.",
+    ".......OLLMMLO..",
+    "......OLLMMLO...",
+    ".....OLLMMLO....",
+    "....OLLMMLO.....",
+    "....OODMMO......",
+    "...OODMMO.......",
+    "...ODDO.........",
+    "..ODO...........",
+    ".ODO............",
+    ".OO.............",
+    "................",
+    "................",
+    "................",
+  ],
+
+  fossil: [
+    "....OOOOOOOO....",
+    "..OOMMMMMMMMOO..",
+    ".OMMLLLLLLLLMMO.",
+    ".OMLLDDDDDDLLMO.",
+    ".OMLDLLLLLLDLMO.",
+    ".OMLDLDDDDLDLMO.",
+    ".OMLDLDLLDLDLMO.",
+    ".OMLDLDLLDLMLMO.",
+    ".OMLDLDDDDLMLMO.",
+    ".OMLLDDDDLLMMO..",
+    "..OOMMMMMMMOO...",
+    "....OOOOOOOO....",
+    "................",
+    "................",
+    "................",
+    "................",
+  ],
+
+  agave: [
+    "......OOOO......",
+    "....OOMMMMOO....",
+    "...OMLLLLLLMO...",
+    "..OMLMMMMMMLMO..",
+    "..OMLMMLLMMLMO..",
+    "..OMMMMMMMMMMO..",
+    "..OMDMMMMMMDMO..",
+    "...OMDDDDDDMO...",
+    "....OODDDDOO....",
+    "......OOOO......",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+  ],
+
+  candy: [
+    "................",
+    "................",
+    "................",
+    "..OO........OO..",
+    ".OLLO..OO..OLLO.",
+    ".OLMOOLLLLOOLLO.",
+    "..OOMLMMMMMLOO..",
+    "..OOMLMMMMMLOO..",
+    ".OLMOOMDDMMOLLO.",
+    ".OLLO..OO..OLLO.",
+    "..OO........OO..",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+  ],
+};
+function findIcon(name, size = 24) {
+  const ck = `find:${name}@${size}`;
+  if (_iconCache.has(ck)) return _iconCache.get(ck);
+  const n = (name || "").toLowerCase();
+  let rows = FIND_TEMPLATES.gem;
+  let pal = { O: "#24150b", L: "#ffe082", M: "#d9a238", D: "#8f5f16" };
+
+  if (n.includes("pelt") || n.includes("hide") || n.includes("tuft")) {
+    rows = FIND_TEMPLATES.pelt;
+    if (n.includes("wolf")) pal = { O: "#201a16", L: "#c4c8cc", M: "#848c94", D: "#50565c" };
+    else if (n.includes("grizzly") || n.includes("bear")) pal = { O: "#1e120a", L: "#8f5c38", M: "#5e381e", D: "#381e0e" };
+    else if (n.includes("bison")) pal = { O: "#1e120a", L: "#7a4e2c", M: "#4e2e16", D: "#2c180a" };
+    else if (n.includes("cougar")) pal = { O: "#24160a", L: "#ecc284", M: "#c8904c", D: "#8f5e28" };
+    else pal = { O: "#24160a", L: "#d8a86e", M: "#a87440", D: "#724a24" };
+  } else if (n.includes("tequila") || n.includes("bottle")) {
+    rows = FIND_TEMPLATES.bottle;
+    pal = { O: "#22140a", C: "#b67c46", G: "#d8e6dc", L: "#fff2a6", M: "#e09a28", D: "#9e5c12", P: "#f5e6c8" };
+  } else if (n.includes("antler") || n.includes("horn") || n.includes("rattle")) {
+    rows = FIND_TEMPLATES.antler;
+    pal = { O: "#24160c", L: "#f0e2c4", M: "#c4ae84", D: "#846e4c" };
+  } else if (n.includes("feather")) {
+    rows = FIND_TEMPLATES.feather;
+    pal = { O: "#1e1612", L: "#f5f2eb", M: "#8a684c", D: "#3b281c" };
+  } else if (n.includes("fossil")) {
+    rows = FIND_TEMPLATES.fossil;
+    pal = { O: "#261c14", L: "#f2e6cc", M: "#c4b08e", D: "#7a684e" };
+  } else if (n.includes("turquoise")) {
+    rows = FIND_TEMPLATES.gem;
+    pal = { O: "#122424", L: "#8ef2e8", M: "#34b8b0", D: "#1c7474" };
+  } else if (n.includes("sapphire")) {
+    rows = FIND_TEMPLATES.gem;
+    pal = { O: "#10182b", L: "#8cc4ff", M: "#2c6ee0", D: "#183e8f" };
+  } else if (n.includes("silver")) {
+    rows = FIND_TEMPLATES.gem;
+    pal = { O: "#1e2226", L: "#f2f6fa", M: "#aeb8c4", D: "#66707c" };
+  } else if (n.includes("jasper")) {
+    rows = FIND_TEMPLATES.gem;
+    pal = { O: "#26100e", L: "#f08068", M: "#b83624", D: "#6e1c12" };
+  } else if (n.includes("agate")) {
+    rows = FIND_TEMPLATES.gem;
+    pal = { O: "#142214", L: "#a8e09e", M: "#4e9450", D: "#28582c" };
+  } else if (n.includes("roasted agave")) {
+    rows = FIND_TEMPLATES.agave;
+    pal = { O: "#261208", L: "#e89c4a", M: "#b05e20", D: "#6e320e" };
+  } else if (n.includes("agave")) {
+    rows = FIND_TEMPLATES.agave;
+    pal = { O: "#142420", L: "#9ce0d0", M: "#56a694", D: "#2c665a" };
+  } else if (n.includes("candy")) {
+    rows = FIND_TEMPLATES.candy;
+    pal = { O: "#2b1020", L: "#ff9ed2", M: "#e8489c", D: "#9e1c62" };
+  } else if (n.includes("prickly pear")) {
+    rows = FIND_TEMPLATES.agave;
+    pal = { O: "#2b0e1e", L: "#ff7ab8", M: "#c82864", D: "#7c143c" };
+  }
+
+  const url = renderPixelSprite(rows, pal, size);
+  _iconCache.set(ck, url);
+  return url;
+}
 function heldItem() { const it = G.hotbar[G.slot]; return it === undefined ? null : it; }
 
 // ---------- Toasts & tips ----------
@@ -101,7 +369,7 @@ function openInventory() {
   let h = `<h2>🎒 Saddlebag</h2><p class="small">Click a block to put it in hotbar slot ${G.slot + 1}${G.slot < 5 ? " (pick one of slots 6–9 first)" : ""}.</p><div class="grid">`;
   h += blocks.map(id => `<button data-act="pick" data-k="${id}" ${G.slot < 5 ? "disabled" : ""}><img src="${blockIcon(id, 24)}"> ${BLOCK[id].name}<br><small>×${G.inv[id]}</small></button>`).join("") + "</div>";
   const items = Object.entries(G.items).filter(([, n]) => n > 0);
-  if (items.length) h += `<h3>Finds</h3><div class="finds">${items.map(([n, c]) => `<span class="find">${n} <b>×${c}</b></span>`).join("")}</div>`;
+  if (items.length) h += `<h3>Finds</h3><div class="finds">${items.map(([n, c]) => `<span class="find"><img src="${findIcon(n, 16)}"> ${n} <b>×${c}</b></span>`).join("")}</div>`;
   const jn = Object.keys(G.journal); h += `<h3>📔 Field Journal (${jn.length}/${Object.keys(SPECIES).length})</h3><p class="small">${jn.map(k => SPECIES[k].name).join(" · ") || "Use the 🔭 spyglass on animals to fill it."}</p>`;
   if (G.myHorse && !G.myHorse.gone) h += `<p>🐎 Your horse: <b>${G.myHorse.name}</b> (${COATS[G.myHorse.coat].name})</p>`;
   h += `<button class="close" data-act="close">Close (E)</button>`;
