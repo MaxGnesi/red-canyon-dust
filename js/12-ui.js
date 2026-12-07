@@ -328,6 +328,7 @@ function refreshHotbar() {
   G.hotbar.forEach((it, i) => { const d = document.createElement("div"); d.className = "slot" + (i === G.slot ? " sel" : "");
     if (typeof it === "number") { d.innerHTML = `<img src="${blockIcon(it, 32)}"><b>${G.inv[it] || 0}</b>`; d.title = BLOCK[it].name; }
     else if (it && TOOLS[it]) { d.innerHTML = `<img class="tool" src="${toolIcon(it)}">${typeof G.kit?.[it] === "number" ? `<b>${G.kit[it]}</b>` : ""}`; d.title = TOOLS[it].name; }
+    if (i < 9) d.insertAdjacentHTML("beforeend", `<i class="key">${i + 1}</i>`); // the number key to press (hidden on touch and controller)
     d.onpointerdown = ev => { ev.stopPropagation(); selectSlot(i); }; el.appendChild(d); });
   const it = heldItem(); $("held").textContent = typeof it === "number" ? BLOCK[it].name : it ? TOOLS[it].name : ""; }
 function selectSlot(i) { G.slot = (i + G.hotbar.length) % G.hotbar.length; refreshHotbar(); SFX.click();
