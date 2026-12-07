@@ -103,7 +103,7 @@ function animateHero(dt) {
   const h = G.hero; if (!h) return; const u = h.userData;
   if (!u.shadow) u.shadow = addShadow(h, 1.1); const gy = surfaceY(Math.floor(P.pos.x), Math.floor(P.pos.z)); u.shadow.visible = !P.riding && P.pos.y - gy < 4; u.shadow.position.y = gy - P.pos.y + 0.04;
   h.visible = G.view === 3 && G.started;
-  if (P.riding) { const r = P.riding; h.position.set(r.pos.x, r.pos.y + (r.br ? r.br.seat : 1.05) + (r.bob || 0), r.pos.z); h.rotation.y = r.mesh.g.rotation.y; h.rotation.z = G.rodeoLean || 0;
+  if (P.riding) { const r = P.riding; h.position.set(r.pos.x, (r.smy ?? r.pos.y) + (r.br ? r.br.seat : 1.05) + (r.bob || 0), r.pos.z); h.rotation.y = r.mesh.g.rotation.y; h.rotation.z = G.rodeoLean || 0;
     seatPose(u); u.body.rotation.x = 0.06; u.head.rotation.x = -P.pitch * 0.4;
     const it = heldItem(), armed = it === "revolver" || it === "rifle" || it === "lasso" || it === "spyglass"; // left hand keeps the reins, right hand holds the gear
     if (armed) u.armR.rotation.set(G.input && G.input.act ? 1.45 : 1.2, 0, -0.05);

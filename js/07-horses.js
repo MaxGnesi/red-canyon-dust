@@ -134,7 +134,7 @@ function updateRiding(dt) {
   let dyaw = P.yaw - h.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw)); const turn = (Math.abs(I.fwd) > 0.2 ? 3.2 : 1.6) - Math.min(1.5, tgt * 0.08);
   if (Math.abs(I.fwd) > 0.2 && !G.rodeo && I.strafe) P.yaw -= I.strafe * 1.3 * dt; // A/D steers gently while moving: the view swings with the horse
   // turn rate eases in and out (no snapping left-right): aim at the view, slow down as you line up
-  h.yawV = lerp(h.yawV || 0, clamp(dyaw * 3, -turn, turn), Math.min(1, dt * 5));
+  h.yawV = lerp(h.yawV || 0, clamp(dyaw * 2.5, -turn, turn), Math.min(1, dt * 10)); // critically damped: settles without wobbling
   h.yaw += h.yawV * dt + I.strafe * -1.6 * dt * (Math.abs(I.fwd) < 0.2 && !G.rodeo ? 1 : 0);
   if (!h.tame) h.yaw += Math.sin(G.clock * 3.1) * dt * 0.8; // a wild one doesn't go quite where you want
   const fx = -Math.sin(h.yaw), fz = -Math.cos(h.yaw);

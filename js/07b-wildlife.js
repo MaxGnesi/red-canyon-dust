@@ -248,7 +248,8 @@ function updateAnimals(dt) {
     else if (sp.charge !== undefined || sp.strike) { tgtSpeed = predatorAI(e, dt, d, dx, dz); }
     else if (sp.herdAway && d < sp.herdAway + (P.riding ? 3 : 0)) { e.yaw = Math.atan2(dx, dz); tgtSpeed = sp.speed * (P.riding ? 1 : 0.7); e.mooT = (e.mooT || 0) - dt; if (e.mooT <= 0 && sp.key === "longhorn") { e.mooT = 4 + Math.random() * 4; if (d < 20) SFX.moo(); } }
     else if ((sp.flee && (d < sp.flee * (rider > 6 ? 1.4 : rider > 3 ? 1 : 0.45))) && !e.tame) { e.yaw = Math.atan2(dx, dz); tgtSpeed = sp.speed; }
-    else { e.wanderT -= dt; if (e.wanderT <= 0) { e.wanderT = 2 + Math.random() * 5; e.walk = Math.random() < (e.tame ? 0.25 : 0.5) ? (sp.speed > 6 ? 1.6 : 1) : 0; if (e.walk) e.yaw = Math.random() * 6.28; }
+    else { e.wanderT -= dt; if (e.wanderT <= 0) { e.walk = Math.random() < (e.tame ? 0.2 : 0.32) ? (sp.speed > 6 ? 1.6 : 1) : 0; e.wanderT = e.walk ? 2 + Math.random() * 4 : 4 + Math.random() * 8; // mostly standing about
+        e.grazing = !e.walk && !sp.danger && !sp.lizard && !sp.snake && !sp.bird && Math.random() < 0.8; if (e.walk) e.yaw = Math.random() * 6.28; }
       if (e.tame && e.home && Math.hypot(e.pos.x - e.home[0], e.pos.z - e.home[1]) > 5) e.yaw = Math.atan2(-(e.home[0] - e.pos.x), -(e.home[1] - e.pos.z));
       tgtSpeed = e.walk; }
     // don't run into lakes or off big drops while wandering
@@ -258,7 +259,7 @@ function updateAnimals(dt) {
     e.vel.x += (fx * tgtSpeed - e.vel.x) * Math.min(1, dt * 5); e.vel.z += (fz * tgtSpeed - e.vel.z) * Math.min(1, dt * 5);
     if (liquidAt(e.pos.x, e.pos.y + 0.3, e.pos.z)) e.vel.y = Math.min(2, e.vel.y + 18 * dt); else e.vel.y -= GRAV * dt;
     moveEntity(e, dt, true);
-    if (e.hitWall && e.onGround && tgtSpeed > 0.5) e.vel.y = 7.5;
+    if (e.hitWall && e.onGround && tgtSpeed > 0.5) { if (tgtSpeed < 3 && !e.led && !(e.callT > 0)) { e.yaw += Math.PI * (0.5 + Math.random() * 0.5); e.wanderT = Math.min(e.wanderT, 2); } else e.vel.y = 7.5; } // only hurrying animals jump
     if (e.penned === undefined || e.penned === null) checkPen(e);
     animateEntity(e, dt);
   }
@@ -304,8 +305,8 @@ function faint() { // no harsh penalty: you wake up at your camp or hideout, a l
 //   walk: 4-beat (LH, LF, RH, RF)    trot: diagonal pairs    gallop: rotary, hinds then fores, then a moment of flight
 const GAITS = {
   walk:   { hz: 0.95, off: [0.25, 0.75, 0.0, 0.5],  amp: [0.32, 0.32, 0.28, 0.28], fold: [0.9, 0.9, 0.6, 0.6], bob: 0.03, rock: 0.015 },
-  trot:   { hz: 1.45, off: [0.0, 0.5, 0.5, 0.0],    amp: [0.48, 0.48, 0.42, 0.42], fold: [1.4, 1.4, 0.9, 0.9], bob: 0.07, rock: 0.03 },
-  gallop: { hz: 2.05, off: [0.52, 0.62, 0.0, 0.1],  amp: [0.72, 0.72, 0.62, 0.62], fold: [1.7, 1.7, 1.1, 1.1], bob: 0.13, rock: 0.09 },
+  trot:   { hz: 1.3,  off: [0.0, 0.5, 0.5, 0.0],    amp: [0.48, 0.48, 0.42, 0.42], fold: [1.4, 1.4, 0.9, 0.9], bob: 0.07, rock: 0.03 },
+  gallop: { hz: 1.6,  off: [0.52, 0.62, 0.0, 0.1],  amp: [0.82, 0.82, 0.7, 0.7], fold: [1.7, 1.7, 1.1, 1.1], bob: 0.13, rock: 0.09 },
 };
 function horseGait(e, m, sp, dt) {
   const k = (m.k || 1.2) / 1.2, g1 = sp < 2.6 ? "walk" : sp < 9 ? "trot" : "gallop", G1 = GAITS[g1];
@@ -373,11 +374,12 @@ function horseBody(e, m, sp, dt) {
 
 function animateEntity(e, dt) {
   const m = e.mesh, sp = Math.hypot(e.vel.x, e.vel.z);
-  m.g.position.copy(e.pos); let dy = e.yaw - m.g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); m.g.rotation.y += dy * Math.min(1, dt * 8);
+  m.g.position.copy(e.pos); e.smy = e.smy == null || Math.abs(e.smy - e.pos.y) > 2.5 ? e.pos.y : lerp(e.smy, e.pos.y, Math.min(1, dt * 10)); m.g.position.y = e.smy; // step up a ledge smoothly, no hop
+  let dy = e.yaw - m.g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); m.g.rotation.y += dy * Math.min(1, dt * 8);
   if (m.horse && m.knees) horseGait(e, m, sp, dt); else wildGait(e, m, sp, dt);
   if (m.segs) m.segs.forEach((s, i) => s.position.x = Math.sin(e.phase * 1.5 + i * 0.9) * 0.08 * (e.state === "tell" ? 0.3 : e.segAmp ?? 1));
   if (m.rattle) m.rattle.position.y = 0.08 + (e.state === "tell" ? Math.abs(Math.sin(G.clock * 40)) * 0.18 : 0);
-  if (m.neck) { const graze = !e.led && e !== P.riding && sp < 0.3 && e.state !== "tell" && Math.sin(G.clock * 0.3 + (e.gseed ??= Math.random() * 6.3)) > 0.4; 
+  if (m.neck) { const graze = !e.led && e !== P.riding && sp < 0.3 && e.state !== "tell" && (e.grazing ? Math.sin(G.clock * 0.45 + (e.gseed ??= Math.random() * 6.3)) > -0.7 : e.kind === "horse" && Math.sin(G.clock * 0.3 + (e.gseed ??= Math.random() * 6.3)) > 0.4); // head down most of the time, looking up now and then 
     if (m.horse && m.knees) { // horses: head stretches lower as the gait speeds up (lowest at a gallop), plus a smooth sine nod on top
       const w = e.gw || {}, tgt = graze ? -1.45 : -0.45 - 0.08 * (w.trot || 0) - 0.32 * (w.gallop || 0);
       e.neckBase = (e.neckBase ?? tgt) + (tgt - (e.neckBase ?? tgt)) * Math.min(1, dt * 2.5); m.neck.rotation.x = e.neckBase + (e.gaitNod || 0); }
