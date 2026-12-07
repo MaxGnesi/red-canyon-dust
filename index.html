@@ -40,6 +40,7 @@
   #hotbar { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 4px; pointer-events: auto; }
   .slot { width: 50px; height: 50px; background: var(--wood); border: 2px solid #8a6030; border-radius: 8px; display: flex; align-items: center; justify-content: center; position: relative; font-size: 26px; }
   .slot img { width: 34px; height: 34px; image-rendering: pixelated; }
+  .slot img.tool { width: 32px; height: 32px; filter: drop-shadow(0 0 1px #f6deb0) drop-shadow(0 0 1px #f6deb0); }
   .slot b { position: absolute; right: 3px; bottom: 1px; font-size: 12px; font-family: sans-serif; text-shadow: 0 0 3px #000; }
   .slot.sel { border-color: var(--gold); box-shadow: 0 0 10px var(--gold); transform: translateY(-4px); }
   #held { position: absolute; left: 50%; bottom: calc(72px + env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 14px; text-shadow: 0 1px 3px #000; }
@@ -66,6 +67,7 @@
   #panel button, #pausebox button, #title button { font-family: inherit; font-size: 15px; background: #7a3a1a; color: #fff4dc; border: 2px solid #c8963e; border-radius: 8px; padding: 6px 12px; cursor: pointer; margin: 2px; }
   #panel button:disabled { opacity: .45; cursor: default; }
   #panel .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
+  #panel .finds { display: flex; flex-wrap: wrap; gap: 6px; } #panel .find { padding: 4px 10px; border-radius: 8px; background: #e8d4a8; border: 2px solid #b08850; font-size: 14px; } #panel .find b { color: #7a4a1a; }
   #panel .grid button img { width: 22px; height: 22px; image-rendering: pixelated; vertical-align: middle; }
   #panel .close { display: block; margin: 14px auto 0; }
   #bigmap { position: fixed; inset: 0; background: #000c; display: none; z-index: 15; text-align: center; padding-top: 3vh; }

@@ -141,12 +141,21 @@ tiles(B.JUNIPER, T.JUNIPER); tiles(B.CAMPFIRE, T.CAMPFIRE); tiles(B.CANVAS, T.CA
 tiles(B.GOLD_GRAVEL, T.GOLD_GRAVEL); tiles(B.WEATHERED, T.WEATHERED); tiles(B.TIN_ROOF, T.TIN_ROOF); tiles(B.VAULT_STEEL, T.VAULT_STEEL);
 tiles(B.VAULT_DOOR, T.VAULT_DOOR, T.VAULT_STEEL); tiles(B.TNT, T.TNT_SIDE, T.TNT_TOP); tiles(B.SALOON_DOOR, T.SALOON_DOOR); tiles(B.HITCH_POST, T.HITCH, T.FENCE); tiles(B.WANTED, T.WANTED, T.PLANKS); tiles(B.IRON_BARS, T.IRON_BARS); tiles(B.LADDER, T.LADDER); tiles(B.CHARRED, T.CHARRED); tiles(B.AGAVE, T.AGAVE); tiles(B.PRICKLY_PEAR, T.PRICKLY_PEAR); tiles(B.TRACKBED, T.GRAVEL); tiles(B.MAT_YELLOW, T.MAT_YELLOW); tiles(B.MAT_ORANGE, T.MAT_ORANGE);
 
-// a small swatch of a block's side, for hotbar / inventory icons
+// hotbar / inventory icons: full blocks as little lit 3D cubes (top + two shaded sides), plants and thin blocks as flat sprites. Cached.
+const ICON_CACHE = new Map();
 function blockIcon(id, size = 32) {
-  const c = document.createElement("canvas"); c.width = c.height = size; const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
-  const t = TILE[id] ? TILE[id][id === B.GRASS || id === B.PRAIRIE || id === B.SNOW ? 1 : 0] : 0;
-  g.drawImage(atlas, (t % AT) * TS, Math.floor(t / AT) * TS, TS, TS, 0, 0, size, size); return c.toDataURL();
-}
+  const key = id + ":" + size; if (ICON_CACHE.has(key)) return ICON_CACHE.get(key);
+  const S = size * 2, c = document.createElement("canvas"); c.width = c.height = S; const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
+  const tl = TILE[id] || [0, 0, 0, 0, 0, 0], bk = BLOCK[id] || {}, src = t => [(t % AT) * TS, Math.floor(t / AT) * TS];
+  const face = (t, a, b, cc, d, e, f, shade) => { const [sx, sy] = src(t); g.setTransform(a, b, cc, d, e, f); g.drawImage(atlas, sx, sy, TS, TS, 0, 0, TS, TS);
+    if (shade) { g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgba(30,16,6,${shade})`; g.fillRect(0, 0, TS, TS); g.globalCompositeOperation = "source-over"; } };
+  const sh = bk.shape, flat = bk.cross || (sh && sh[4] - sh[1] < 0.3) || (sh && sh[3] - sh[0] < 0.5 && sh[5] - sh[2] < 0.5);
+  if (flat) { const t = sh && sh[4] - sh[1] < 0.3 ? tl[3] : tl[0]; const [sx, sy] = src(t); g.drawImage(atlas, sx, sy, TS, TS, S * 0.1, S * 0.1, S * 0.8, S * 0.8); }
+  else { const u = S / 2 / TS, m = S * 0.04; // isometric: top rhombus, left and right faces
+    face(tl[3], u, u / 2, -u, u / 2, S / 2, m, 0);
+    face(tl[0], u, u / 2, 0, u * 1.1, 0, S / 4 + m, 0.22);
+    face(tl[4], u, -u / 2, 0, u * 1.1, S / 2, S / 2 + m, 0.42); }
+  g.setTransform(1, 0, 0, 1, 0, 0); const url = c.toDataURL(); ICON_CACHE.set(key, url); return url; }
 // average color of a block's top, for the minimap
 const TOPCOL = new Array(NBLOCKS).fill([0, 0, 0]);
 { const d = actx.getImageData(0, 0, atlas.width, atlas.height).data;

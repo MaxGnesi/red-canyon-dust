@@ -8,6 +8,23 @@ G.uiOpen = false; G.autoJump = false; G.actHeld = 0;
 const keys = {};
 const TOOLS = { pick: { icon: "⛏️", name: "Pickaxe" }, lasso: { icon: "🪢", name: "Lasso" }, rifle: { icon: "🎯", name: "Repeater rifle" }, spyglass: { icon: "🔭", name: "Spyglass" }, camp: { icon: "⛺", name: "Camp kit" }, pan: { icon: "🥘", name: "Gold pan" },
   revolver: { icon: "🔫", name: "Pop-revolver (X: Dead Eye)" }, tnt: { icon: "🧨", name: "Cartoon TNT" }, smoke: { icon: "💨", name: "Smoke bomb" } };
+// 16×16 pixel-art tool icons (drawn here so they match the blocks on every device; no OS emoji)
+const TOOL_PAL = {"k": "#2a1e16", "w": "#8a5a2a", "W": "#b8803e", "s": "#c4c8cc", "S": "#7a7e86", "r": "#d8b070", "R": "#9a7038", "b": "#e0b048", "B": "#8a6420", "g": "#9fd8ff", "c": "#f0e4c4", "C": "#c0ac84", "t": "#d0382c", "T": "#82201a", "f": "#f0e8d0", "y": "#ffe060", "o": "#ff8a2a", "G": "#e4e4e4", "H": "#a8a8ac", "n": "#ffd34a", "p": "#787878", "P": "#4a4a4e", "d": "#5a3a1e"};
+const TOOL_PIX = {
+  pick: ["................", "...kkkkkkkkk....", "..kssssssssskk..", ".ksSkkkkkkkSssk.", ".kSk....kwk.kSk.", ".kk....kwWk..kk.", "......kwWk......", ".....kwWk.......", "....kwWk........", "...kwWk.........", "..kwWk..........", ".kwWk...........", "kwWk............", "kWk.............", ".k..............", "................"],
+  lasso: ["................", ".....kkkkkk.....", "...kkrrrrrrkk...", "..krrRkkkkRrrk..", ".krRk......kRrk.", ".krk........krk.", "krRk........kRrk", "krk..........krk", "krk..........krk", "krRk........kRk.", ".krk........krk.", ".krRk......kRrk.", "..krrRkkkkkRrk..", "...kkrrrrrRkk...", ".....kkkkkkrrk..", "............krrk"],
+  rifle: ["................", "..............kk", ".............ksk", "............ksk.", "...........ksk..", "..........ksSk..", ".........ksSk...", "........kSSkk...", ".......kwWk.....", "......kwWwk.....", ".....kwWwk......", "....kwWwkSk.....", "...kwWwk.k......", "..kwWwk.........", ".kWwwk..........", ".kkkk..........."],
+  spyglass: ["................", ".............kk.", "............kbbk", "...........kbBbk", "..........kbBbk.", ".........kkBbk..", "........kbbkk...", ".......kbBbk....", "......kbBbk.....", ".....kkBbk......", "....kbbkk.......", "...kbBBbk.......", "..kbBBbk........", ".kgbBbk.........", ".kggbk..........", "..kkk..........."],
+  camp: ["................", ".......k........", "......kCk.......", ".....kcCCk......", "....kccCCCk.....", "...kcccCCCCk....", "..kccckkCCCCk...", ".kccck..kCCCCk..", "kccck....kCCCCk.", "kkkkk....kkkkkk.", "................", ".....ky.yk......", "....kyoyoyk.....", "...kwkoyokwk....", "....kwwkwwk.....", "................"],
+  pan: ["................", "................", "................", "....kkkkkkkk....", "..kkPPPPPPPPkk..", ".kPppppppppppPk.", "kPpppnpppppnppPk", "kPppnnppnpppppPk", "kPpppppnnpnppPk.", ".kPppppppppppPk.", "..kkPPPPPPPPkk..", "....kkkkkkkk....", "................", "................", "................", "................"],
+  revolver: ["................", "................", "................", ".kkkkkkkkkkk....", "ksssssssssssk...", "kSSSSSSSkSkSkk..", ".kkkkkkkksssssk.", ".......kSsSsSsk.", ".......kkkkkksk.", "........kwk.kkdk", ".......kwWwk.kdk", "......kwWwk...k.", ".....kwWwk......", ".....kwwk.......", ".....kkkk.......", "................"],
+  tnt: ["..........y.....", ".........yoy....", "..........kf....", ".........kf.....", "....kkkkkfkkk...", "...ktktktktktk..", "...ktTktTktTtk..", "...kkkkkkkkkkk..", "...kcccccccccck.", "...kckTkTkTkck..", "...kcccccccccck.", "...kkkkkkkkkkk..", "...ktTktTktTtk..", "...ktTktTktTtk..", "...ktTktTktTtk..", "...kkkkkkkkkkk.."],
+  smoke: ["................", "................", ".......kkk......", ".....kkGGGk.....", "....kGGGGGGk....", "..kkGGGHGGGkkk..", ".kGGGGHHGGGGGGk.", "kGGGGGGGGGHGGGGk", "kGGHGGGGGGHHGGGk", "kGGHHGGGGGGGGGHk", ".kGGGGGGHHGGGHk.", "..kkGGGHHGGGkk..", "....kkkkkkkk....", "................", "................", "................"] };
+const TOOL_ICON_CACHE = {};
+function toolIcon(k) { if (TOOL_ICON_CACHE[k]) return TOOL_ICON_CACHE[k]; const rows = TOOL_PIX[k]; if (!rows) return "";
+  const c = document.createElement("canvas"); c.width = c.height = 16; const g = c.getContext("2d");
+  rows.forEach((r, y) => { for (let x = 0; x < 16; x++) { const col = TOOL_PAL[r[x]]; if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); } } });
+  return (TOOL_ICON_CACHE[k] = c.toDataURL()); }
 function heldItem() { const it = G.hotbar[G.slot]; return it === undefined ? null : it; }
 
 // ---------- Toasts & tips ----------
@@ -74,7 +91,7 @@ function refreshHotbar() {
   const el = $("hotbar"); el.innerHTML = "";
   G.hotbar.forEach((it, i) => { const d = document.createElement("div"); d.className = "slot" + (i === G.slot ? " sel" : "");
     if (typeof it === "number") { d.innerHTML = `<img src="${blockIcon(it, 32)}"><b>${G.inv[it] || 0}</b>`; d.title = BLOCK[it].name; }
-    else if (it && TOOLS[it]) { d.innerHTML = `<span>${TOOLS[it].icon}</span>${typeof G.kit?.[it] === "number" ? `<b>${G.kit[it]}</b>` : ""}`; d.title = TOOLS[it].name; }
+    else if (it && TOOLS[it]) { d.innerHTML = `<img class="tool" src="${toolIcon(it)}">${typeof G.kit?.[it] === "number" ? `<b>${G.kit[it]}</b>` : ""}`; d.title = TOOLS[it].name; }
     d.onpointerdown = ev => { ev.stopPropagation(); selectSlot(i); }; el.appendChild(d); });
   const it = heldItem(); $("held").textContent = typeof it === "number" ? BLOCK[it].name : it ? TOOLS[it].name : ""; }
 function selectSlot(i) { G.slot = (i + G.hotbar.length) % G.hotbar.length; refreshHotbar(); SFX.click();
@@ -84,7 +101,7 @@ function openInventory() {
   let h = `<h2>🎒 Saddlebag</h2><p class="small">Click a block to put it in hotbar slot ${G.slot + 1}${G.slot < 5 ? " (pick one of slots 6–9 first)" : ""}.</p><div class="grid">`;
   h += blocks.map(id => `<button data-act="pick" data-k="${id}" ${G.slot < 5 ? "disabled" : ""}><img src="${blockIcon(id, 24)}"> ${BLOCK[id].name}<br><small>×${G.inv[id]}</small></button>`).join("") + "</div>";
   const items = Object.entries(G.items).filter(([, n]) => n > 0);
-  if (items.length) h += `<h3>Finds</h3><p>${items.map(([n, c]) => `${n} ×${c}`).join(" · ")}</p>`;
+  if (items.length) h += `<h3>Finds</h3><div class="finds">${items.map(([n, c]) => `<span class="find">${n} <b>×${c}</b></span>`).join("")}</div>`;
   const jn = Object.keys(G.journal); h += `<h3>📔 Field Journal (${jn.length}/${Object.keys(SPECIES).length})</h3><p class="small">${jn.map(k => SPECIES[k].name).join(" · ") || "Use the 🔭 spyglass on animals to fill it."}</p>`;
   if (G.myHorse && !G.myHorse.gone) h += `<p>🐎 Your horse: <b>${G.myHorse.name}</b> (${COATS[G.myHorse.coat].name})</p>`;
   h += `<button class="close" data-act="close">Close (E)</button>`;
