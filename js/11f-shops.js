@@ -62,7 +62,7 @@ function startShopTrap(key) {
   const T = TRAPS[key], t = trapTown(key);
   SHOP = { key, T, town: t, phase: T.type, t: 0, foes: T.foes(t).map(([n, look, x, z]) => spawnOutlaw(n, look, x, z, t.L)), hostage: null, endT: 0 };
   const [a, b] = [SHOP.foes[0], SHOP.foes[1]];
-  if (T.type === "brawl") { say(a, "This is OUR shop now, stranger!", 2.5); toast(`👊 AMBUSH in ${T.shop}! Watch for the wind-up, sidestep, then click to bonk them dizzy and rope them with the lasso. (Lasso: slot 2)`); }
+  if (T.type === "brawl") { say(a, "This is OUR shop now, stranger!", 2.5); toast(`👊 AMBUSH in ${T.shop}! Watch for the wind-up, sidestep, then click to bonk them dizzy and rope them with the lasso. (Lasso: slot 2, and clicking up close with it bonks too!)`); }
   if (T.type === "duel") { b.state = "hidden"; b.mesh.g.visible = false;
     if (G.kit.revolver) { if (P.riding) dismount(); SHOP.phase = "intro"; SHOP.view = G.view; G.view = 1; say(a, "Well, well. The Canyon Mask. Let's see who's faster... DRAW when the bell rings!", 3); a.state = "duel"; }
     else { say(a, "No gun? Then let's settle it the old way!", 2.5); SHOP.phase = "brawl"; b.state = "vault"; b.t = 0; b.mesh.g.visible = true; toast("👊 Brawl in the Dry Goods! Bonk them dizzy, then rope them."); } }
@@ -70,7 +70,7 @@ function startShopTrap(key) {
     const L = t.L, east = P.pos.x < t.cx - 3; SHOP.route = [[t.cx - 2.5, t.cz - 7.5], [t.cx - 2.5, t.cz - 1.5], [east ? t.cx + 50 : t.cx - 52, t.cz - 1.5]];
     SHOP.horse = horseMesh("mustang", 3); SHOP.horse.g.position.set(SHOP.route[2][0], surfaceY(Math.floor(SHOP.route[2][0]), Math.floor(t.cz - 1.5)), t.cz - 1.5); SHOP.horse.g.rotation.y = east ? -Math.PI / 2 : Math.PI / 2; G.scene.add(SHOP.horse.g);
     a.wp = 0; say(a, "So long, sucker! The mail's MINE!", 2.5); SFX.neigh();
-    toast("📯 A thief grabbed the Montana Post mail bag! Chase him down the street and rope him before he reaches his horse! (Get within 8 steps.)"); }
+    toast("📯 A thief grabbed the Montana Post mail bag! Sprint (Ctrl or double-tap W) or whistle your horse (R), then rope him within 8 steps before he reaches his horse!"); }
   if (T.type === "ambush") { for (const f of SHOP.foes) { f.state = "duck"; f.t = 0.8 + Math.random() * 1.5; }
     const hk = personMesh(outfit({ kind: "cowboy", shirt: 0xe8e0d0, vest: 0x5a3a1e, hat: 0x8a6a3a }, 7777)); chairPose(hk.userData);
     SHOP.hostage = { kind: "hostage", sp: { name: "Shopkeeper", key: "hostage" }, pos: new THREE.Vector3(t.cx + 9.5, t.L + 1, t.cz - 14.5), vel: new THREE.Vector3(), hw: 0.35, h: 1.4, yaw: 0, mesh: { g: hk }, bubbleY: 2.0, keep: true };
@@ -111,7 +111,8 @@ function shopRope(e, dist) {
   if (SHOP && SHOP.phase === "chase") { if (dist > 8) { tip(`🪢 Too far for the rope (${dist.toFixed(0)} steps)! Get within 8.`); return; } tieUp(e); e.bag && e.mesh.g.remove(e.bag); return; }
   const smoke = inSmoke(e.pos.x, e.pos.y + 1, e.pos.z);
   if (e.state === "dizzy" || e.state === "up" || e.state === "throw" || smoke) { tieUp(e); return; }
-  say(e, "Ha! Missed me!", 1.2); tip("🪢 He ducks the loop! Bonk him dizzy first (click when close), or catch him in a smoke bomb."); }
+  if (Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) <= 2.8) return shopBonk(e); // up close the lasso hand bonks: no slot juggling
+  say(e, "Ha! Missed me!", 1.2); tip("🪢 He ducks the loop! Get close and click to bonk him dizzy first, then rope him (or catch him in a smoke bomb)."); }
 function shopPop(e) { // pop-revolver hit
   if (outlawDone(e) || e.state === "hidden" || e.state === "duck") return;
   popHat(e); if (SHOP && SHOP.phase === "ambush") { giveUp(e); return; } dizzy(e, 4); say(e, "My HAT!", 1.4); }
@@ -191,7 +192,7 @@ function chaseTick(e, dt) { const S = SHOP, u = e.mesh.g.userData;
   const wp = S.route[Math.min(e.wp, S.route.length - 1)], ddx = wp[0] - e.pos.x, ddz = wp[1] - e.pos.z, d = Math.hypot(ddx, ddz);
   if (d < 0.6 && e.wp < S.route.length - 1) e.wp++;
   else if (d < 0.8 && e.wp === S.route.length - 1) { endShopTrap(false, "🐎 Sluice-Box Sid jumped on his horse and got away with the mail! He'll be back at the Montana Post soon: try again!"); return; }
-  const sp = (e.wp >= 2 ? 6.9 : 5) * (P.riding ? 1.15 : 1), lat = e.wp >= 2 ? Math.sin(S.t * 3.1) * 1.6 : 0; // weaves across the street
+  const sp = e.wp >= 2 ? (P.riding ? 7.9 : 6.0) : 4.5, lat = e.wp >= 2 ? Math.sin(S.t * 3.1) * 1.6 : 0; // weaves across the street
   const nx = ddx / (d || 1), nz = ddz / (d || 1); e.pos.x += (nx * sp - nz * lat) * dt; e.pos.z += (nz * sp + nx * lat) * dt;
   e.pos.y = Math.max(S.town.L + 1, surfaceY(Math.floor(e.pos.x), Math.floor(e.pos.z))) + Math.abs(Math.sin(S.t * 9)) * 0.12;
   e.mesh.g.position.copy(e.pos); e.mesh.g.rotation.y = Math.atan2(-nx, -nz); legSwing(u, Math.sin(G.clock * 14) * 0.8);
@@ -222,3 +223,11 @@ function shopTrapSelfTest(key) {
   out.push(S.foes.map(e => e.state).join("/"));
   if (S.hostage) freeHostage(S.hostage); else updateShops(0.05);
   out.push(!!G.shops[key]); for (let i = 0; i < 100; i++) updateShops(0.05); out.push(SHOP === null); return out; }
+
+// one-line objective for the top bar while a shop fight runs (shown by updateBossBar in 12-ui.js)
+function shopObjective() {
+  if (!SHOP || SHOP.phase === "won" || SHOP.phase === "intro" || SHOP.phase === "steady" || SHOP.phase === "draw") return null;
+  const S = SHOP, left = S.foes.filter(e => !outlawDone(e)).length, total = S.foes.length;
+  if (S.phase === "chase") return { name: "📯 Catch Sluice-Box Sid: rope him within 8 steps!", left, total };
+  if (S.phase === "ambush") return left ? { name: "🥚 Pop hats 🎩 or rope 🪢 when they pop up", left, total } : { name: "🪢 Untie the shopkeeper!", left: 1, total: 1 };
+  return { name: "👊 Bonk them dizzy, then 🪢 rope them", left, total }; }

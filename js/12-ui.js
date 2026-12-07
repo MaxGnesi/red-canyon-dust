@@ -278,6 +278,7 @@ function updateBossBar() {
     if (f === 1) { total = 3; left = G.act4.shields.filter(Boolean).length; name = "🎩 BARON IRONJAW — PHASE 1: ARMOUR"; }
     else if (f === 2) { total = 1; left = 1; name = "🎩 BARON IRONJAW — PHASE 2: OVERHEATING VALVE"; }
     else { const b = FIN.baron; total = 3; left = b ? Math.max(0, 3 - b.hits) : 3; name = "🎩 BARON IRONJAW — PHASE 3: THE BARON"; } }
+  else if (typeof shopObjective === "function" && shopObjective()) { const o = shopObjective(); name = o.name; left = o.left; total = o.total; }
   else { const b = G.entities.find(e => e.role === "boss" && e.state !== "wait" && e.state !== "beaten" && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) < 45);
     if (b && BOSSES[b.bossKey]) { name = "🤠 " + BOSSES[b.bossKey].name.toUpperCase(); total = 3; left = 3 - b.hits; } }
   const k = name + left; if (k === bossCache) return; bossCache = k; const el = $("bossbar");
