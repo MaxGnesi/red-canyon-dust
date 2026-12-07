@@ -75,10 +75,10 @@ function buildCat(o) {
   b(0.11, 0.42, 0.11, col, 0, -0.21, 0, t); const t2 = b(0.1, 0.36, 0.1, col, 0, -0.56, 0.04, t); t2.rotation.x = -0.2; const t3 = b(0.11, 0.2, 0.11, o.spots ? o.col2 : dark, 0, -0.8, 0.12, t); t3.rotation.x = -0.45;
   // legs with wide paws (front pair a little forward of the chest, hind pair under the haunches)
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const lg = new THREE.Group(), hind = sz > 0; lg.position.set(sx * (w / 2 - 0.05), legH + 0.04, sz * (L / 2 - 0.2)); g.add(lg);
-    b(hind ? 0.15 : 0.14, legH * 0.55, hind ? 0.2 : 0.15, col, 0, -legH * 0.22, hind ? 0.02 : 0, lg); b(0.11, legH * 0.5, 0.12, col, 0, -legH * 0.68, 0, lg);
-    b(0.15, 0.07, 0.19, o.spots ? col : shadeHex(col, 1.05), 0, -legH - 0.005, -0.04, lg); m.legs.push(lg); }
+    b(hind ? 0.15 : 0.14, legH * 0.55, hind ? 0.2 : 0.15, col, 0, -legH * 0.22, hind ? 0.02 : 0, lg); const kn = new THREE.Group(); kn.position.y = -legH * 0.46; lg.add(kn); (m.knees = m.knees || []).push(kn);
+    b(0.11, legH * 0.5, 0.12, col, 0, -legH * 0.22, 0, kn); b(0.15, 0.07, 0.19, o.spots ? col : shadeHex(col, 1.05), 0, -legH * 0.54 - 0.005, -0.04, kn); m.legs.push(lg); }
   m.neck = neck; if (m.eyes) m.eyes.forEach(e => e.userData.keep = true);
-  bakeRig(g, [...m.legs, neck, t]); return m; }
+  bakeRig(g, [...m.knees, ...m.legs, neck, t]); return m; }
 // Wolves and coyotes: deep chest, slim tucked waist, a shaggy neck ruff, a long pointed snout with a black nose,
 // tall pointed ears, slender legs and a thick bushy tail that droops behind.
 function buildCanine(o) {
@@ -97,8 +97,9 @@ function buildCanine(o) {
   const t = new THREE.Group(); t.position.set(0, bodyY + Hh * 0.3, L / 2); t.rotation.x = -0.55; g.add(t); m.tail = t;
   b(0.12, 0.2, 0.12, col, 0, -0.1, 0, t); b(0.17, 0.26, 0.16, col, 0, -0.32, 0.01, t); b(0.13, 0.14, 0.13, 0x2a2420, 0, -0.51, 0.01, t);                // bushy tail, dark tip
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const lg = new THREE.Group(), hind = sz > 0; lg.position.set(sx * 0.09, legH + 0.02, sz * (L / 2 - 0.14)); g.add(lg);
-    b(hind ? 0.11 : 0.09, legH * 0.55, hind ? 0.14 : 0.1, col, 0, -legH * 0.24, 0, lg); b(0.075, legH * 0.5, 0.08, shadeHex(col, 0.92), 0, -legH * 0.7, 0, lg); b(0.1, 0.05, 0.13, saddle, 0, -legH, -0.02, lg); m.legs.push(lg); }
-  m.neck = neck; if (m.eyes) m.eyes.forEach(e => e.userData.keep = true); bakeRig(g, [...m.legs, neck, t]); return m; }
+    b(hind ? 0.11 : 0.09, legH * 0.55, hind ? 0.14 : 0.1, col, 0, -legH * 0.24, 0, lg); const kn = new THREE.Group(); kn.position.y = -legH * 0.46; lg.add(kn); (m.knees = m.knees || []).push(kn);
+    b(0.075, legH * 0.5, 0.08, shadeHex(col, 0.92), 0, -legH * 0.24, 0, kn); b(0.1, 0.05, 0.13, saddle, 0, -legH * 0.54, -0.02, kn); m.legs.push(lg); }
+  m.neck = neck; if (m.eyes) m.eyes.forEach(e => e.userData.keep = true); bakeRig(g, [...m.knees, ...m.legs, neck, t]); return m; }
 // Bears: heavy pear-shaped body (a big shoulder hump on grizzlies, silver-tipped), short thick neck, a broad head carried low
 // with a protruding tan muzzle, small round ears, thick furry legs with pale claws, and a stub tail.
 function buildBear(o) {
@@ -169,8 +170,10 @@ function buildQuadruped(o) {
     else if (o.tail === true && o.ears && !o.spots) { t.rotation.x = -0.75; t.add(boxMesh(0.14, 0.24, 0.14, col, 0, -0.12, 0), boxMesh(0.2, 0.26, 0.19, col, 0, -0.34, 0), boxMesh(0.16, 0.16, 0.15, col2, 0, -0.53, 0)); }   // bushy wolf / coyote tail
     else if (o.spots) { t.rotation.x = -0.5; t.add(boxMesh(0.09, 0.6, 0.09, col, 0, -0.3, 0), boxMesh(0.1, 0.12, 0.1, 0x1e1a18, 0, -0.64, 0)); }
     else { t.rotation.x = -0.2; t.add(boxMesh(0.06, Hh * 0.55, 0.06, col, 0, -Hh * 0.27, 0), boxMesh(0.12, 0.2, 0.12, o.hump ? col2 : shadeHex(col2 === col ? col : col2, 0.6), 0, -Hh * 0.55 - 0.08, 0)); } }  // thin tail with a tuft
-  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const lg = new THREE.Group(); lg.position.set(sx * (o.lizard ? w / 2 + 0.03 : w / 2 - 0.08), legH, sz * (L / 2 - (o.lizard ? 0.1 : 0.15))); if (o.lizard) lg.rotation.z = sx * 0.6; if (legH > 0.05) { const th = o.hump || o.bull ? 0.2 : 0.14; lg.add(boxMesh(th, legH, th, legCol, 0, -legH / 2, 0));
-      lg.add(boxMesh(th + 0.03, Math.min(0.1, legH * 0.25), th + 0.04, (o.horns || o.collar) ? 0x221a14 : shadeHex(legCol, 0.55), 0, -legH + Math.min(0.05, legH * 0.125), -0.01));
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const lg = new THREE.Group(); lg.position.set(sx * (o.lizard ? w / 2 + 0.03 : w / 2 - 0.08), legH, sz * (L / 2 - (o.lizard ? 0.1 : 0.15))); if (o.lizard) lg.rotation.z = sx * 0.6; if (legH > 0.05) { const th = o.hump || o.bull ? 0.2 : 0.14, kn = legH >= 0.4 && !o.lizard;
+      let lo = lg, ky = 0; if (kn) { lg.add(boxMesh(th, legH * 0.52, th, legCol, 0, -legH * 0.26, 0)); lo = new THREE.Group(); lo.position.y = -legH * 0.5; ky = legH * 0.5; lg.add(lo); (m.knees = m.knees || []).push(lo);
+        lo.add(boxMesh(th * 0.82, legH * 0.5, th * 0.82, legCol, 0, -legH * 0.25, 0)); } else lg.add(boxMesh(th, legH, th, legCol, 0, -legH / 2, 0));
+      lo.add(boxMesh(th + 0.03, Math.min(0.1, legH * 0.25), th + 0.04, (o.horns || o.collar) ? 0x221a14 : shadeHex(legCol, 0.55), 0, -legH + ky + Math.min(0.05, legH * 0.125), -0.01));
       if (o.hump && o.horns === "short" && sz < 0) lg.add(boxMesh(th + 0.08, legH * 0.45, th + 0.08, col2, 0, -legH * 0.22, 0)); }                                     // bison: shaggy "chaps" on the front legs
     g.add(lg); m.legs.push(lg); }
   // face: eyes with pupils and a glint, a dark nose, ears (cattle ears stick out sideways)
@@ -193,7 +196,7 @@ function buildQuadruped(o) {
     neck.add(boxMesh(hw + 0.1, hs * 0.55, hd * 0.6, col2, 0, nl + hs * 0.38, hz + hd * 0.18), boxMesh(hw * 0.6, hs * 0.75, 0.2, col2, 0, nl - hs * 0.75, front + 0.18)); }
   m.neck = neck; if (m.eyes) m.eyes.forEach(e => e.userData.keep = true);
   if (o.hump && o.horns === "short") neck.position.y -= Hh * 0.22;
-  return bakeRig(g, [...m.legs, neck, m.tail]), m; }
+  return bakeRig(g, [...(m.knees || []), ...m.legs, neck, m.tail]), m; }
 function shadeHex(c, f) { const r = Math.min(255, ((c >> 16) & 255) * f), gg = Math.min(255, ((c >> 8) & 255) * f), b = Math.min(255, (c & 255) * f); return (r << 16) | (gg << 8) | b; }
 
 // ---------- Spawning around the player ----------
@@ -324,13 +327,13 @@ function horseGait(e, m, sp, dt) {
 // gait at speed: "bound" (fronts together, hinds together, a hop and a body rock), "pace" (same-side legs together, bears),
 // "pronk" (mule deer: all four hooves leave the ground together). Fast runners kick up little dust puffs.
 const FAMILY = {
-  cat:    { hz: [1.0, 2.2], amp: [0.32, 0.62], fast: "bound", hop: 0.18, rock: 0.16, hind: 0.5 },
-  canine: { hz: [1.6, 2.2], amp: [0.38, 0.6],  fast: "bound", hop: 0.09, rock: 0.09, hind: 0.45 },
-  bear:   { hz: [1.0, 1.9], amp: [0.3, 0.5],   slow: "pace", fast: "bound", hop: 0.08, rock: 0.07, hind: 0.5, waddle: 0.06 },
-  heavy:  { hz: [1.0, 1.8], amp: [0.28, 0.5],  fast: "bound", hop: 0.06, rock: 0.05, hind: 0.55, headDown: true },
-  deer:   { hz: [1.1, 2.1], amp: [0.3, 0.62],  fast: "bound", hop: 0.14, rock: 0.1, hind: 0.6 },
+  cat:    { hz: [0.9, 2.2], amp: [0.32, 0.62], walk: [0.25, 0.75, 0, 0.5], run: [0.5, 0.62, 0, 0.12], fast: 1, hop: 0.18, rock: 0.15, fold: 0.9 },
+  canine: { hz: [1.7, 2.2], amp: [0.38, 0.6],  walk: [0, 0.5, 0.5, 0], run: [0.48, 0.58, 0, 0.1], fast: 1, hop: 0.09, rock: 0.09, fold: 0.9 },
+  bear:   { hz: [0.95, 1.8], amp: [0.3, 0.5],  walk: [0, 0.5, 0.15, 0.65], run: [0.5, 0.6, 0, 0.1], fast: 1, hop: 0.08, rock: 0.07, waddle: 0.06 },
+  heavy:  { hz: [1.0, 1.8], amp: [0.28, 0.5],  walk: [0.25, 0.75, 0, 0.5], run: [0.5, 0.6, 0, 0.1], fast: 1, hop: 0.06, rock: 0.05, headDown: true, fold: 0.7 },
+  deer:   { hz: [1.0, 2.1], amp: [0.3, 0.62],  walk: [0.25, 0.75, 0, 0.5], run: [0.5, 0.62, 0, 0.12], fast: 1, hop: 0.14, rock: 0.1, fold: 1.1 },
   small:  { hz: [2.5, 2.5], amp: [0.35, 0.35] },
-  lizard: { hz: [1.1, 1.4], amp: [0.4, 0.5] },
+  lizard: { hz: [1.1, 1.4], amp: [0.45, 0.55], walk: [0, 0.5, 0.5, 0], oar: true },
   bird:   { hz: [1.8, 3.0], amp: [0.4, 0.65] },
 };
 function familyOf(s) { if (!s) return "small"; if (s.cat || s.spots) return "cat"; if (s.snout) return "canine"; if (s.lizard) return "lizard"; if (s.bird) return "bird";
@@ -341,11 +344,15 @@ function wildGait(e, m, sp, dt) {
   const moving = Math.min(1, sp / 0.5), len = (s && s.len) || 1;
   e.phase += dt * Math.PI * 2 * lerp(F.hz[0], F.hz[1], r) * (sp < 0.1 ? 0 : 1);
   const a = e.phase, A = lerp(F.amp[0], F.amp[1], r) * moving, fast = F.fast ? smooth(clamp((sp - Math.min(4.5, top * 0.55)) / 2, 0, 1)) : 0;
-  const pronk = s && s.key === "muledeer" ? fast : 0, slowPace = F.slow === "pace" ? 1 - fast : 0;
+  const pronk = s && s.key === "muledeer" ? fast : 0;
   let hop = 0, rock = 0, roll = 0;
-  if (m.legs.length === 4) { const lf = [0, 0.5, 0.5, 0], pace = [0, 0.5, 0, 0.5], bound = [0, 0.08, F.hind || 0.5, (F.hind || 0.5) + 0.08];
-    for (let i = 0; i < 4; i++) { const walk = Math.sin(a * 1 + Math.PI * 2 * lerp(lf[i], pace[i], slowPace)), run = Math.sin(a + Math.PI * 2 * bound[i]);
-      m.legs[i].rotation.x = A * ((1 - fast) * walk + fast * ((1 - pronk) * run + pronk * Math.sin(a) * 0.3)); }
+  if (m.legs.length === 4) { const wk = F.walk || [0, 0.5, 0.5, 0], rn = F.run || wk, K = F.fold || 0;
+    for (let i = 0; i < 4; i++) { const pw = a + Math.PI * 2 * wk[i], pr = a + Math.PI * 2 * rn[i], pp = a;      // walk, run and pronk phase of this leg
+      const swing = (1 - fast) * Math.sin(pw) + fast * ((1 - pronk) * Math.sin(pr) + pronk * Math.sin(pp) * 0.3);
+      if (F.oar) { m.legs[i].rotation.y = A * swing * (i % 2 ? -1 : 1); m.legs[i].rotation.x = 0; }                 // lizards row their splayed legs sideways
+      else m.legs[i].rotation.x = A * swing;
+      if (m.knees && m.knees[i]) { const c = (1 - fast) * Math.max(0, Math.cos(pw)) ** 1.5 + fast * ((1 - pronk) * Math.max(0, Math.cos(pr)) ** 1.5 + pronk * Math.abs(Math.sin(pp * 0.5)));
+        m.knees[i].rotation.x = -K * c * moving * (i < 2 ? 1 : 0.75); } }                                           // the lower leg tucks back as it swings forward
     hop = fast * ((1 - pronk) * (F.hop || 0) * Math.max(0, Math.sin(a - 0.4)) + pronk * 0.35 * Math.abs(Math.sin(a * 0.5))) * Math.min(1.3, len);
     rock = fast * (1 - pronk) * (F.rock || 0) * Math.sin(a + 1.0);
     roll = (F.waddle || 0) * (1 - fast) * moving * Math.sin(a); }
