@@ -141,15 +141,20 @@ function initTrack() {
   const N = S.length;
   for (let i = 0; i < N; i++) { const a = S[(i - 1 + N) % N], b = S[(i + 1) % N], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; S[i].dx = (b.x - a.x) / l; S[i].dz = (b.z - a.z) / l;
     S[i].g = terrain(Math.floor(S[i].x), Math.floor(S[i].z)).h; }
-  // smooth (wrap-around moving average), keep above water, then limit the grade to 1 block per 5
-  const win = 80, ys = new Float32Array(N); let sum = 0;
+  // smooth (wrap-around moving average over ~100 blocks), keep above water, then limit the grade to 6%, like a real mountain railroad
+  const win = 200, ys = new Float32Array(N); let sum = 0;
   for (let k = -win; k <= win; k++) sum += S[(k + N) % N].g;
   for (let i = 0; i < N; i++) { ys[i] = sum / (2 * win + 1); sum += S[(i + win + 1) % N].g - S[(i - win + N) % N].g; }
   for (let i = 0; i < N; i++) { ys[i] = clamp(ys[i], 23, 40);
     for (const t of TOWNS) { const d = Math.hypot(S[i].x - t.cx, S[i].z - t.cz), k = smoothstep(t.r + 10, t.r + 90, d); ys[i] = lerp(t.L, ys[i], k); } } // stations sit at town level
-  for (let pass = 0; pass < 2; pass++) { for (let i = 1; i < N * 2; i++) { const a = (i - 1) % N, b = i % N; if (ys[b] > ys[a] + 0.1) ys[b] = ys[a] + 0.1; }
-    for (let i = N * 2 - 2; i >= 0; i--) { const a = (i + 1) % N, b = i % N; if (ys[b] > ys[a] + 0.1) ys[b] = ys[a] + 0.1; } }
-  for (let i = 0; i < N; i++) S[i].y = Math.round(ys[i]);
+  // stations stay pinned at town level; everything else is pulled down over hills (cuts and tunnels) and lifted over dips
+  // (fills and trestles) until no stretch climbs more than GRADE per half-block sample, in either direction
+  const GRADE = 0.03, pin = new Uint8Array(N); // 6% at most (3°): enough to climb from Cheyenne up to Virginia City without a cliff
+  for (let i = 0; i < N; i++) for (const t of TOWNS) if (Math.hypot(S[i].x - t.cx, S[i].z - t.cz) < t.r * 0.8) pin[i] = 1;
+  for (let pass = 0; pass < 16; pass++) for (const dir of [1, -1]) for (const lower of [true, false]) {
+    for (let n = 1; n < N * 2; n++) { const i = dir > 0 ? n : N * 2 - n, a = ((i - dir) % N + N) % N, b = i % N; if (pin[b]) continue;
+      if (lower ? ys[b] > ys[a] + GRADE : ys[b] < ys[a] - GRADE) ys[b] = lower ? ys[a] + GRADE : ys[a] - GRADE; } }
+  for (let i = 0; i < N; i++) { S[i].y = Math.round(ys[i]); S[i].yf = ys[i]; } // y: the block the bed sits on · yf: the true smooth height for rails and trains
   TRACK.samples = S; TRACK.length = N * 0.5;
   // rasterise: rail on the centre line, ballast 2 either side, a cleared corridor 4 either side
   for (let i = 0; i < N; i++) { const s = S[i], nx = -s.dz, nz = s.dx, axisX = Math.abs(s.dx) > Math.abs(s.dz);

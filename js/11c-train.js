@@ -121,8 +121,9 @@ function carMesh(kind) {
 const CAR_ROOF = { engine: [1.1, 3.5, 3.72], tender: [-3.2, 3.2, 2.75], guard: [-3.0, 3.0, 4.1], vault: [-3.4, 3.4, 3.66], box: [-3.4, 3.4, 3.66], caboose: [-3.4, 3.4, 3.66] }; // [from, to] along (back +), height
 // smoothed track height (the top of the rail bed), shared by the rails, the train and anything riding it
 let TRACK_Y = null;
+// rail height: the smooth (unrounded) grade line, so rails and trains ride a steady ramp over the 1-block steps of the bed
 function trackY() { if (TRACK_Y) return TRACK_Y; const S = TRACK.samples, N = S.length; TRACK_Y = new Float32Array(N);
-  for (let i = 0; i < N; i++) { let y = 0; for (let k = -6; k <= 6; k++) y += S[(i + k + N) % N].y; TRACK_Y[i] = y / 13 + 1; } return TRACK_Y; }
+  for (let i = 0; i < N; i++) { let y = 0; for (let k = -4; k <= 4; k++) y += S[(i + k + N) % N].yf; TRACK_Y[i] = y / 9 + 1; } return TRACK_Y; }
 function sampleAt(s) { const S = TRACK.samples, N = S.length, Y = trackY(), i = ((Math.floor(s) % N) + N) % N, j = (i + 1) % N, f = s - Math.floor(s), a = S[i], b = S[j];
   return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, y: Y[i] + (Y[j] - Y[i]) * f + RAIL_TOP, dx: a.dx, dz: a.dz }; }
 function carS(k) { return (TR.split && k >= 3 ? TR.sRear : TR.s) - k * CAR_SPACING; }
