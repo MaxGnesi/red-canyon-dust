@@ -164,7 +164,7 @@ function rattleSound() { for (let i = 0; i < 10; i++) noiseBurst(0.05, 0.08, 500
 function howl() { tone("sine", 380, 620, 0.6, 0.05); tone("sine", 620, 420, 1.1, 0.05, 0.6); }
 function hurtPlayer(n, e, msg) {
   if (G.peaceful || P.dead) return; P.hp = Math.max(0, P.hp - n); G.hurtT = 0.4; tone("square", 200, 90, 0.2, 0.08);
-  const k = 6, a = Math.atan2(P.pos.x - e.pos.x, P.pos.z - e.pos.z);
+  const k = P.riding && G.perks.irongrip ? 3 : 6, a = Math.atan2(P.pos.x - e.pos.x, P.pos.z - e.pos.z);
   if (P.riding) { P.riding.vel.x += Math.sin(a) * k; P.riding.vel.z += Math.cos(a) * k; } else { P.vel.x = Math.sin(a) * k; P.vel.y = 5; P.vel.z = Math.cos(a) * k; }
   toast(`💥 ${msg} (${P.hp}/${P.maxHp} ❤)`);
   if (P.hp <= 0) faint(); }

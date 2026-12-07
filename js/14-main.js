@@ -96,6 +96,7 @@ function boot() {
       for (const [a, b, br] of [[60, -8, "mustang"], [64, -4, "mustang"], [68, -10, "burro"]]) makeHorse(sf.cx + a, sf.cz + b, -1, false, br); }
     if (TEST.at) { const [x, z] = TEST.at.split(",").map(Number); P.pos.set(x + 0.5, surfaceY(Math.floor(x), Math.floor(z)) + 0.2, z + 0.5); }
     if (TEST.time) G.time = +TEST.time; if (TEST.yaw) P.yaw = +TEST.yaw; if (TEST.pitch) P.pitch = +TEST.pitch;
+    if (TEST.rodeo) setTimeout(() => { const ar = rodeoArena(); P.pos.set(ar.x0 + 4, P.pos.y, (ar.z0 + ar.z1) / 2); streamChunks(P.pos.x, P.pos.z, 3000); G.rodeoBest = TEST.rodeo === "bull" ? [90, 90, 0] : [0, 0, 0]; setupRodeo(); mount(G.bronco); setTimeout(() => { if (G.rodeo && TEST.skip) G.rodeo.cd = 0.05; }, 400); }, 300);
     if (TEST.folk) setTimeout(() => { const i = nearestTrackIndex(P.pos.x, P.pos.z); const w0 = makeTraveller(TEST.folk === "gang" ? "wagon" : "peddler", i + 22, 1, TEST.folk === "gang" ? "gang" : undefined); w0.speed = 0; w0.lane = -3.2; makeTraveller("cowboy", i - 10, 1); makeTraveller("wagon", i + 40, -1, null);
       folkT = 0; updateFolk(0.05); const f = G.entities.find(e => e.kind === "folk" && e.town); if (f) talkFolk(f); }, 500);
     if (TEST.ride) { const h = makeHorse(P.pos.x, P.pos.z, 2, true); G.myHorse = h; P.riding = h; }
@@ -164,7 +165,12 @@ function selfTest() {
   step("board + donate", () => { G.gold += 100; openBoard(BOARDS.find(b => b.town === "santafe")); panelCb("donate"); return [G.town.stage, G.story.step]; });
   step("rebuild regen", () => { const t = sf; return get(t.cx - 16, t.L + 3, t.cz - 30); });
   step("mine silver", () => { breakBlock(sf.cx + 60, 10, sf.cz); setBlock(sf.cx + 60, 10, sf.cz, B.SILVER_ORE); breakBlock(sf.cx + 60, 10, sf.cz); return G.gold; });
-  step("rodeo setup", () => { closePanel(); G.jobs.active = null; startJob("rodeo"); mount(G.bronco); updateRodeo(0.1); for (let i = 0; i < 100; i++) { G.input.strafe = G.rodeo && G.rodeo.prompt ? (G.rodeo.prompt[0] === "left" ? -1 : G.rodeo.prompt[0] === "right" ? 1 : 0) : 0; G.input.jump = G.rodeo && G.rodeo.prompt && G.rodeo.prompt[0] === "jump"; updateRodeo(0.1); } G.input.strafe = 0; G.input.jump = false; return [G.buckle, G.jobs.done]; });
+  step("rodeo", () => { closePanel(); G.jobs.active = null; startJob("rodeo"); const ride = (bot, secs) => { setupRodeo(); mount(G.bronco); updateRodeo(0.05); const k = G.rodeo.k; let res = null;
+      for (let i = 0; i < secs * 20 && G.rodeo; i++) { const R = G.rodeo; G.input.strafe = bot ? clamp(-(R.b * 2.2 + R.v * 0.8 + R.push * 0.45), -1, 1) : 0;
+        G.input.jump = bot && R.leapAt >= 0 && !R.gripped && !G.input.jump; updateRodeo(0.05); res = R; }
+      G.input.strafe = 0; G.input.jump = false; return [k, +res.t.toFixed(1), res.grips, G.rodeoBest[k]]; };
+    const r1 = ride(true, 14), r2 = ride(true, 14), r3 = ride(false, 14), r4 = ride(true, 14); if (P.riding) dismount();
+    return [r1, r2, r3, r4, G.buckle, !!G.perks.irongrip, G.jobs.done.rodeo || 0, CROWD ? CROWD.length : 0]; });
   step("save roundtrip", () => { saveGame(); const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return [Object.keys(d.edits).length, d.horses.length, d.town.stage]; });
   step("townsfolk", () => { if (P.riding) dismount(); G.rodeo = null; P.pos.set(sf.cx + 0.5, sf.L + 1, sf.cz + 12.5); streamChunks(P.pos.x, P.pos.z, 2000); updateFolk(0.05); folkT = 0; updateFolk(0.05); const f = G.entities.filter(e => e.kind === "folk" && e.town === "santafe" && !e.gone); if (f[0]) talkFolk(f[0]); return [f.length, !!(f[0] && f[0].bubble)]; });
   step("travellers", () => { const i0 = nearestTrackIndex(P.pos.x, P.pos.z), w = makeTraveller("wagon", i0, 1), c = makeTraveller("cowboy", i0 + 40, -1), x = makeTraveller("express", i0 + 80, 1), pd = makeTraveller("peddler", i0 + 120, 1);
@@ -177,10 +183,20 @@ function selfTest() {
     if (rk === "relay") P.riding = G.myHorse;
     for (let k = 0; k < 3; k++) { b.state = rk === "hank" || rk === "bigsky" ? "dizzy" : "open"; b.t = 2; rk === "windmill" ? ranchShot(b) : ranchLasso(b); }
     P.riding = null; for (let i = 0; i < 90; i++) updateRanches(0.05); return [st0, cleared(rk), Object.keys(G.perks).join("+"), P.maxHp]; });
+  step("boss escalation", () => { const out = {}; P.riding = null;
+    for (const rk of ["windmill", "relay", "rojo"]) { delete G.ranches[rk]; const r = ranch(rk); P.pos.set(r.cx + 0.5, r.L + 1, r.cz + 12); streamChunks(P.pos.x, P.pos.z, 3000); updateRanches(0.05); const b = RF.boss;
+      if (rk === "windmill") { b.hits = 2; b.state = "tell"; b.t = 0; bossAI(b, 0.01); out.barrels = RFX.filter(f => f.kind === "tnt").length; P.hp = P.maxHp; for (let i = 0; i < 60; i++) updateRanchFX(0.05); out.tntDmg = P.maxHp - P.hp; }
+      if (rk === "relay") { b.lapDir = 1; bossHit(b); out.vanceDir = b.lapDir; }
+      if (rk === "rojo") { const c = RF.cronies[0]; c.ropeT = 0; P.hp = P.maxHp; P.pos.set(c.pos.x + 4, c.pos.y, c.pos.z); for (let i = 0; i < 40; i++) { P.pos.set(c.pos.x + 4, c.pos.y, c.pos.z); P.vel.set(0, 0, 0); updateRanches(0.05); } out.cronyDmg = P.maxHp - P.hp; }
+      endRanchFight(); G.ranches[rk] = { cleared: true }; }
+    P.hp = P.maxHp; return out; });
   step("forge + pan", () => { G.gold += 100; G.inv[B.COAL_ORE] = 20; G.inv[B.PLANKS] = 64; forge(1); forge(2); const z = 60, x = Math.round(riverX(z)); if (P.riding) dismount();
     P.pos.set(x + 0.5, 0, z + 0.5); streamChunks(x, z, 3000); P.pos.y = surfaceY(x, z); G.slot = G.hotbar.indexOf("pan"); const g0 = G.gold, w = waterNear(); panClick(); if (!PAN) return ["no pan", w];
     const reg = PAN.reg; for (let i = 0; i < 4; i++) { PAN.zone = [0, 1]; panTap(); } return [G.perks.pan, w, reg, G.gold - g0, JSON.stringify(G.items).slice(0, 80), spotLeft()]; });
   step("sluice", () => { const t = TOWNS.find(t => t.key === "virginia"); const ok = useSluice({ b: B.PLANKS, x: t.cx + 12, y: t.L + 1, z: t.cz + 19 }); const again = useSluice({ b: B.PLANKS, x: t.cx + 12, y: t.L + 1, z: t.cz + 19 }); return [ok, again, G.sluiceT > Date.now()]; });
+  step("saloons", () => { const kinds = {}; for (const k of ["tombstone", "virginia", "cheyenne"]) { const t = TOWNS.find(t => t.key === k); P.pos.set(t.cx, t.L + 1, t.cz); streamChunks(t.cx, t.cz, 3000); }
+    for (const v of SALOON_SPOTS.values()) kinds[v] = (kinds[v] || 0) + 1; const hp0 = P.hp = 4, g0 = G.gold = 10; const t = TOWNS.find(t => t.key === "virginia");
+    openBar({ x: t.cx, y: t.L + 1, z: t.cz }); panelCb("buy", "2"); closePanel(); playPiano(); readRumors(); return [kinds, P.hp, g0 - G.gold]; });
   step("music moods", () => { audioInit(); for (const m of ["canyon", "modern", "bigsky", "saloon", "campfire", "action"]) { startSession(m, 0); MUS.t = 0; G.musicMood = m; try { musicTick(); } catch (e) { throw new Error(m + ": " + e.message); } } return "ok"; });
   setTimeout(() => log("done"), 3000);
 }

@@ -286,7 +286,23 @@ function openPeddler(e) {
 // ---------- Spawning and despawning ----------
 let folkT = 0;
 function removeFolk(e) { if (e.burro) { G.scene.remove(e.burro.g); } if (e.gang) e.gang.forEach(b => !b.gone && removeEntity(b)); removeEntity(e); }
+// ---------- quick celebration after a ranch (and later, heists): hats in the air, the horse rears, a fanfare ----------
+const HATS = []; let CELEB = null;
+function celebrate(x, z, line) { SFX.fanfare(); SFX.cheer(); CELEB = { x, z, t: 0, waves: 0, line }; if (P.riding) { P.riding.rearT = 1.3; SFX.neigh(); } }
+function tossHat(x, y, z, col) { const g = new THREE.Group(); g.add(boxMesh(0.7, 0.06, 0.7, col), boxMesh(0.38, 0.28, 0.38, col, 0, 0.17, 0)); g.position.set(x, y, z); G.scene.add(g);
+  HATS.push({ g, v: new THREE.Vector3((Math.random() - 0.5) * 2, 7 + Math.random() * 3, (Math.random() - 0.5) * 2), t: 2.2 }); }
+function updateCelebration(dt) {
+  if (CELEB) { CELEB.t += dt;
+    if (CELEB.waves < 2 && CELEB.t > CELEB.waves * 1.6) { CELEB.waves++; let n = 0;                    // two waves: the ranchers arrive a moment after the win
+      for (const e of G.entities) if (e.kind === "folk" && !e.gone && Math.hypot(e.pos.x - CELEB.x, e.pos.z - CELEB.z) < 40) { tossHat(e.pos.x, e.pos.y + 2.2, e.pos.z, [0x5a3a1a, 0x7a5a3a, 0x2a2a2a, 0xc8b08a][n++ % 4]); if (CELEB.line && !e.bubble) say(e, CELEB.line, 2.5); }
+      if (!n) for (let i = 0; i < 5; i++) tossHat(P.pos.x + (Math.random() - 0.5) * 8, P.pos.y + 1.5, P.pos.z + (Math.random() - 0.5) * 8, 0x7a5a3a); }
+    if (CELEB.t > 4) CELEB = null; }
+  if (P.riding && P.riding.rearT > 0) { P.riding.rearT -= dt; P.riding.mesh.g.rotation.x = -0.6 * Math.min(1, P.riding.rearT * 3); }
+  for (let i = HATS.length - 1; i >= 0; i--) { const h = HATS[i]; h.v.y -= 12 * dt; h.g.position.addScaledVector(h.v, dt); h.g.rotation.y += dt * 8; h.g.rotation.x += dt * 3;
+    if ((h.t -= dt) <= 0) { G.scene.remove(h.g); HATS.splice(i, 1); } } }
+
 function updateFolk(dt) {
+  updateCelebration(dt);
   if (!G.worldReady) return;
   for (const e of G.entities) { if (e.kind !== "folk" || e.gone) continue;
     if (e.town) updateTownFolk(e, dt); else if (e.role !== "gang") updateTraveller(e, dt);
@@ -309,3 +325,36 @@ function updateFolk(dt) {
     const r = Math.random(), type = wagons < 1 && (reg === "wy" || reg === "nm" || r < 0.3) && r < 0.55 ? (Math.random() < 0.3 ? "peddler" : "wagon") : r < 0.75 ? "cowboy" : "express";
     makeTraveller(type, ti, dir); } }
 const FOLK_MARKS = () => G.entities.filter(e => e.kind === "folk" && !e.gone && (e.event || e.role === "peddler")).map(e => ({ x: e.pos.x, z: e.pos.z, icon: e.event ? "❗" : "🛞" }));
+
+// ---------- Saloons: each has its own bar menu, a piano that changes the tune, and (Virginia City) a rumour board ----------
+const BARS = {
+  tombstone: { name: "Crystal Palace Saloon", keeper: "The Crystal Palace was one of Tombstone's fanciest saloons, with a long polished bar and gas lamps.",
+    menu: [["Sarsaparilla", 1, 2, "Fizzy root drink, sweet and spicy. Cowboys loved it!"], ["Bowl of beef stew", 2, 99, "Hot stew: all your hearts back!"]] },
+  virginia: { name: "Bale of Hay Saloon", keeper: "The Bale of Hay Saloon really is one of Montana's oldest, in Virginia City since the 1860s.",
+    menu: [["Hot coffee", 1, 2, "Cowboy coffee, boiled over the fire."], ["Sarsaparilla", 1, 2, "Fizzy and sweet."], ["Miner's stew & biscuits", 2, 99, "Fuel for a long day panning!"]] },
+  cheyenne: { name: "Union Saloon", keeper: "Cheyenne grew rich on cattle and the railroad: its saloons had checkered floors, chandeliers and little stages for shows.",
+    menu: [["Ginger beer", 1, 2, "Spicy and fizzy."], ["Sarsaparilla", 1, 2, "Fizzy root drink."], ["Steak & beans (with a show!)", 3, 99, "A fiddler and dancers on the little stage!"]] },
+};
+const nearestTown = (x, z) => TOWNS.reduce((a, t) => Math.hypot(t.cx - x, t.cz - z) < Math.hypot(a.cx - x, a.cz - z) ? t : a);
+function openBar(h) {
+  const t = nearestTown(h.x, h.z), bar = BARS[t.key] || BARS.tombstone;
+  let html = `<h2>🍺 ${bar.name}</h2><p class="small">${bar.keeper}</p><p>You have <b>${G.gold}</b> gold and ${P.hp}/${P.maxHp} ❤.</p>`;
+  html += bar.menu.map(([n, c, heal, d], i) => `<div class="row"><b>${n}</b> <span class="small">${d} ${heal >= 99 ? "(full hearts)" : `(+${heal / 2} ❤)`}</span> <button data-act="buy" data-k="${i}" ${G.gold < c ? "disabled" : ""}>${c} gold</button></div>`).join("");
+  html += `<p class="small">🎹 Click the piano to change the tune.</p><button class="close" data-act="close">Close (Esc)</button>`;
+  openPanel(html, (act, k) => { if (act === "close") return closePanel();
+    const [n, c, heal] = bar.menu[+k]; if (G.gold < c) return; G.gold -= c; P.hp = Math.min(P.maxHp, P.hp + heal); SFX.coin(); refreshHud();
+    if (heal >= 99 && t.key === "cheyenne") { SFX.cheer(); burst(h.x + 0.5, h.y + 2, h.z + 0.5, [255, 220, 120], 20, 3, 1); }
+    toast(`🍺 ${n}! ${P.hp}/${P.maxHp} ❤`); openBar(h); }); }
+let pianoI = 0;
+function playPiano() { audioInit(); const names = Object.keys(TUNES); pianoI = (pianoI + 1) % names.length; MUS.forceTune = names[pianoI];
+  if (G.music && AC) startSession("saloon", AC.currentTime); else toast("🎹 Plink! (Turn music on in the pause menu to hear the piano.)"); }
+const PAN_RUMORS = [
+  "\"Gold settles on the INSIDE of creek bends, where the water slows down.\" — Old Jeb",
+  "\"Swirl steady, partner! Rushing slops the gold right out.\" — a pinned note",
+  "\"Panned out a spot? Move a stone's throw upstream. Gravel refills with time.\"",
+  "\"Found a Montana sapphire! They hide in the same gravel as gold.\" — Sadie",
+  "\"FOR SALE: rocker box, hardly used. Ask the blacksmith (any Town Board forge).\"",
+  "\"Shiny but hard and brittle? That's pyrite, fool's gold. Real gold dents.\"",
+];
+function readRumors() { toast(`📌 Rumour board: ${PAN_RUMORS[Math.floor(Math.random() * PAN_RUMORS.length)]}`); SFX.click(); }
+function wantedPoster() { toast(["📜 WANTED: Coyote Pete, for horse thievin'. Reward: one stern talking-to.", "📜 WANTED: the Canyon Mask, for being too heroic. Signed, Baron Ironjaw.", "📜 WANTED: whoever ate the Baron's pie. Last seen grinning."][Math.floor(Math.random() * 3)]); }

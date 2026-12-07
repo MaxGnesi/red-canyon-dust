@@ -12,7 +12,7 @@ function saveData() {
   return { v: 1, seed: G.seed, savedAt: new Date().toISOString(), edits, horses, ridingMine: !!(rid && P.riding === G.myHorse),
     player: { x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), yaw: +P.yaw.toFixed(3), pitch: +P.pitch.toFixed(3), hp: P.hp },
     gold: G.gold, fossils: G.fossils, inv: G.inv, items: G.items, hotbar: G.hotbar, slot: G.slot, journal: G.journal, town: G.town, story: G.story,
-    jobs: { done: G.jobs.done }, time: G.time, character: G.character, camp: G.camp, buckle: G.buckle, foundHideout: !!G.foundHideout, ranches: G.ranches, perks: G.perks, panSpots: G.panSpots, sluiceT: G.sluiceT,
+    jobs: { done: G.jobs.done }, time: G.time, character: G.character, camp: G.camp, buckle: G.buckle, foundHideout: !!G.foundHideout, ranches: G.ranches, perks: G.perks, rodeoBest: G.rodeoBest, rodeoNext: G.rodeoNext, panSpots: G.panSpots, sluiceT: G.sluiceT,
     settings: { view: G.view, renderDist: G.renderDist, hunting: G.hunting, peaceful: G.peaceful, music: G.music, autoJump: G.autoJump, sens: G.sens } }; }
 function saveGame() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); G.saveDirty = false; } catch (e) { console.warn("save failed", e); tip("⚠️ Couldn't save (browser storage full?). Make a 💾 backup from the pause menu."); } }
 // Step 1 (before any chunk exists): read the save so edits and town stages shape the world.
@@ -21,7 +21,7 @@ function loadSaveEarly() {
   if (!d || d.v !== 1) return null;
   for (const [k, a] of Object.entries(d.edits || {})) { const m = new Map(); for (let i = 0; i < a.length; i += 2) m.set(a[i], a[i + 1]); G.edits.set(+k, m); }
   Object.assign(G, { gold: d.gold || 0, fossils: d.fossils || 0, inv: d.inv || {}, items: d.items || {}, hotbar: d.hotbar || START_HOTBAR.slice(), slot: d.slot || 0, journal: d.journal || {},
-    town: d.town || { stage: 0 }, story: d.story || { step: 0 }, time: d.time ?? 0.3, character: d.character || 0, camp: d.camp || null, buckle: !!d.buckle, foundHideout: !!d.foundHideout, ranches: d.ranches || {}, perks: d.perks || {}, panSpots: d.panSpots || {}, sluiceT: d.sluiceT || 0 }); applyPerks(); if (G.perks.pan) syncPanTool();
+    town: d.town || { stage: 0 }, story: d.story || { step: 0 }, time: d.time ?? 0.3, character: d.character || 0, camp: d.camp || null, buckle: !!d.buckle, foundHideout: !!d.foundHideout, ranches: d.ranches || {}, perks: d.perks || {}, rodeoBest: d.rodeoBest || [d.buckle ? 1 : 0, 0, 0], rodeoNext: d.rodeoNext || 0, panSpots: d.panSpots || {}, sluiceT: d.sluiceT || 0 }); applyPerks(); if (G.perks.pan) syncPanTool();
   G.jobs.done = (d.jobs && d.jobs.done) || {};
   if (d.settings) for (const k of ["view", "renderDist", "hunting", "peaceful", "music", "autoJump", "sens"]) if (d.settings[k] !== undefined) G[k] = d.settings[k];
   for (const k of Object.keys(G.inv)) G.inv[k] = +G.inv[k];

@@ -43,7 +43,7 @@ function setSaddle(e) { if (e.mesh.saddle) e.mesh.g.remove(e.mesh.saddle); if (!
 function mount(h) {
   if (h.led) releaseLasso(); if (h.tied) { h.tied = null; }
   P.riding = h; h.walk = 0; P.vel.set(0, 0, 0); h.buckT = 1.2; h.thrownT = 0;
-  if (!h.tame) tip(`🐎 A wild ${h.br.name}! Hold on while it bucks. Every second you stay on, it trusts you more.`);
+  if (h.bronco) { /* the rodeo has its own intro */ } else if (!h.tame) tip(`🐎 A wild ${h.br.name}! Hold on while it bucks. Every second you stay on, it trusts you more.`);
   else { toast(`🐎 ${h.name} the ${h.br.name} is happy to see you.`); if (!h.bronco) G.myHorse = h; }
   SFX.neigh(); }
 function dismount(push = 0) {
@@ -64,7 +64,7 @@ function updateRiding(dt) {
   // wild horses buck: the longer you stay on, the more they trust you
   if (!h.tame) {
     h.trust += dt; h.buckT -= dt; const need = h.br.tame;
-    if (h.buckT <= 0) { h.buckT = 1.1 + Math.random() * 0.8; const throwChance = h.br.buck * (1 - h.trust / need) * (G.rodeo ? 0 : 1);
+    if (h.buckT <= 0) { h.buckT = 1.1 + Math.random() * 0.8; const throwChance = h.br.buck * (1 - h.trust / need) * (G.rodeo ? 0 : 1) * (G.perks.irongrip ? 0.5 : 1);
       if (Math.random() < throwChance) { const hearts = "♥".repeat(Math.round(h.trust / need * 5)).padEnd(5, "♡");
         dismount(5); SFX.neigh(); toast(`💨 Whoa! Thrown off! Try again: trust ${hearts}`); h.walk = 1; h.yaw += Math.PI; h.wanderT = 2; return; } }
     if (h.trust >= need && !h.bronco) tameHorse(h);
@@ -75,7 +75,7 @@ function updateRiding(dt) {
   if (!h.tame) tgt = lerp(tgt, want * 0.6, Math.min(1, dt * 2)); else tgt = lerp(tgt, want, Math.min(1, dt * (want > tgt ? 1.6 : 3)));
   if (wet) tgt = Math.min(tgt, 3.5); if (G.rodeo) tgt = 0; h.speed = tgt;
   let dyaw = P.yaw - h.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw)); const turn = (Math.abs(I.fwd) > 0.2 ? 3.2 : 1.6) - Math.min(1.5, tgt * 0.08);
-  h.yaw += clamp(dyaw, -turn * dt, turn * dt) + I.strafe * -1.6 * dt * (Math.abs(I.fwd) < 0.2 ? 1 : 0);
+  h.yaw += clamp(dyaw, -turn * dt, turn * dt) + I.strafe * -1.6 * dt * (Math.abs(I.fwd) < 0.2 && !G.rodeo ? 1 : 0);
   if (!h.tame) h.yaw += Math.sin(G.clock * 3.1) * dt * 0.8; // a wild one doesn't go quite where you want
   const fx = -Math.sin(h.yaw), fz = -Math.cos(h.yaw);
   h.vel.x = fx * tgt; h.vel.z = fz * tgt;

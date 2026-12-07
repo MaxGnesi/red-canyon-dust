@@ -17,12 +17,16 @@ const cleared = k => !!(G.ranches[k] && G.ranches[k].cleared);
 function gableZ(T, x0, z0, x1, z1, y, mat, end) { let a = x0 - 1, b = x1 + 1, yy = y;
   while (a <= b) { T.box(a, yy, z0 - 1, a, yy, z1 + 1, mat); T.box(b, yy, z0 - 1, b, yy, z1 + 1, mat);
     if (a !== b && end) { T.box(a + 1, yy, z0, b - 1, yy, z0, end); T.box(a + 1, yy, z1, b - 1, yy, z1, end); } a++; b--; yy++; } }
+function heroPoster(g, c) { const w = c.width, h = c.height; g.fillStyle = "#f0e0b0"; g.fillRect(0, 0, w, h); g.strokeStyle = "#7a4a1a"; g.lineWidth = 3; g.strokeRect(2, 2, w - 4, h - 4);
+  g.fillStyle = "#7a2a10"; g.textAlign = "center"; g.font = "bold 7px serif"; g.fillText("HERO OF THE", w / 2, 10); g.fillText("FRONTIER!", w / 2, h - 4);
+  g.fillStyle = "#d9a020"; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 6 : 14; g.lineTo(w / 2 + Math.cos(a) * r, h / 2 + 2 + Math.sin(a) * r); } g.fill(); }
 // shared by all four: dirt yard, flag, trail-stop comforts once cleared
 function ranchCommon(T, r, L, ok) {
   const { cx, cz } = r; T.box(cx - 13, L, cz - 13, cx + 13, L, cz + 13, B.DIRT);
   T.box(cx + 11, L + 1, cz + 11, cx + 11, L + 8, cz + 11, B.LOG);                                          // flag pole
   if (ok) { T.box(cx + 12, L + 7, cz + 11, cx + 14, L + 7, cz + 11, B.BLUE_PAINT); T.box(cx + 12, L + 6, cz + 11, cx + 14, L + 6, cz + 11, B.WHITEWASH); T.box(cx + 12, L + 5, cz + 11, cx + 14, L + 5, cz + 11, B.RED_PAINT);
-    T.set(cx + 7, L + 1, cz + 9, B.CAMPFIRE); T.set(cx + 4, L + 1, cz + 12, B.HITCH_POST); T.set(cx + 9, L + 1, cz + 12, B.HITCH_POST); T.box(cx + 10, L + 1, cz + 6, cx + 10, L + 1, cz + 7, B.HAY); }
+    T.set(cx + 7, L + 1, cz + 9, B.CAMPFIRE); T.set(cx + 4, L + 1, cz + 12, B.HITCH_POST); T.set(cx + 9, L + 1, cz + 12, B.HITCH_POST); T.box(cx + 10, L + 1, cz + 6, cx + 10, L + 1, cz + 7, B.HAY);
+    T.set(cx + 9, L + 2, cz + 12, B.PLANKS); addDecal(cx + 9.5, L + 2.5, cz + 13, "pz", 0.9, 0.9, heroPoster); }                    // WANTED flips to HERO
   else { T.box(cx + 12, L + 6, cz + 11, cx + 14, L + 7, cz + 11, B.RED_PAINT); T.set(cx + 13, L + 6, cz + 11, B.VAULT_STEEL); T.set(cx + 9, L + 2, cz + 12, B.WANTED); T.set(cx + 9, L + 1, cz + 12, B.FENCE); } }
 
 function barnDoor(g, c) { const W = c.width, H = c.height, b = 14; g.fillStyle = "#a8321e"; g.fillRect(0, 0, W, H);
@@ -151,7 +155,7 @@ function endRanchFight(remove = true) {
   if (RF.boss.loop) G.scene.remove(RF.boss.loop); for (const f of RFX) { G.scene.remove(f.m); if (f.ring) G.scene.remove(f.ring); } RFX.length = 0; RF = null; }
 function winRanch() {
   const r = RF.r, rw = RANCH_REWARD[r.key]; G.ranches[r.key] = { cleared: true }; G.perks[rw.perk] = true; applyPerks();
-  addGold(rw.gold, P.pos.x, P.pos.y + 1, P.pos.z); SFX.fanfare(); SFX.cheer();
+  addGold(rw.gold, P.pos.x, P.pos.y + 1, P.pos.z); celebrate(r.cx, r.cz, ["Yee-haw! Hero of the frontier!", "Hats off to you, partner!", "Three cheers!"][Math.floor(Math.random() * 3)]);
   if (r.key === "windmill") addInv(B.SILVER_ORE, 8);
   if (r.key === "bigsky") { const h = makeHorse(r.cx - 6, r.cz + 7, 5, true, "mustang"); h.name = "Patches"; h.home = [h.pos.x, h.pos.z]; for (let i = 0; i < 3; i++) { const c = spawnAnimal(SPECIES.longhorn, r.cx - 8 + i * 2, r.cz + 8); c.keep = true; c.penned = CORRALS.find(c => c.name === "Big Sky corral"); } }
   toast(`🏆 ${r.name} is free! +${rw.gold} gold. ${rw.text} Friendly ranchers are moving back in: it's a safe stop now.`);
@@ -176,7 +180,11 @@ function ranchShot(e) {
 function bossHit(b) {
   b.hits++; SFX.rope(); burst(b.pos.x, b.pos.y + 1.5, b.pos.z, [255, 220, 120], 14, 3);
   if (b.hits >= 3) { b.state = "beaten"; b.t = 3.2; say(b, BOSSES[b.bossKey].lose, 4); return; }
-  b.state = "recover"; b.t = 1.2; say(b, ["Ow! Lucky shot!", "Hey! That's two!"][b.hits - 1] || "Ow!", 2); }
+  b.state = "recover"; b.t = 1.2; say(b, ["Ow! Lucky shot! Now I'm MAD!", "Hey! That's two! No more Mr. Nice Bandit!"][b.hits - 1] || "Ow!", 2);
+  if (b.bossKey === "vance") b.lapDir = -(b.lapDir || 1);
+  const ramp = { pete: ["⚡ Pete's riled up: he throws TWO ropes now!", "⚡ Pete spins faster: get moving the moment he starts!"], dan: ["⚡ Dan lobs two barrels at once now!", "⚡ Three barrels at once! Find the gap between the red rings!"],
+    hank: ["⚡ Hank charges faster, and if he misses he turns and charges again!", "⚡ Hank is at full steam! Keep a wall or hay bale between you."], vance: ["⚡ Vance turns around and rides faster!", "⚡ Vance at full gallop the other way! Watch his rope arm."] }[b.bossKey];
+  if (ramp) tip(ramp[b.hits - 1]); }
 
 function updateRanches(dt) {
   if (!G.worldReady) return;
@@ -197,9 +205,14 @@ function updateRanches(dt) {
   for (const c of RF.cronies) { if (c.gone) continue; const u = c.mesh.g.userData;
     if (c.fleeT > 0) { c.fleeT -= dt; c.pos.x += -Math.sin(c.yaw) * 9 * dt; c.pos.z += -Math.cos(c.yaw) * 9 * dt; c.pos.y = surfaceY(Math.floor(c.pos.x), Math.floor(c.pos.z)) + Math.abs(Math.sin(G.clock * 10)) * 0.3;
       if (c.fleeT <= 0) { burst(c.pos.x, c.pos.y + 1, c.pos.z, [200, 190, 170], 20, 3); SFX.poof(); removeEntity(c); } }
-    else { const a = G.clock * 0.9 + c.k * Math.PI, x = r.cx + Math.sin(a) * 7, z = r.cz + 3 + Math.cos(a) * 5; c.pos.set(x, r.L + 1, z); c.yaw = a + Math.PI / 2;
+    else { const pd = Math.hypot(P.pos.x - c.pos.x, P.pos.z - c.pos.z), home = Math.hypot(c.pos.x - r.cx, c.pos.z - r.cz); c.ropeT = (c.ropeT ?? 3 + c.k * 1.5) - dt;
+      if (c.tellT > 0) { c.tellT -= dt; c.yaw = Math.atan2(-(P.pos.x - c.pos.x), -(P.pos.z - c.pos.z)); u.armR.rotation.x = -3; if (c.tellT <= 0) { throwLoop(c, P.pos.x, P.pos.z, 1); c.ropeT = 4.5 + Math.random() * 2; } }
+      else if (pd < 11 && home < r.r) { c.yaw = Math.atan2(-(P.pos.x - c.pos.x), -(P.pos.z - c.pos.z)); if (pd > 4) { c.pos.x += -Math.sin(c.yaw) * 2.6 * dt; c.pos.z += -Math.cos(c.yaw) * 2.6 * dt; c.pos.y = surfaceY(Math.floor(c.pos.x), Math.floor(c.pos.z)); }
+        if (c.ropeT <= 0 && pd < 7) { c.tellT = 0.7; say(c, "Hyah! Take this!", 1); SFX.lasso(); } }                                        // a short, clear wind-up before the toss
+      else { c.ca = (c.ca ?? c.k * Math.PI) + dt * 0.9; const x = r.cx + Math.sin(c.ca) * 7, z = r.cz + 3 + Math.cos(c.ca) * 5, a = Math.atan2(-(x - c.pos.x), -(z - c.pos.z));
+        if (Math.hypot(x - c.pos.x, z - c.pos.z) > 0.3) { const st = Math.min(Math.hypot(x - c.pos.x, z - c.pos.z), 4 * dt); c.pos.x += -Math.sin(a) * st; c.pos.z += -Math.cos(a) * st; c.yaw = a; } c.pos.y = surfaceY(Math.floor(c.pos.x), Math.floor(c.pos.z)); }
       if (Math.random() < dt * 0.12 && !c.bubble) say(c, ["The Baron pays us in beans!", "Nobody gets in here!", "Yee-haw!"][Math.floor(Math.random() * 3)], 2.5); }
-    legSwing(u, Math.sin(G.clock * 9) * 0.7); u.armR.rotation.x = -2.3 + Math.sin(G.clock * 11) * 0.4;
+    legSwing(u, Math.sin(G.clock * 9) * 0.7); if (!(c.tellT > 0)) u.armR.rotation.x = -2.3 + Math.sin(G.clock * 11) * 0.4;
     tickBubble(c, dt); c.mesh.g.position.copy(c.pos); c.mesh.g.rotation.y = c.yaw; }
   const boss = RF.boss; bossAI(boss, dt); tickBubble(boss, dt); updateRanchFX(dt); }
 
@@ -210,33 +223,36 @@ function bossAI(b, dt) {
   else if (b.state === "beaten") { b.pos.y = r.L + 1 + Math.abs(Math.sin(G.clock * 8)) * 0.5; b.yaw += dt * 3; if (b.t <= 0) { burst(b.pos.x, b.pos.y + 1, b.pos.z, [240, 240, 240], 30, 3); SFX.poof(); winRanch(); endRanchFight(); return; } }
   else if (b.bossKey === "pete") { // lasso spin (tell) → loop flies at where you were standing → reels in (open)
     if (b.state === "walk" || b.state === "recover") { const a = Math.atan2(b.pos.x - P.pos.x, b.pos.z - P.pos.z) + dt * 0.6, R = 8; const tx = P.pos.x + Math.sin(a) * R, tz = P.pos.z + Math.cos(a) * R;
-      moveToward(b, tx, tz, 4, dt); moving = 4; if (b.t <= 0) { b.state = "tell"; b.t = 1.4; SFX.lasso(); } }
-    else if (b.state === "tell") { b.yaw = face; u.armR.rotation.set(-3, 0, 0); b.spin = (b.spin || 0) + dt * 14; showLoop(b, true);
-      if (b.t <= 0) { showLoop(b, false); throwLoop(b, P.pos.x, P.pos.z); b.state = "open"; b.t = 2.4; say(b, "Dang, missed! Hold on, reelin' in…", 2.2); } }
-    else if (b.state === "open") { b.yaw = face; u.armR.rotation.x = -1.2 + Math.sin(G.clock * 12) * 0.4; if (b.t <= 0) { b.state = "walk"; b.t = 2.5 + Math.random(); } } }
+      moveToward(b, tx, tz, 4 + b.hits, dt); moving = 4; if (b.t <= 0) { b.state = "tell"; b.t = b.hits >= 2 ? 0.95 : 1.4; SFX.lasso(); } }
+    else if (b.state === "tell") { b.yaw = face; u.armR.rotation.set(-3, 0, 0); b.spin = (b.spin || 0) + dt * (b.hits >= 2 ? 22 : 14); showLoop(b, true);
+      if (b.t <= 0) { showLoop(b, false); throwLoop(b, P.pos.x, P.pos.z); b.second = b.hits >= 1 ? 0.6 : 0; b.state = "open"; b.t = 2.4 - b.hits * 0.35 + (b.second ? 0.6 : 0); say(b, b.second ? "And ANOTHER one!" : "Dang, missed! Hold on, reelin' in…", 2.2); } }
+    else if (b.state === "open") { b.yaw = face; u.armR.rotation.x = -1.2 + Math.sin(G.clock * 12) * 0.4; if (b.second > 0 && (b.second -= dt) <= 0) throwLoop(b, P.pos.x, P.pos.z); if (b.t <= 0) { b.state = "walk"; b.t = 2.2 - b.hits * 0.3 + Math.random(); } } }
   else if (b.bossKey === "dan") { // stays on the barn porch, lobs TNT at your feet (red ring = tell), then catches his breath (open)
     const px = r.cx - 0.5, pz = r.cz + 6; b.pos.set(px, r.L + 1, pz); b.yaw = face;
     if (b.state === "walk" || b.state === "recover") { if (b.t <= 0) { b.state = "tell"; b.t = 1.0; } }
     else if (b.state === "tell") { u.armR.rotation.x = -2.8; if (Math.random() < 0.6) burst(b.pos.x + 0.4, b.pos.y + 2.4, b.pos.z, [255, 200, 60], 1, 1);
-      if (b.t <= 0) { throwTNT(b, P.pos.x + P.vel.x * 0.3, P.pos.z + P.vel.z * 0.3); b.throws++; if (b.throws % 3 === 0) { b.state = "open"; b.t = 3.6; say(b, "Huff… puff… outta barrels! Gimme a sec…", 3); } else { b.state = "walk"; b.t = 1.1; } } }
+      if (b.t <= 0) { const tx = P.pos.x + P.vel.x * 0.3, tz = P.pos.z + P.vel.z * 0.3, a0 = Math.random() * 6.28; throwTNT(b, tx, tz);
+        for (let k = 1; k <= b.hits; k++) throwTNT(b, tx + Math.sin(a0 + k * 2.1) * 3.6, tz + Math.cos(a0 + k * 2.1) * 3.6);                     // more barrels as he gets angrier
+        b.throws++; if (b.throws % 3 === 0) { b.state = "open"; b.t = 3.6 - b.hits * 0.5; say(b, "Huff… puff… outta barrels! Gimme a sec…", 3); } else { b.state = "walk"; b.t = 1.1; } } }
     else if (b.state === "open") { u.armR.rotation.x = 0; u.body.rotation.x = 0.35; if (b.t <= 0) { u.body.rotation.x = 0; b.state = "walk"; b.t = 1.2; say(b, "Reloaded! Kaboom time!", 2); } } }
   else if (b.bossKey === "hank") { // slow stomp → paws the ground (tell) → charges in a straight line; a wall or hay bale makes him dizzy (open)
-    if (b.state === "walk" || b.state === "recover") { moveToward(b, P.pos.x, P.pos.z, 2.2, dt); moving = 2.2; if (b.t <= 0 && d < 16) { b.state = "tell"; b.t = 1.3; b.cdir = face; say(b, "*SNORT* *stomp stomp*", 1.3); } }
+    if (b.state === "walk" || b.state === "recover") { moveToward(b, P.pos.x, P.pos.z, 2.2, dt); moving = 2.2; if (b.t <= 0 && d < 16) { b.state = "tell"; b.t = 1.3; b.cdir = face; b.again = b.hits >= 1; say(b, "*SNORT* *stomp stomp*", 1.3); } }
     else if (b.state === "tell") { b.yaw = face; b.cdir = face; u.body.rotation.x = 0.5; u.hipL.rotation.x = Math.sin(G.clock * 20) * 0.6; if (Math.random() < 0.5) burst(b.pos.x, b.pos.y, b.pos.z, [150, 120, 80], 1, 1);
       if (b.t <= 0) { b.state = "charge"; b.t = 2.2; u.body.rotation.x = 0.3; } }
-    else if (b.state === "charge") { b.yaw = b.cdir; b.vel.x = -Math.sin(b.yaw) * 11; b.vel.z = -Math.cos(b.yaw) * 11; b.vel.y -= GRAV * dt; moveEntity(b, dt, false); moving = 11;
+    else if (b.state === "charge") { const cs = 11 + b.hits * 2; b.yaw = b.cdir; b.vel.x = -Math.sin(b.yaw) * cs; b.vel.z = -Math.cos(b.yaw) * cs; b.vel.y -= GRAV * dt; moveEntity(b, dt, false); moving = 11;
       if (Math.random() < 0.5) burst(b.pos.x, b.pos.y, b.pos.z, [170, 140, 100], 2, 1.5);
-      if (d < 1.3) { hurtPlayer(1, b, "Iron-Pan Hank bowled you over!"); b.state = "walk"; b.t = 2; u.body.rotation.x = 0; }
+      if (d < 1.3) { hurtPlayer(3, b, "Iron-Pan Hank bowled you over!"); b.state = "walk"; b.t = 2; u.body.rotation.x = 0; }
       else if (b.hitWall) { b.state = "dizzy"; b.t = 3.5; u.body.rotation.x = 0; SFX.twang(); noiseBurst(0.2, 0.2, 300); say(b, "*BONK* Ooh… pretty birdies…", 3); }
-      else if (b.t <= 0 || Math.hypot(b.pos.x - r.cx, b.pos.z - r.cz) > r.r + 8) { b.state = "walk"; b.t = 1.5; u.body.rotation.x = 0; } }
+      else if (b.t <= 0 || Math.hypot(b.pos.x - r.cx, b.pos.z - r.cz) > r.r + 8) { u.body.rotation.x = 0;
+        if (b.again) { b.again = false; b.state = "tell"; b.t = 0.75; say(b, "*SNORT* Again!", 0.8); } else { b.state = "walk"; b.t = 1.5; } } }                     // pivots and charges again
     else if (b.state === "dizzy") { b.yaw += dt * 4; if (Math.random() < dt * 8) burst(b.pos.x, b.pos.y + 2.8, b.pos.z, [255, 240, 120], 2, 0.6); if (b.t <= 0) { b.state = "walk"; b.t = 2; } }
     if (b.state !== "charge") { if (b.state !== "walk" && b.state !== "recover") b.vel.x = b.vel.z = 0; b.vel.y -= GRAV * dt; moveEntity(b, dt, true); } }
   else if (b.bossKey === "vance") { // gallops laps of the corral, raises his rope (tell), throws, then his horse rears (open)
-    const ccx = r.cx + 6.5, ccz = r.cz + 6.5; b.lap = (b.lap || 0) + dt * (b.state === "open" ? 0 : 0.9);
-    if (b.state !== "open") { const x = ccx + Math.sin(b.lap) * 4.5, z = ccz + Math.cos(b.lap) * 4.5; b.yaw = Math.atan2(-(Math.cos(b.lap)), Math.sin(b.lap)); b.pos.set(x, r.L + 1, z); moving = 7; }
-    if (b.state === "walk" || b.state === "recover") { if (b.t <= 0 && d < 22) { b.state = "tell"; b.t = 1.3; SFX.lasso(); } }
+    const ccx = r.cx + 6.5, ccz = r.cz + 6.5; const ld = b.lapDir || 1; b.lap = (b.lap || 0) + dt * ld * (b.state === "open" ? 0 : 0.9 + b.hits * 0.35);
+    if (b.state !== "open") { const x = ccx + Math.sin(b.lap) * 4.5, z = ccz + Math.cos(b.lap) * 4.5; b.yaw = Math.atan2(-ld * Math.cos(b.lap), ld * Math.sin(b.lap)); b.pos.set(x, r.L + 1, z); moving = 7; }
+    if (b.state === "walk" || b.state === "recover") { if (b.t <= 0 && d < 22) { b.state = "tell"; b.t = 1.3 - b.hits * 0.2; SFX.lasso(); } }
     else if (b.state === "tell") { b.person.userData.armR.rotation.set(-3, 0, 0); b.spin = (b.spin || 0) + dt * 14; showLoop(b, true);
-      if (b.t <= 0) { showLoop(b, false); throwLoop(b, P.pos.x, P.pos.z); b.state = "open"; b.t = 2.3; SFX.neigh(); say(b, "Whoa, whoa there, Thunder!", 2); } }
+      if (b.t <= 0) { showLoop(b, false); throwLoop(b, P.pos.x, P.pos.z); b.state = "open"; b.t = 2.3 - b.hits * 0.3; SFX.neigh(); say(b, "Whoa, whoa there, Thunder!", 2); } }
     else if (b.state === "open") { b.mesh.horse.g.rotation.x = -0.5; b.yaw = face; if (b.t <= 0) { b.mesh.horse.g.rotation.x = 0; b.state = "walk"; b.t = 1.5 + Math.random(); } }
     const sw = Math.sin(G.clock * 14) * 0.6 * (moving ? 1 : 0); const lg = b.mesh.legs; if (lg.length === 4) { lg[0].rotation.x = lg[3].rotation.x = sw; lg[1].rotation.x = lg[2].rotation.x = -sw; } }
   if (!b.mounted) { if (b.state !== "tell" && b.state !== "open" && b.state !== "beaten") { b.phase += dt * moving * 2; legSwing(u, Math.sin(b.phase) * 0.7 * Math.min(1, moving)); } }
@@ -249,8 +265,8 @@ function moveToward(b, tx, tz, sp, dt) { const a = Math.atan2(-(tx - b.pos.x), -
 function ringMesh(r0, r1, col) { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 28), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; G.scene.add(m); return m; }
 function showLoop(b, on) { if (!b.loop) { b.loop = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.05, 4, 18), new THREE.MeshBasicMaterial({ color: 0xd8b878 })); b.loop.rotation.x = Math.PI / 2; G.scene.add(b.loop); }
   b.loop.visible = on; if (on) b.loop.position.set(b.pos.x + Math.sin(b.spin) * 0.3, b.pos.y + (b.mounted ? 3.6 : 2.6), b.pos.z + Math.cos(b.spin) * 0.3); }
-function throwLoop(b, tx, tz) { const ty = surfaceY(Math.floor(tx), Math.floor(tz)) + 0.1, m = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.06, 4, 18), new THREE.MeshBasicMaterial({ color: 0xd8b878 })); m.rotation.x = Math.PI / 2; G.scene.add(m);
-  RFX.push({ kind: "loop", m, from: new THREE.Vector3(b.pos.x, b.pos.y + 2.4, b.pos.z), to: new THREE.Vector3(tx, ty, tz), t: 0, T: 0.7, src: b }); SFX.lasso(); }
+function throwLoop(b, tx, tz, dmg = 2) { const ty = surfaceY(Math.floor(tx), Math.floor(tz)) + 0.1, m = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.06, 4, 18), new THREE.MeshBasicMaterial({ color: 0xd8b878 })); m.rotation.x = Math.PI / 2; G.scene.add(m);
+  RFX.push({ kind: "loop", m, from: new THREE.Vector3(b.pos.x, b.pos.y + 2.4, b.pos.z), to: new THREE.Vector3(tx, ty, tz), t: 0, T: 0.7, src: b, dmg }); SFX.lasso(); }
 function throwTNT(b, tx, tz) { const ty = surfaceY(Math.floor(tx), Math.floor(tz)) + 0.05, m = boxMesh(0.5, 0.6, 0.5, 0xc0392b); G.scene.add(m);
   const ring = ringMesh(2.2, 2.6, 0xff3020); ring.position.set(tx, ty + 0.05, tz);
   RFX.push({ kind: "tnt", m, ring, from: new THREE.Vector3(b.pos.x, b.pos.y + 2.2, b.pos.z), to: new THREE.Vector3(tx, ty, tz), t: 0, T: 0.9, fuse: 1.3, src: b }); SFX.lasso(); }
@@ -258,10 +274,10 @@ function updateRanchFX(dt) {
   for (let i = RFX.length - 1; i >= 0; i--) { const f = RFX[i]; let done = false;
     if (f.kind === "hat") { f.v.y -= 18 * dt; f.m.position.addScaledVector(f.v, dt); f.m.rotation.x += dt * 9; if ((f.t -= dt) <= 0) done = true; }
     else if (f.t < f.T) { f.t += dt; const k = Math.min(1, f.t / f.T); f.m.position.lerpVectors(f.from, f.to, k); f.m.position.y += Math.sin(k * Math.PI) * 3; f.m.rotation.y += dt * 8;
-      if (k >= 1 && f.kind === "loop") { if (Math.hypot(P.pos.x - f.to.x, P.pos.z - f.to.z) < 1.7) { hurtPlayer(1, f.src, `${BOSSES[f.src.bossKey].name} roped you! Keep moving when he spins that rope!`); P.vel.set(0, 0, 0); } else SFX.twang(); done = true; } }
+      if (k >= 1 && f.kind === "loop") { if (Math.hypot(P.pos.x - f.to.x, P.pos.z - f.to.z) < 1.7) { hurtPlayer(f.dmg, f.src, f.src.bossKey ? `${BOSSES[f.src.bossKey].name} roped you! Keep moving when he spins that rope!` : "A crony roped you! Lasso the cronies before they gang up on you."); P.vel.set(0, 0, 0); } else SFX.twang(); done = true; } }
     else if (f.kind === "tnt") { f.fuse -= dt; f.ring.material.opacity = 0.5 + Math.abs(Math.sin(G.clock * (8 + (1.3 - f.fuse) * 10))) * 0.5; if (Math.random() < 0.6) burst(f.to.x, f.to.y + 0.7, f.to.z, [255, 200, 60], 1, 1);
       if (f.fuse <= 0) { burst(f.to.x, f.to.y + 0.5, f.to.z, [255, 160, 60], 40, 6, 2); burst(f.to.x, f.to.y + 0.5, f.to.z, [90, 80, 70], 30, 4, 1); noiseBurst(0.6, 0.35, 180); SFX.poof();
-        if (Math.hypot(P.pos.x - f.to.x, P.pos.z - f.to.z) < 2.5) hurtPlayer(1, { pos: f.to }, "KA-BOOM! You got singed by Dynamite Dan's TNT! Step out of the red ring!"); done = true; } }
+        if (Math.hypot(P.pos.x - f.to.x, P.pos.z - f.to.z) < 2.5) hurtPlayer(3, { pos: f.to }, "KA-BOOM! You got singed by Dynamite Dan's TNT! Step out of the red ring!"); done = true; } }
     if (done) { G.scene.remove(f.m); if (f.ring) { G.scene.remove(f.ring); f.ring.geometry.dispose(); } RFX.splice(i, 1); } } }
 
 // cleared ranches get friendly ranchers (they use the townsfolk system in 08-folk.js)

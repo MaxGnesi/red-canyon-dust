@@ -25,7 +25,7 @@ function storyEvent(ev) { const s = STORY[G.story.step]; if (s && s.ev === ev) {
 const JOBS = {
   mustangs: { town: "santafe", title: "🐎 Mustang Roundup", text: "Rope 3 wild mustangs (or ride them) into the Santa Fe ranch corral, west of the plaza.", goal: 3, ev: "pen", match: e => e.kind === "horse", pay: 20 },
   cows: { town: "santafe", title: "🐄 The Great Cow Roundup", text: "5 stubborn longhorns wandered off. One is munching grass right on the railroad tracks! Ride behind them to herd them (or lasso the stubborn ones) into the Santa Fe ranch corral.", goal: 5, ev: "pen", match: e => e.sp && e.sp.key === "longhorn" && e.job === "cows", pay: 25, setup: setupCows },
-  rodeo: { town: "cheyenne", title: "🤠 Bucking Bronco Rodeo", text: "Climb on the bronco in the rodeo arena east of Cheyenne and hold on for 8 seconds! Press ← → or JUMP when the sign tells you. Win the Golden Belt Buckle!", goal: 1, ev: "rodeo", pay: 20, setup: setupRodeo },
+  rodeo: { town: "cheyenne", title: "🤠 Bucking Bronco Rodeo", text: "Climb on Tornado the bronco in the rodeo arena east of Cheyenne and hold on for 8 seconds! Lean against him (← →) to keep the needle in the green, and tap JUMP as he leaps. Beat all three rounds for the Golden Belt Buckle!", goal: 1, ev: "rodeo", pay: 0, setup: () => setupRodeo() },
   naturalist: { town: "virginia", title: "📔 Naturalists' Society", text: "Study 5 different kinds of animals with your spyglass (hold the button on an animal).", goal: 5, ev: "study", pay: 20 },
   fossils: { town: "virginia", title: "🦕 That's Not a Cow Bone!", text: "A rancher in the Hell Creek badlands (north-east of here) dug up a 'rock'. Dig out 4 fossil blocks there and find out what it really is!", goal: 4, ev: "fossil", pay: 20 },
   varmints: { town: "tombstone", title: "🐺 Varmint Trouble", text: "Coyotes keep sneaking into the corrals at night. Hunt 3 predators (coyotes, wolves or rattlesnakes) out in the wild.", goal: 3, ev: "hunt", match: e => e.sp.hunt === "predator", pay: 15, needsHunting: true },
@@ -42,8 +42,8 @@ function jobEvent(ev, e) {
   if (G.jobs.n >= J.goal) finishJob(); }
 function startJob(k) { const J = JOBS[k]; G.jobs.active = k; G.jobs.n = 0; if (J.ev === "study") J.seen = new Set(); if (J.setup) J.setup(); toast(`📋 New job: ${J.title}`); closeBoard(); refreshHud(); }
 function finishJob() { const k = G.jobs.active, J = JOBS[k]; G.jobs.done[k] = (G.jobs.done[k] || 0) + 1; G.jobs.active = null; addGold(J.pay); SFX.cheer(); SFX.fanfare();
-  toast(`🏅 Job done: ${J.title}! +${J.pay} gold.${k === "rodeo" ? " You won the Golden Belt Buckle!" : ""}${k === "fossils" ? " It's a T. rex skull! The rancher can't believe it!" : ""}`);
-  if (k === "rodeo") G.buckle = true; storyEvent("jobdone"); refreshHud(); }
+  toast(`🏅 Job done: ${J.title}! +${J.pay} gold.${k === "fossils" ? " It's a T. rex skull! The rancher can't believe it!" : ""}`);
+  storyEvent("jobdone"); refreshHud(); }
 function setupCows() {
   const sf = TOWNS.find(t => t.key === "santafe"); let placed = 0;
   // one of them stands right on the tracks
@@ -51,27 +51,7 @@ function setupCows() {
   if (s) { const c = spawnAnimal(SPECIES.longhorn, s.x, s.z); c.job = "cows"; c.keep = true; placed++; }
   const a = Math.random() * 6.28; for (; placed < 5; placed++) { const x = sf.cx - 40 + Math.sin(a) * 70 + (Math.random() - 0.5) * 16, z = sf.cz + Math.cos(a) * 70 + (Math.random() - 0.5) * 16;
     const c = spawnAnimal(SPECIES.longhorn, clamp(x, 5, WX - 5), clamp(z, 5, WZ - 5)); c.job = "cows"; c.keep = true; } }
-// ---------- Rodeo ----------
-function setupRodeo() { const ar = CORRALS.find(c => c.rodeo); if (!ar) return; if (G.bronco && !G.bronco.gone) return;
-  const h = makeHorse((ar.x0 + ar.x1) / 2, (ar.z0 + ar.z1) / 2, 3, false, "mustang"); h.keep = true; h.penned = ar; h.bronco = true; h.name = "Tornado"; G.bronco = h; }
-const RODEO_MOVES = [["left", "⬅️ LEAN LEFT"], ["right", "➡️ LEAN RIGHT"], ["jump", "⬆️ HOLD ON (JUMP)"]];
-function updateRodeo(dt) {
-  const h = P.riding;
-  if (!G.rodeo) { if (h && h.bronco && G.jobs.active === "rodeo") { G.rodeo = { t: 0, next: 1, prompt: null, miss: 0, ok: 0 }; h.trust = 0; SFX.cheer(); toast("🤠 The gate opens! Hold on for 8 seconds!"); } return; }
-  const R = G.rodeo; R.t += dt; if (!h || !h.bronco) { endRodeo(false); return; }
-  h.bob = Math.abs(Math.sin(G.clock * 9)) * 0.35; h.yaw += Math.sin(G.clock * 4) * dt * 3;
-  const I = G.input, want = R.prompt && R.prompt[0], did = I.strafe < -0.5 ? "left" : I.strafe > 0.5 ? "right" : I.jump ? "jump" : null;
-  if (R.prompt) { R.pt -= dt;
-    if (did === want) { R.prompt = null; R.ok++; tone("triangle", 660, 880, 0.1, 0.06); }
-    else if (did && did !== want && R.pt < 0.6) { R.prompt = null; R.miss++; tone("square", 200, 120, 0.15, 0.06); }
-    else if (R.pt <= 0) { R.prompt = null; R.miss++; tone("square", 200, 120, 0.15, 0.06); }
-    if (R.miss >= 2) { endRodeo(false); return; } }
-  else if (R.t >= R.next && !did) { R.prompt = RODEO_MOVES[Math.floor(Math.random() * 3)]; R.pt = 0.9; R.next = R.t + 1.1; }
-  $("rodeo").style.display = "block"; $("rodeo").innerHTML = `${R.prompt ? R.prompt[1] : "🤠 Hold on!"}<div class="rbar"><i style="width:${Math.min(100, R.t / 8 * 100)}%"></i></div>${"❌".repeat(R.miss)}`;
-  if (R.t >= 8) endRodeo(true); }
-function endRodeo(win) { $("rodeo").style.display = "none"; const h = P.riding; G.rodeo = null;
-  if (win) { SFX.cheer(); jobEvent("rodeo"); if (h) { dismount(2); } }
-  else { if (h) dismount(6); SFX.neigh(); toast("💨 Thrown off! The crowd goes 'ooooh'. Climb back on Tornado to try again!"); } }
+// (the rodeo lives in 11a-rodeo.js)
 
 // ---------- The Town Board: jobs · trading post · (Santa Fe) rebuild ----------
 function nearestBoard(x, z) { let best = BOARDS[0], bd = 1e9; for (const b of BOARDS) { const d = Math.hypot(b.x - x, b.z - z); if (d < bd) { bd = d; best = b; } } return best; }

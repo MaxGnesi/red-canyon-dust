@@ -143,7 +143,7 @@ function musicTick() {
 }
 function startSession(mood, now) {
   MUS.mode = "play"; MUS.mood = mood; MUS.until = now + (mood === "action" ? 30 : 90 + Math.random() * 60); MUS.t = now + 0.1; MUS.bar = 0; MUS.note = 0;
-  if (mood === "saloon") { const names = Object.keys(TUNES); const n = names[Math.floor(Math.random() * names.length)]; MUS.tune = TUNES[n]; MUS.tuneName = n; }
+  if (mood === "saloon") { const names = Object.keys(TUNES); const n = MUS.forceTune || names[Math.floor(Math.random() * names.length)]; MUS.forceTune = null; MUS.tune = TUNES[n]; MUS.tuneName = n; }
   else if (mood === "campfire") { MUS.tune = CAMPFIRE_TUNE; MUS.tuneName = CAMPFIRE_TUNE.name; }
   else if (mood === "modern" && Math.random() < 0.35) { const names = Object.keys(TUNES); const n = names[Math.floor(Math.random() * names.length)]; MUS.tune = TUNES[n]; MUS.tuneName = n + " — trail remix"; MUS.remix = true; }
   else MUS.tune = null;

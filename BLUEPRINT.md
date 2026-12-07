@@ -60,7 +60,8 @@ js/08-folk.js       townsfolk, trail riders, Pony Express, prospectors, covered 
 js/09-gadgets.js    lasso, spyglass + field journal, repeater rifle, 4-click camp, horse-thief event
 js/09b-panning.js   the forge (gold pan → riffled pan → rocker box), creek panning skill game, sluice boxes
 js/10-sky.js        gradient sky dome, golden hour, crisp lighting, distant horizon silhouettes, dust motes, tumbleweeds
-js/11-jobs.js       Act 1 story, Frontier Jobs, rodeo, Town Board (jobs · trading post · rebuild)
+js/11-jobs.js       Act 1 story, Frontier Jobs, Town Board (jobs · trading post · rebuild)
+js/11a-rodeo.js     Cheyenne rodeo: balance meter, three rounds, grandstand crowd
 js/12-ui.js         input (keyboard, mouse, touch, controller), HUD, maps, pause menu, character select
 js/13-save.js       localStorage autosave + JSON backup/restore (edits-only)
 js/14-main.js       bootstrap, loop, particles, geysers, town signs, region & music mood, self-test
@@ -125,11 +126,28 @@ Reserved for later phases: `08b-train.js` (Phase 3) and heist code in `10b-ai.js
   | 🌵 Windmill Silver Ranch (AZ) | spinning windmill, water tank, barn hiding a silver mine | "Dynamite" Dan lights TNT → red blast ring → after 3 barrels he catches his breath (shoot his hat off or rope him) | Quick-Draw Belt: rifle reload 0.55 → 0.3 s, 8 silver ore |
   | 🌲 Big Sky Cattle Ranch (MT) | log cabin + stone chimney, big red barn with white X-doors | "Iron-Pan" Hank paws → straight charge; his stove-lid stops ropes, so bait him into a wall or hay → dizzy (rope him) | Montana Fur Coat (+2 hearts), Patches the paint mustang, a longhorn herd |
   | 🌾 Plains Stagecoach Relay (WY) | watchtower, brick-and-timber station, red stagecoach | Captain Vance raises his rope while galloping laps → throws → his horse rears (rope him, but only from horseback) | Grappling Lasso: reach 18 → 28 |
+- **Boss escalation.** Boss lassos do 2 damage, TNT and Hank's charge 3, crony ropes 1. After each hit a ⚡ tip says what changes:
+  - Coyote Pete: after hit 1 he throws a second rope 0.6 s after the first; after hit 2 his spin and tell are faster; his reel-in window shrinks.
+  - Dynamite Dan: 1 barrel, then 2 at once, then 3 (a hazard zone with gaps between the red rings); his breather shrinks.
+  - Iron-Pan Hank: charge speed 11 → 13 → 15; from hit 1 on, a charge that misses is followed by a quick re-snort and a second charge.
+  - Captain Vance: reverses direction after every hit and gallops faster; tell and open window shrink.
+  - Cronies chase slowly when you are within 11 blocks (but stay in the yard) and, within 7, wind up ("Hyah!", arm raised, 0.7 s) and toss a short rope.
+- **Celebrations** (`celebrate()` in `08-folk.js`, used by ranch wins and meant for heists later): nearby folk toss their hats and cheer, your horse rears, a fanfare plays. A cleared ranch's WANTED board becomes a HERO OF THE FRONTIER poster.
+- **The Rodeo** (`11a-rodeo.js`, Cheyenne arena). A "3… 2… 1… OPEN THE CHUTE!" countdown, then 8 seconds of balance: the animal shoves your weight left and right and a curved green/yellow/red meter shows where you are. Lean against it (A/D or stick; over-correcting throws you the other way). When it snorts and rears, tap JUMP as it leaps to grip the horn; miss and you're jolted toward the red. Reach the red edge and you're launched into the sand. Style score /100 (time near centre, +grips, −jolts), high score kept per round. The camera switches to third person during the ride so you can see your rider lean.
+
+  | Round | Animal | What's new | First-win reward |
+  |---|---|---|---|
+  | 🥉 1 | bronco "Tornado" | steady tilts, single bucks | 20 gold, finishes the Rodeo job |
+  | 🥈 2 | wild stallion "Lightning" | snap reversals, double-bucks | 30 gold |
+  | 🥇 3 | bull "El Diablo" (black, longhorns) | head-fake jukes, big leaps, tighter green | 60 gold, Golden Belt Buckle, Iron Grip perk (wild horses throw you half as often, half knock-back while riding) |
+
+  Tuning was checked with a simulated rider (0.2–0.4 s reaction, on/off keys, sloppy jump timing): a careful rider wins the bull ~80% of the time, a sloppy one ~50%. Real players will do worse than the sim. The grandstand fills with about 26 cheering spectators when you're near.
+- **Saloon personalities:** Tombstone's Crystal Palace (sarsaparilla and stew at the bar heal you; click the piano to change the tune), Virginia City's Bale of Hay (swinging doors, hay-bale seats, a gold-panners' rumour board), Cheyenne's Union Saloon (checkered floor, lantern chandelier, small stage with curtains).
 - **Forge & panning** (`09b-panning.js`). The Town Board forge sells a tin pan (5 gold + 8 planks), a riffled steel pan (20 gold + 6 coal) and a rocker box (35 gold + 24 planks + 10 coal). Panning by any creek, river or lake is four swirls: tap while the needle is in the green (the zone shrinks with better pans; the needle speeds up each swirl). Finds depend on the state: Montana gold dust, nuggets and sapphires; New Mexico flakes and turquoise; Arizona silver nuggets and red jasper; Wyoming moss agates, and fool's gold everywhere (with a fact on telling it apart). Each 8 × 8 spot gives 4 washes, then refills after ~8 minutes. The Alder Gulch sluice boxes in Virginia City wash a whole bucket (3 finds) every 5 minutes.
 - **Act 1 story** (on the HUD): tame a horse, then reach the Santa Fe Town Board, rebuild the Water Tower, finish a job, find the hideout, and rebuild the Stable.
 - **Frontier Jobs:**
   - Santa Fe: Mustang Roundup, Great Cow Roundup (one cow on the tracks!)
-  - Cheyenne: Bucking Bronco Rodeo (8 s of ← → ⬆ prompts, wins the Golden Belt Buckle), Count the Herd
+  - Cheyenne: the Rodeo (see below), Count the Herd
   - Virginia City: Naturalists' Society, *That's Not a Cow Bone!* (fossils)
   - Tombstone: Varmint Trouble (hidden in Peaceful mode), Silver for the Town
 - **Trading Post:** sell finds, buy block packs.
@@ -196,6 +214,24 @@ Reserved for later phases: `08b-train.js` (Phase 3) and heist code in `10b-ai.js
 - The Loretto staircase story is a legend.
 
 ## 7. Roadmap
+
+**Progression: open world, guided Acts.** Every state can be explored at any time; nothing is locked by walls. The story, the heists and the train unlock town by town in 3–4 steps each (no long quest grind). The railroad loop is already laid; the player repairs three broken stretches, each one a big moment:
+
+| Act | Town | Steps | Ends with |
+|---|---|---|---|
+| 1 | Santa Fe (NM) | tame a mustang → a Frontier Job → rebuild Water Tower & Stable → clear Rancho Rojo | **Gap #1, Red Canyon Rockslide:** blast/mine the fallen boulders, lay 6–8 rails |
+| 2 | Tombstone (AZ) | mine silver / clear Windmill Ranch → Frontier Bank heist (mine tunnel, skylight or TNT wall + safe dial) | **Gap #2, Broken Gorge Trestle:** patch 8 burned deck/rail blocks; the Gold Express wakes up and starts looping |
+| 3 | Virginia City (MT) | pan Alder Creek / dig Hell Creek → clear Big Sky Ranch → hold up the moving Gold Express on horseback | the line to Cheyenne opens |
+| 4 | Cheyenne (WY) | rodeo (bronco → bull) & Stagecoach Relay → Baron Ironjaw's armoured-engine finale | **Gap #3, the Golden Spike** |
+
+**Baron Ironjaw's look:** a classic 1870s robber-baron cartoon (in the Monopoly-man tradition, not a modern figure): swept orange hair under a ridiculously tall shiny gold top hat, a gold monocle, a striped waistcoat with a giant watch chain, and a booming boast ("THE BIGGEST, SHINIEST TRAIN IN THE WHOLE WEST!"). His locomotive is over-the-top brass and gold with giant smokestacks. When you knock off his boiler valves, his top hat shoots up like a cork on a puff of steam and he stomps off grumbling while the gold rains back to the towns.
+
+**Grand finale (after the Baron):**
+1. Hammer the Golden Spike at Cheyenne Depot (CLANG, CLANG, DING!); the Transcontinental Express arrives in festival flags with a huge whistle and confetti.
+2. A sunset ride on the festival train past the geyser and the mesas, carrying the gold home to Santa Fe.
+3. Santa Fe Plaza Fiesta: lantern strings, all rescued ranchers, townsfolk and horses cheering and tossing hats, a jig, fireworks over the mesas.
+- Trophy: the 🌟 Golden Marshal's Star (townsfolk salute as you ride by) and free train travel between all four depots.
+
 
 **Phase 2 — The first bank heist (Tombstone)**
 - **Gunsmith** at the Trading Post: trick-shot pop-revolver (knocks hats off and leaves guards dizzy for 6 s), Twin Peacemakers, then a Repeater upgrade.

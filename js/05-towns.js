@@ -56,6 +56,7 @@ function tb(ctx) {
     falseFront(x0, z0, x1, z1, L, facadeZ, wall, trim, R, sign, kind) { const hgt = 4 + Math.floor(R() * 2), out = facadeZ === z1 ? 1 : -1;
       T.house(x0, z0, x1, z1, L, hgt, wall, B.SHINGLE, { door: [Math.round((x0 + x1) / 2), facadeZ], windows: true, lantern: true });
       if (kind) T.interior(kind, x0, x1, facadeZ === z1 ? z0 : z1, -out, facadeZ, L);
+      if (kind && kind.startsWith("saloon")) T.set(Math.round((x0 + x1) / 2), L + 1, facadeZ, B.SALOON_DOOR);
       if (sign) addSign((x0 + x1 + 1) / 2, L + hgt + 2.5, facadeZ + (out > 0 ? 1 : 0), out > 0 ? "pz" : "nz", sign, x1 - x0 + 0.4, 1.3);
       T.box(x0, L + hgt + 1, facadeZ, x1, L + hgt + 3, facadeZ, wall); T.box(x0, L + hgt + 4, facadeZ, x1, L + hgt + 4, facadeZ, trim);
       T.gable(x0, Math.min(z0, z1), x1, Math.max(z0, z1), L + hgt + 1, B.SHINGLE);
@@ -77,7 +78,11 @@ function tb(ctx) {
       addSign((x0 + x1 + 1) / 2, L + hgt + 2.5, facadeZ + (out > 0 ? 1 : 0), out > 0 ? "pz" : "nz", sign, x1 - x0 + 0.4, 1.6); },
     // simple interiors so walking inside feels rewarding. back: z of the back wall, dir: +1/-1 from the back toward the street
     interior(kind, x0, x1, back, dir, facadeZ, L) { const zb = back + dir;
-      if (kind === "saloon") { T.box(x0 + 1, L + 2, zb, x1 - 2, L + 2, zb, B.GLASS); T.box(x0 + 1, L + 1, zb, x1 - 2, L + 1, zb, B.PLANKS);   // bottles on a back shelf
+      if (kind && kind.startsWith("saloon")) { const zc = zb + dir * 2, pz = facadeZ + (facadeZ > back ? -2 : 2);
+        for (let x = x0 + 1; x <= x1 - 3; x++) saloonSpot(x, L + 1, zc, "bar"); saloonSpot(x0 + 1, L + 1, pz, "piano"); saloonSpot(x0 + 1, L + 2, pz, "piano");
+        if (kind === "saloon_hay") { for (let x = x0 + 1; x <= x1 - 3; x += 2) T.set(x, L + 1, zc + dir, B.HAY);                        // hay-bale bar stools
+          T.set(x1, L + 2, zb + dir * 4, B.WANTED); saloonSpot(x1, L + 2, zb + dir * 4, "rumors"); } }                                       // the gold-panners' rumour board
+      if (kind && kind.startsWith("saloon")) { T.box(x0 + 1, L + 2, zb, x1 - 2, L + 2, zb, B.GLASS); T.box(x0 + 1, L + 1, zb, x1 - 2, L + 1, zb, B.PLANKS);   // bottles on a back shelf
         T.box(x0 + 1, L + 1, zb + dir * 2, x1 - 3, L + 1, zb + dir * 2, B.WEATHERED);                                                           // the bar counter
         for (let x = x0 + 2; x < x1 - 2; x += 3) T.set(x, L + 1, facadeZ + (facadeZ > back ? -3 : 3), B.PLANKS);                  // tables
         T.box(x0 + 1, L + 1, facadeZ + (facadeZ > back ? -2 : 2), x0 + 1, L + 2, facadeZ + (facadeZ > back ? -2 : 2), B.WEATHERED); }        // the piano
@@ -97,7 +102,9 @@ function tb(ctx) {
   return T; }
 
 // ---------- Painted wooden signs on the false fronts (flat lit planes, made once) ----------
-const SIGNS = new Map(), CHEY_SIGNS = ["HOTEL", "TELEGRAPH", "BANK", "SALOON", "LAND OFFICE", "DRY GOODS", "BOOTS & SADDLES", "NEWSPAPER", "OPERA HOUSE", "DRUGSTORE", "GRAND HOTEL", "MERCANTILE", "BARBER", "BAKERY"];
+// clickable saloon fittings: "x,y,z" → "bar" | "piano" | "rumors" (see openBar / playPiano in 08-folk.js)
+const SALOON_SPOTS = new Map(); const saloonSpot = (x, y, z, what) => SALOON_SPOTS.set(`${x},${y},${z}`, what);
+const SIGNS = new Map(), CHEY_SIGNS = ["HOTEL", "TELEGRAPH", "BANK", "UNION SALOON", "LAND OFFICE", "DRY GOODS", "BOOTS & SADDLES", "NEWSPAPER", "OPERA HOUSE", "DRUGSTORE", "GRAND HOTEL", "MERCANTILE", "BARBER", "BAKERY"];
 function addSign(x, y, z, face, text, w, h) { if (!text) return; addDecal(x, y, z, face, w, h, (g, c) => {
   g.fillStyle = "#6a4626"; g.fillRect(0, 0, c.width, c.height); for (let yy = 0; yy < c.height; yy += 12) { g.fillStyle = yy % 24 ? "#7a5430" : "#6e4a28"; g.fillRect(0, yy, c.width, 11); }
   g.strokeStyle = "#3a2410"; g.lineWidth = 5; g.strokeRect(3, 3, c.width - 6, c.height - 6);
@@ -212,7 +219,8 @@ function buildTombstone() {
     T.bigFront(cx + 12, cz + 10, cx + 26, cz + 22, L, cz + 10, B.WHITEWASH, B.BLUE_PAINT, "COSMOPOLITAN HOTEL", "hotel");
     // Frontier Bank (Phase 2 heist): brick, a cracked back wall, a glass skylight, solid floor over the mine
     T.house(cx - 36, cz + 10, cx - 22, cz + 22, L, 5, B.BRICK, B.BRICK, { door: [cx - 29, cz + 10], lantern: true }); addSign(cx - 28.5, L + 4.5, cz + 10, "nz", "FRONTIER BANK", 12, 1.1);
-    T.box(cx - 35, L + 1, cz + 14, cx - 25, L + 1, cz + 14, B.WEATHERED); T.box(cx - 35, L + 2, cz + 14, cx - 25, L + 3, cz + 14, B.IRON_BARS);       // teller cage (gap at the east end) T.box(cx - 32, L + 6, cz + 14, cx - 26, L + 6, cz + 18, B.GLASS);
+    T.box(cx - 35, L + 1, cz + 14, cx - 25, L + 1, cz + 14, B.WEATHERED); T.box(cx - 35, L + 2, cz + 14, cx - 25, L + 3, cz + 14, B.IRON_BARS);       // teller cage (gap at the east end)
+    T.box(cx - 32, L + 6, cz + 14, cx - 26, L + 6, cz + 18, B.GLASS);                                                                      // the skylight (a heist weak spot)
     T.walls(cx - 35, L + 1, cz + 17, cx - 29, L + 4, cz + 21, B.VAULT_STEEL); T.set(cx - 32, L + 2, cz + 17, B.VAULT_DOOR); T.set(cx - 32, L + 1, cz + 17, B.VAULT_STEEL);
     T.box(cx - 33, L + 1, cz + 22, cx - 31, L + 3, cz + 22, B.CRACKED_BRICK); T.box(cx - 34, L + 1, cz + 18, cx - 30, L + 1, cz + 20, B.GOLD_BLOCK);
     T.set(cx - 22, L + 2, cz + 9, B.WANTED); T.set(cx - 22, L + 1, cz + 9, B.FENCE);
@@ -244,7 +252,7 @@ function buildVirginia() {
     const T = tb(ctx), R = rng(1863);
     T.box(cx - 40, L, cz - 5, cx + 40, L, cz + 5, B.DIRT);
     T.boardwalk(cx - 38, cz - 8, cx + 38, cz - 6, L, L + 4); T.boardwalk(cx - 38, cz + 6, cx + 38, cz + 8, L, 0);
-    const VC = { [-38]: ["ASSAY OFFICE", "bank"], [-6]: ["MONTANA POST", "store"], [18]: ["BALE OF HAY SALOON", "saloon"], [26]: ["SHERIFF", "sheriff"], [34]: ["MERCANTILE", "store"] };
+    const VC = { [-38]: ["ASSAY OFFICE", "bank"], [-6]: ["MONTANA POST", "store"], [18]: ["BALE OF HAY SALOON", "saloon_hay"], [26]: ["SHERIFF", "sheriff"], [34]: ["MERCANTILE", "store"] };
     for (let x = cx - 38; x < cx + 36; x += 8) { const o = x - cx, v = VC[o] || [], w = R() < 0.5 ? B.PLANKS : B.RED_PAINT; if ((o >= -30 && o <= -14) || o === 2 || o === 10) continue; T.falseFront(x, cz - 20, x + 6, cz - 9, L, cz - 9, w, B.PLANKS, R, v[0], v[1]); }
     T.bigFront(cx + 2, cz - 20, cx + 16, cz - 9, L, cz - 9, B.WEATHERED, B.RED_PAINT, "FAIRWEATHER HOTEL", "hotel");
     T.house(cx - 26, cz - 22, cx - 14, cz - 10, L, 7, B.STONE, B.STONE, { door: [cx - 20, cz - 10] }); // stone brewery-turned-theatre, two storeys
@@ -274,6 +282,15 @@ function buildCheyenne() {
       const x0 = side < 0 ? cx - 18 : cx + 7, x1 = side < 0 ? cx - 7 : cx + 18, hh = 6 + Math.floor(R() * 2) * 3, fx = side < 0 ? x1 : x0;
       T.house(x0, z, x1, z + 7, L, hh, B.BRICK, B.BRICK, { door: [fx, z + 3], lantern: true });
       const nm = CHEY_SIGNS[(((z - cz + 38) / 9) * 2 + (side > 0 ? 1 : 0)) % CHEY_SIGNS.length]; addSign(fx + (side < 0 ? 1 : 0), L + 3.5, z + 4, side < 0 ? "px" : "nx", nm, 6.6, 0.85);
+      if (nm === "UNION SALOON") { const back = side < 0 ? x0 : x1, dir = side < 0 ? 1 : -1, mx = Math.round((x0 + x1) / 2);         // fancy brick-and-sandstone saloon
+        for (let x = x0 + 1; x <= x1 - 1; x++) for (let zz = z + 1; zz <= z + 6; zz++) T.set(x, L, zz, (x + zz) % 2 ? B.WHITEWASH : B.STONE); // checkered floor
+        T.box(back + dir, L + 1, z + 1, back + dir * 2, L + 1, z + 6, B.PLANKS); for (const zz of [z + 1, z + 6]) T.box(back + dir, L + 2, zz, back + dir, L + 4, zz, B.RED_PAINT); // little stage + curtains
+        T.box(back + dir, L + 5, z + 1, back + dir, L + 5, z + 6, B.RED_PAINT);
+        for (let x = Math.min(back + dir * 4, fx - dir * 3); x <= Math.max(back + dir * 4, fx - dir * 3); x++) { T.set(x, L + 1, z + 5, B.WEATHERED); T.set(x, L + 1, z + 6, B.PLANKS); T.set(x, L + 2, z + 6, B.GLASS); saloonSpot(x, L + 1, z + 5, "bar"); }
+        T.box(fx - dir, L + 1, z + 1, fx - dir, L + 2, z + 1, B.WEATHERED); saloonSpot(fx - dir, L + 1, z + 1, "piano"); saloonSpot(fx - dir, L + 2, z + 1, "piano");
+        T.box(back + dir * 4, L + 1, z + 2, back + dir * 4, L + 1, z + 2, B.SANDSTONE); T.set(mx + dir, L + 1, z + 2, B.SANDSTONE);              // marble-top tables
+        T.box(mx, L + hh - 1, z + 3, mx, L + hh, z + 3, B.FENCE); for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) T.set(mx + a, L + hh - 2, z + 3 + b, B.LANTERN); // lantern chandelier
+        T.set(fx, L + 1, z + 3, B.SALOON_DOOR); }
       T.box(fx, L + hh + 1, z, fx, L + hh + 1, z + 7, B.SANDSTONE);
       for (let y = L + 4; y < L + hh; y += 3) for (let zz = z + 1; zz < z + 7; zz += 2) T.set(fx, y, zz, B.GLASS); }
     // Union Pacific Depot: sandstone hall + clock tower
@@ -285,6 +302,7 @@ function buildCheyenne() {
     T.box(cx - 18, L, cz + 8, cx - 10, L, cz + 16, B.SANDSTONE); T.box(cx - 14, L + 1, cz + 12, cx - 14, L + 3, cz + 12, B.GOLD_BLOCK);
     // rodeo arena with grandstand (east of town)
     T.box(cx + 44, L, cz - 16, cx + 76, L, cz + 16, B.SAND); T.fenceRing(cx + 44, cz - 16, cx + 76, cz + 16, L + 1, (x, z) => x === cx + 44 && Math.abs(z - cz) <= 1);
+    T.box(cx + 40, L + 1, cz - 30, cx + 80, L + 14, cz - 17, 0); T.box(cx + 45, L + 1, cz - 15, cx + 75, L + 14, cz + 15, 0);
     for (let i = 0; i < 4; i++) T.box(cx + 48, L + 1 + i, cz - 20 - i, cx + 72, L + 1 + i, cz - 20 - i, B.PLANKS);
     T.board(cx + 8, L + 1, cz);
   }); }
