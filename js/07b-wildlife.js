@@ -241,6 +241,22 @@ function horseGait(e, m, sp, dt) {
   e.gaitRock = moving * (w.walk * GAITS.walk.rock * Math.sin(a * 2) + w.trot * GAITS.trot.rock * Math.sin(a * 2) + w.gallop * GAITS.gallop.rock * Math.sin(a + 0.9));
   e.gaitNod = moving * (w.walk * 0.06 * Math.sin(a * 2 + 1) + w.gallop * 0.16 * Math.sin(a + 2.2));
 }
+// Other animals: a natural stride rate (about 1-2.2 strides a second, a little quicker for small critters), modest leg swing,
+// a diagonal trot when slow and a bound when fast (front pair together, hind pair together, with a hop and a body rock).
+// Mule deer pronk (stot): all four hooves leave the ground together in big bouncy hops.
+function wildGait(e, m, sp, dt) {
+  const len = (e.sp && e.sp.len) || 1, small = clamp(1.2 / len, 0.85, 1.4), moving = Math.min(1, sp / 0.6);
+  const hz = clamp(0.8 + sp * 0.16, 0.8, 2.2) * small; e.phase += dt * Math.PI * 2 * hz * (sp < 0.1 ? 0.15 : 1);
+  const a = e.phase, bound = m.legs.length === 4 ? smooth(clamp((sp - 3.5) / 2, 0, 1)) : 0, pronk = e.sp && e.sp.key === "muledeer" ? bound : 0;
+  let hop = 0, rock = 0;
+  if (m.legs.length === 4) { const A = Math.min(0.65, sp * 0.11) * moving, trot = Math.sin(a), fore = Math.sin(a), hind = Math.sin(a + Math.PI * 0.7);
+    const leg = (i, tr) => { const bd = i < 2 ? fore : hind, pk = Math.sin(a) * 0.35; return A * ((1 - bound) * tr + bound * ((1 - pronk) * bd + pronk * pk)); };
+    m.legs[0].rotation.x = leg(0, trot); m.legs[3].rotation.x = leg(3, trot); m.legs[1].rotation.x = leg(1, -trot); m.legs[2].rotation.x = leg(2, -trot);
+    hop = bound * ((1 - pronk) * 0.09 * Math.max(0, Math.sin(a - 0.4)) + pronk * 0.32 * Math.abs(Math.sin(a * 0.5))) * len;
+    rock = bound * (1 - pronk) * 0.1 * Math.sin(a + 1.0); }
+  else if (m.legs.length === 2) { const A = Math.min(0.75, sp * 0.15) * moving; m.legs[0].rotation.x = A * Math.sin(a); m.legs[1].rotation.x = -A * Math.sin(a); hop = Math.abs(Math.sin(a)) * 0.03 * moving; }
+  e.rock = rock; m.g.position.y += hop;
+}
 function horseBody(e, m, sp, dt) {
   m.g.rotation.x = (e.gaitRock || 0); if (e !== P.riding) m.g.position.y += e.gaitBob || 0;
   if (m.neck) { const nod = e.gaitNod || 0; m.neck.rotation.x += nod - (e.prevNod || 0); e.prevNod = nod; }
@@ -250,13 +266,12 @@ function horseBody(e, m, sp, dt) {
 function animateEntity(e, dt) {
   const m = e.mesh, sp = Math.hypot(e.vel.x, e.vel.z);
   m.g.position.copy(e.pos); let dy = e.yaw - m.g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); m.g.rotation.y += dy * Math.min(1, dt * 8);
-  if (m.horse && m.knees) horseGait(e, m, sp, dt); else { e.phase += dt * (2 + sp * 2.2); const sw = Math.min(0.9, sp * 0.13) * Math.sin(e.phase);
-  if (m.legs.length === 4) { m.legs[0].rotation.x = m.legs[3].rotation.x = sw; m.legs[1].rotation.x = m.legs[2].rotation.x = -sw; } else if (m.legs.length === 2) { m.legs[0].rotation.x = sw * 1.5; m.legs[1].rotation.x = -sw * 1.5; } }
+  if (m.horse && m.knees) horseGait(e, m, sp, dt); else wildGait(e, m, sp, dt);
   if (m.segs) m.segs.forEach((s, i) => s.position.x = Math.sin(e.phase * 1.5 + i * 0.9) * 0.08 * (e.state === "tell" ? 0.3 : 1));
   if (m.rattle) m.rattle.position.y = 0.08 + (e.state === "tell" ? Math.abs(Math.sin(G.clock * 40)) * 0.18 : 0);
-  if (m.neck) { const graze = !e.led && sp < 0.3 && e.state !== "tell" && Math.sin(e.phase * 0.2) > 0.3; m.neck.rotation.x += ((e.kind === "horse" ? (graze ? -1.45 : -0.45) : graze ? -0.6 : 0) - m.neck.rotation.x) * Math.min(1, dt * 3); }
+  if (m.neck) { const graze = !e.led && e !== P.riding && sp < 0.3 && e.state !== "tell" && Math.sin(G.clock * 0.3 + (e.gseed ??= Math.random() * 6.3)) > 0.4; m.neck.rotation.x += ((e.kind === "horse" ? (graze ? -1.45 : -0.45) : graze ? -0.6 : 0) - m.neck.rotation.x) * Math.min(1, dt * 3); }
   if (m.tail) m.tail.rotation.z = Math.sin(G.clock * 2 + e.phase) * 0.15;
-  if (m.horse && m.knees) horseBody(e, m, sp, dt); else m.g.rotation.x = e.state === "tell" && e.sp.tell === "rear" ? -0.6 : e.state === "tell" && e.sp.tell === "crouch" ? 0.15 : 0;
+  if (m.horse && m.knees) horseBody(e, m, sp, dt); else m.g.rotation.x = e.state === "tell" && e.sp.tell === "rear" ? -0.6 : e.state === "tell" && e.sp.tell === "crouch" ? 0.15 : (e.rock || 0);
   if (m.eyes) { const on = G.night && e.state !== "flee"; m.eyes[0].visible = m.eyes[1].visible = on; }
 }
 
