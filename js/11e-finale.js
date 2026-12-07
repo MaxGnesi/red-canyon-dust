@@ -46,7 +46,7 @@ function baronEngineMesh() {
 
 // ---------- brass-hat guards ----------
 function makeFinGuard(i) { const c = finPose(), w = toWorld(-2 + i * 3, (i % 2 ? 1 : -1) * 6, c);
-  const o = outfit({ kind: "cowboy", shirt: 0x2a3048, vest: 0x1a1a22, pants: 0x22222a, hat: 0xe8b830, band: 0x8a2a1a, boots: 0x141414, hairLong: false }, 990 + i), g = personMesh(o);
+  const o = outfit({ kind: "cowboy", shirt: 0x2a3048, vest: 0x1a1a22, pants: 0x22222a, hat: 0xe8b830, band: 0x8a2a1a, boots: 0x141414, hairLong: false, angry: true }, 990 + i), g = personMesh(o);
   const e = { kind: "guard", fin: true, pos: new THREE.Vector3(w.x, surfaceY(Math.floor(w.x), Math.floor(w.z)), w.z), vel: new THREE.Vector3(), yaw: 0, hw: 0.35, h: 1.8, mesh: { g }, dizzyT: 0, tiedT: 0, hitT: 0, bubbleY: 2.3, home: { x: w.x, z: w.z } };
   G.scene.add(g); G.entities.push(e); return e; }
 function updateFinGuards(dt) { const hidden = inSmoke(P.pos.x, P.pos.y, P.pos.z);

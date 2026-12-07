@@ -41,19 +41,6 @@ const TR = { on: false, s: 0, sRear: 0, vRear: TRAIN_SPEED, split: false, cars: 
 // ---------- mesh helpers: cylinders, glowing parts, and baking many parts into one mesh (few draw calls) ----------
 function cylMesh(r, h, col, seg = 10, x = 0, y = 0, z = 0, rTop) { const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop ?? r, r, h, seg), new THREE.MeshLambertMaterial({ color: col })); m.position.set(x, y, z); return m; }
 function glowBox(w, h, d, col, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: col })); m.position.set(x, y, z); return m; }
-function bakeGroup(g) {
-  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), BK = { lit: { p: [], n: [], c: [] }, glow: { p: [], n: [], c: [] } }, gone = [], v = new THREE.Vector3();
-  const walk = o => { if (o !== g && o.userData.keep) return; for (const ch of o.children) walk(ch); if (!o.isMesh) return;
-    const m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), nm = new THREE.Matrix3().getNormalMatrix(m), geo = o.geometry, pos = geo.attributes.position, nor = geo.attributes.normal, idx = geo.index;
-    const col = o.material.color, b = o.material.isMeshBasicMaterial ? BK.glow : BK.lit, n = idx ? idx.count : pos.count;
-    for (let i = 0; i < n; i++) { const j = idx ? idx.getX(i) : i; v.fromBufferAttribute(pos, j).applyMatrix4(m); b.p.push(v.x, v.y, v.z); v.fromBufferAttribute(nor, j).applyMatrix3(nm).normalize(); b.n.push(v.x, v.y, v.z); b.c.push(col.r, col.g, col.b); }
-    gone.push(o); };
-  walk(g);
-  for (const o of gone) { o.parent.remove(o); o.geometry.dispose(); o.material.dispose(); }
-  for (const k of ["lit", "glow"]) { const b = BK[k]; if (!b.p.length) continue; const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(b.p, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(b.n, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(b.c, 3));
-    g.add(new THREE.Mesh(geo, k === "lit" ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshBasicMaterial({ vertexColors: true }))); }
-  return g; }
 // one axle: two spoked wheels with hubs; it spins as the train rolls
 function axleMesh(r, z, rim, spoke, y = r) { const a = new THREE.Group(); a.position.set(0, y, z); a.userData.r = r;
   const bar = cylMesh(0.06, 2.1, 0x222222, 6); bar.rotation.z = Math.PI / 2; a.add(bar);
@@ -170,7 +157,7 @@ function startTrain() { if (TR.on) return; TR.on = true; const N = TRACK.samples
   let best = 0, bd = -1; for (let i = 0; i < N; i += 20) { const d = Math.hypot(TRACK.samples[i].x - P.pos.x, TRACK.samples[i].z - P.pos.z); if (d > bd) { bd = d; best = i; } }
   TR.s = best; TR.sRear = best; TR.split = false; TR.vRear = TRAIN_SPEED; TR.vaultOpen = false; TR.looted = false;
   TR.cars = CARS.map(k => { const m = carMesh(k); G.scene.add(m); return m; });
-  TR.guards = [0, 1].map(i => { const o = outfit({ shirt: 0x2a3048, vest: 0x1a1a22, pants: 0x22222a, hat: 0x18181c, band: 0xd9b44a, boots: 0x141414 }, 970 + i), g = personMesh(o);
+  TR.guards = [0, 1].map(i => { const o = outfit({ shirt: 0x2a3048, vest: 0x1a1a22, pants: 0x22222a, hat: 0x18181c, band: 0xd9b44a, boots: 0x141414, angry: true }, 970 + i), g = personMesh(o);
     const e = { kind: "guard", train: true, pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, hw: 0.35, h: 1.8, mesh: { g }, u: 2 * 8 + (i ? 2 : -2), dir: i ? 1 : -1, dizzyT: 0, tiedT: 0, alert: false, bubbleY: 2.3 };
     G.scene.add(g); G.entities.push(e); return e; }); }
 function toLocal(p, c) { const rx = p.x - c.x, rz = p.z - c.z; return { a: -(rx * c.dx + rz * c.dz), s: rx * -c.dz + rz * c.dx }; }   // a: along (toward the back = +), s: side

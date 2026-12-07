@@ -18,24 +18,24 @@ const SPECIES = {
   quarter:   { name: "Quarter horse", regions: [], herd: [1, 1], time: "day", speed: 10, flee: 0, lasso: true, hunt: "never", hp: 20, w: 0, fact: "Quarter horses are the fastest sprinters of all horses." },
   longhorn:  { name: "Longhorn cow", regions: ["wy", "nm"], herd: [3, 6], time: "any", speed: 3.2, herdAway: 7, lasso: true, hunt: "never", hp: 16, w: 3, len: 1.8, ht: 0.95, legH: 0.6, col: 0xa0522d, col2: 0xf0e6d6, horns: "longhorn", patch: 0xf0e6d6, fact: "Texas longhorns could walk hundreds of miles on cattle drives, and their horns can be over 2 m wide tip to tip!" },
   bison:     { name: "Plains bison", regions: ["wy", "mt"], herd: [4, 8], time: "day", speed: 5, herdAway: 5, charge: 4.5, dmg: 3, tell: "paw", hunt: "game", hp: 40, w: 3, len: 2.4, ht: 1.3, legH: 0.6, col: 0x4a3221, col2: 0x7a5636, hump: true, horns: "short", drops: [["bison wool tuft", 1], ["bison hide", 1]], fact: "Bison went from tens of millions to fewer than about 1,000 by the late 1880s. Yellowstone kept the only herd that stayed wild." },
-  pronghorn: { name: "Pronghorn", regions: ["wy", "nm"], herd: [3, 6], time: "day", speed: 15, flee: 16, lasso: true, hunt: "game", hp: 10, w: 2, len: 1.3, ht: 0.75, legH: 0.75, col: 0xc68a4a, col2: 0xffffff, horns: "prong", drops: [["pronghorn hide", 1]], fact: "Pronghorn are the fastest land animals in North America, about 88 km/h, and they aren't true antelope!" },
-  elk:       { name: "Elk", regions: ["mt"], herd: [3, 6], time: "any", speed: 9, flee: 14, lasso: true, hunt: "game", hp: 24, w: 3, len: 2.0, ht: 1.1, legH: 0.95, col: 0x8b5a2b, col2: 0xd9c49a, horns: "antler", drops: [["elk antler", 1], ["elk hide", 1]], fact: "Bull elk 'bugle' with a high whistling call in autumn." },
+  pronghorn: { name: "Pronghorn", regions: ["wy", "nm"], herd: [3, 6], time: "day", speed: 15, flee: 16, lasso: true, hunt: "game", hp: 10, w: 2, len: 1.25, ht: 0.6, legH: 0.85, col: 0xc68a4a, col2: 0xffffff, horns: "prong", drops: [["pronghorn hide", 1]], fact: "Pronghorn are the fastest land animals in North America, about 88 km/h, and they aren't true antelope!" },
+  elk:       { name: "Elk", regions: ["mt"], herd: [3, 6], time: "any", speed: 9, flee: 14, lasso: true, hunt: "game", hp: 24, w: 3, len: 1.9, ht: 0.86, legH: 1.1, col: 0x8b5a2b, col2: 0xd9c49a, horns: "antler", drops: [["elk antler", 1], ["elk hide", 1]], fact: "Bull elk 'bugle' with a high whistling call in autumn." },
   bighorn:   { name: "Bighorn sheep", regions: ["mt"], herd: [2, 5], time: "day", speed: 8, flee: 12, hunt: "game", hp: 14, w: 1, len: 1.3, ht: 0.8, legH: 0.6, col: 0x8a7560, col2: 0xede6d6, horns: "curl", drops: [["bighorn horn", 1]], fact: "Bighorn sheep can balance on ledges only 5 cm wide." },
-  grizzly:   { name: "Grizzly bear", regions: ["mt"], herd: [1, 1], time: "any", speed: 6, charge: 9, dmg: 3, tell: "rear", hunt: "predator", hp: 50, w: 1, len: 1.9, ht: 1.1, legH: 0.55, col: 0x6b4a2e, col2: 0xa88b5f, hump: true, ears: true, danger: true, drops: [["grizzly pelt", 1]], fact: "A grizzly's shoulder hump is a big muscle for digging. Rangers say: stay at least 100 yards away!" },
-  wolf:      { name: "Timber wolf", regions: ["mt"], herd: [2, 4], time: "night", speed: 7, charge: 10, dmg: 2, tell: "crouch", hunt: "predator", hp: 12, w: 2, len: 1.3, ht: 0.6, legH: 0.6, col: 0x8a8a8a, col2: 0x5a5a5a, ears: true, eyes: true, tail: true, drops: [["wolf pelt", 1]], fact: "Wolves live in family packs and howl to find each other." },
+  grizzly:   { name: "Grizzly bear", regions: ["mt"], herd: [1, 1], time: "any", speed: 6, charge: 9, dmg: 3, tell: "rear", hunt: "predator", hp: 50, w: 1, len: 1.9, ht: 1.1, legH: 0.55, col: 0x6b4a2e, col2: 0xa88b5f, hump: true, ears: true, danger: true, drops: [["grizzly pelt", 1]], muzzle: 0xa88b5f, fact: "A grizzly's shoulder hump is a big muscle for digging. Rangers say: stay at least 100 yards away!" },
+  wolf:      { name: "Timber wolf", regions: ["mt"], herd: [2, 4], time: "night", speed: 7, charge: 10, dmg: 2, tell: "crouch", hunt: "predator", hp: 12, w: 2, len: 1.3, ht: 0.6, legH: 0.6, col: 0x8a8a8a, col2: 0x5a5a5a, ears: true, eyes: true, tail: true, drops: [["wolf pelt", 1]], snout: true, fact: "Wolves live in family packs and howl to find each other." },
   beaver:    { name: "Beaver", regions: ["mt"], herd: [1, 2], time: "any", speed: 2.5, flee: 4, nearWater: true, hunt: "game", hp: 6, w: 2, len: 0.8, ht: 0.35, legH: 0.12, col: 0x5a3a22, col2: 0x2a1a10, tail: "flat", drops: [["beaver pelt", 1]], fact: "Beaver dams make ponds and wetlands that help many other animals." },
   prairiedog:{ name: "Prairie dog", regions: ["wy"], herd: [3, 6], time: "day", speed: 4, flee: 6, small: true, hunt: "never", hp: 3, w: 2, len: 0.35, ht: 0.25, legH: 0.08, col: 0xb89466, col2: 0x8a6a46, fact: "Prairie dogs have different alarm calls for hawks, coyotes and people." },
-  coyote:    { name: "Coyote", regions: ["az", "nm", "wy"], herd: [1, 3], time: "night", speed: 7, charge: 9, dmg: 2, tell: "crouch", hunt: "predator", hp: 10, w: 2, len: 1.1, ht: 0.55, legH: 0.55, col: 0xa88a63, col2: 0xd8c8a8, ears: true, eyes: true, tail: true, drops: [["coyote pelt", 1]], fact: "Coyotes 'sing' in yips and howls to keep track of their families." },
+  coyote:    { name: "Coyote", regions: ["az", "nm", "wy"], herd: [1, 3], time: "night", speed: 7, charge: 9, dmg: 2, tell: "crouch", hunt: "predator", hp: 10, w: 2, len: 1.1, ht: 0.55, legH: 0.55, col: 0xa88a63, col2: 0xd8c8a8, ears: true, eyes: true, tail: true, drops: [["coyote pelt", 1]], snout: true, fact: "Coyotes 'sing' in yips and howls to keep track of their families." },
   javelina:  { name: "Javelina", regions: ["az"], herd: [3, 6], time: "any", speed: 5, flee: 5, hunt: "game", hp: 10, w: 2, len: 1.0, ht: 0.5, legH: 0.3, col: 0x4a4440, col2: 0xbdb6a8, collar: true, drops: [["javelina hide", 1]], fact: "Javelinas aren't pigs! They can even eat spiny prickly pear cactus." },
   roadrunner:{ name: "Roadrunner", regions: ["az", "nm"], herd: [1, 1], time: "day", speed: 10, flee: 6, bird: true, hunt: "never", hp: 3, w: 2, len: 0.55, ht: 0.3, legH: 0.25, col: 0x6b5a45, col2: 0x2f6f7a, fact: "Roadrunners can run about 30 km/h. The roadrunner is New Mexico's state bird." },
   rattlesnake:{ name: "Rattlesnake", regions: ["az", "nm", "wy"], herd: [1, 1], time: "any", speed: 0.6, charge: 0, strike: 2.2, dmg: 2, tell: "rattle", snake: true, hunt: "predator", hp: 4, w: 2, len: 1.2, ht: 0.12, legH: 0, col: 0x9c8a6a, col2: 0x3b2e20, drops: [["rattlesnake rattle", 1]], fact: "A rattle means 'back away!' Rattlesnakes only strike when they feel cornered." },
-  muledeer:  { name: "Mule deer", regions: ["nm", "az"], herd: [2, 4], time: "any", speed: 9, flee: 12, lasso: true, hunt: "game", hp: 12, w: 2, len: 1.5, ht: 0.8, legH: 0.8, col: 0x8a7a66, col2: 0xffffff, horns: "antler", ears: true, drops: [["deer hide", 1]], fact: "Mule deer are named for their big mule-like ears. They bounce away on all four legs at once!" },
-  blackbear: { name: "Black bear", regions: ["nm"], herd: [1, 1], time: "any", speed: 5, flee: 9, hunt: "predator", hp: 30, w: 1, len: 1.6, ht: 0.9, legH: 0.5, col: 0x1e1a18, col2: 0x8b5a2b, ears: true, drops: [["bear pelt", 1]], fact: "Many 'black' bears are actually brown or cinnamon coloured." },
+  muledeer:  { name: "Mule deer", regions: ["nm", "az"], herd: [2, 4], time: "any", speed: 9, flee: 12, lasso: true, hunt: "game", hp: 12, w: 2, len: 1.45, ht: 0.66, legH: 0.92, col: 0x8a7a66, col2: 0xffffff, horns: "antler", ears: true, drops: [["deer hide", 1]], fact: "Mule deer are named for their big mule-like ears. They bounce away on all four legs at once!" },
+  blackbear: { name: "Black bear", regions: ["nm"], herd: [1, 1], time: "any", speed: 5, flee: 9, hunt: "predator", hp: 30, w: 1, len: 1.6, ht: 0.9, legH: 0.5, col: 0x1e1a18, col2: 0x8b5a2b, ears: true, drops: [["bear pelt", 1]], muzzle: 0x9a7a56, fact: "Many 'black' bears are actually brown or cinnamon coloured." },
   // legendary: rare, study only (spyglass), never hunted or lassoed
   whitebison:{ name: "White bison", regions: ["wy"], herd: [1, 1], time: "day", speed: 4, flee: 8, legendary: true, hunt: "never", hp: 99, w: 0.05, len: 2.4, ht: 1.3, legH: 0.6, col: 0xf4f0e6, col2: 0xe0d8c8, hump: true, horns: "short", fact: "A white bison is extremely rare. It is sacred to the Lakota and many other Plains nations, so we only watch it, with respect." },
   wolverine: { name: "Wolverine", regions: ["mt"], herd: [1, 1], time: "any", speed: 7, flee: 14, legendary: true, hunt: "never", hp: 99, w: 0.05, len: 0.9, ht: 0.45, legH: 0.3, col: 0x3a2a1f, col2: 0xc49a5a, fact: "Wolverines are rare and secretive. One can roam hundreds of kilometres." },
   jaguar:    { name: "Jaguar", regions: ["az"], herd: [1, 1], time: "night", speed: 7, flee: 14, legendary: true, hunt: "never", hp: 99, w: 0.05, len: 1.6, ht: 0.7, legH: 0.5, col: 0xd9a441, col2: 0x1e1a18, ears: true, tail: true, spots: true, fact: "Jaguars once lived in Arizona, and a few still visit from Mexico today." },
-  graywolf:  { name: "Mexican gray wolf", regions: ["nm", "az"], herd: [1, 1], time: "night", speed: 7, flee: 14, legendary: true, hunt: "never", hp: 99, w: 0.05, len: 1.3, ht: 0.62, legH: 0.6, col: 0x8a7a6a, col2: 0xc9b79a, ears: true, tail: true, eyes: true, fact: "Mexican gray wolves nearly disappeared, and have been returning to the wild since 1998." },
+  graywolf:  { name: "Mexican gray wolf", regions: ["nm", "az"], herd: [1, 1], time: "night", speed: 7, flee: 14, legendary: true, hunt: "never", hp: 99, w: 0.05, len: 1.3, ht: 0.62, legH: 0.6, col: 0x8a7a6a, col2: 0xc9b79a, ears: true, tail: true, eyes: true, snout: true, fact: "Mexican gray wolves nearly disappeared, and have been returning to the wild since 1998." },
 };
 for (const [k, s] of Object.entries(SPECIES)) s.key = k;
 const PRICES = { "coyote pelt": 3, "wolf pelt": 5, "grizzly pelt": 15, "bear pelt": 10, "beaver pelt": 4, "bison hide": 8, "bison wool tuft": 2, "elk hide": 5, "elk antler": 4,
@@ -49,8 +49,10 @@ function buildQuadruped(o) {
     m.segs = []; for (let i = 0; i < 8; i++) { const s = boxMesh(0.16, 0.12, 0.18, i % 2 ? col2 : col, 0, 0.06, -0.5 + i * 0.16); g.add(s); m.segs.push(s); }
     m.rattle = boxMesh(0.1, 0.1, 0.12, 0xd8c8a0, 0, 0.08, 0.82); g.add(m.rattle); m.head = boxMesh(0.2, 0.12, 0.22, col, 0, 0.07, -0.66); g.add(m.head); return m; }
   if (o.bird) { g.add(boxMesh(0.22, 0.22, 0.4, col, 0, 0.4, 0)); m.head = boxMesh(0.14, 0.14, 0.2, col, 0, 0.6, -0.24); g.add(m.head); g.add(boxMesh(0.04, 0.04, 0.16, 0x333333, 0, 0.6, -0.4));
-    g.add(boxMesh(0.06, 0.08, 0.04, col2, 0.07, 0.62, -0.22)); const t = boxMesh(0.08, 0.06, 0.5, col, 0, 0.5, 0.42); t.rotation.x = -0.4; g.add(t);
-    for (const s of [-0.06, 0.06]) { const lg = new THREE.Group(); lg.position.set(s, 0.3, 0); lg.add(boxMesh(0.03, 0.3, 0.03, 0x7a6a40, 0, -0.15, 0)); g.add(lg); m.legs.push(lg); } return m; }
+    g.add(boxMesh(0.06, 0.08, 0.04, col2, 0.07, 0.62, -0.22)); const t = boxMesh(0.09, 0.05, 0.5, col, 0, 0.5, 0.42); t.rotation.x = -0.4; g.add(t); const tt = boxMesh(0.1, 0.04, 0.14, col2, 0, 0.6, 0.66); tt.rotation.x = -0.4; g.add(tt);
+    for (const sx of [-1, 1]) { g.add(boxMesh(0.02, 0.05, 0.05, 0xffffff, sx * 0.072, 0.63, -0.27), boxMesh(0.025, 0.03, 0.03, 0x111111, sx * 0.075, 0.63, -0.285), boxMesh(0.02, 0.04, 0.08, 0xe8702a, sx * 0.071, 0.62, -0.2)); }
+    for (let i = 0; i < 3; i++) { const c = boxMesh(0.05, 0.12 + i * 0.03, 0.05, i === 2 ? col2 : 0x2a2a30, 0, 0.72 + i * 0.03, -0.26 + i * 0.07); c.rotation.x = 0.5; g.add(c); }
+    for (const s of [-0.06, 0.06]) { const lg = new THREE.Group(); lg.position.set(s, 0.3, 0); lg.add(boxMesh(0.03, 0.3, 0.03, 0x7a6a40, 0, -0.15, 0), boxMesh(0.08, 0.02, 0.1, 0x7a6a40, 0, -0.29, -0.02)); g.add(lg); m.legs.push(lg); } return bakeRig(g, m.legs), m; }
   const body = boxMesh(w * (o.wide ? 1.15 : 1), Hh, L, col, 0, bodyY, 0); g.add(body);
   if (o.patch) { g.add(boxMesh(w + 0.02, Hh * 0.6, L * 0.3, o.patch, 0, bodyY + 0.1, -L * 0.15)); g.add(boxMesh(w + 0.02, Hh * 0.5, L * 0.22, o.patch, 0, bodyY - 0.05, L * 0.3)); }
   if (o.spots) for (let i = 0; i < 6; i++) g.add(boxMesh(w + 0.02, 0.12, 0.14, col2, 0, bodyY + (i % 2 ? 0.15 : -0.12), -L / 2 + 0.2 + i * L / 7));
@@ -58,7 +60,7 @@ function buildQuadruped(o) {
   if (o.collar) g.add(boxMesh(w + 0.04, Hh * 0.5, 0.1, col2, 0, bodyY + 0.05, -L * 0.36));
   // neck + head (horses get a long raised neck)
   const neck = new THREE.Group(); neck.position.set(0, bodyY + Hh * 0.25, -L / 2 + 0.1); g.add(neck);
-  const nl = o.neck ? 0.9 : 0.3, hs = Math.max(0.22, Hh * 0.45);
+  const deer = o.horns === "antler" || o.horns === "prong", nl = o.neck ? 0.9 : deer ? 0.6 : 0.3, hs = Math.max(0.22, Hh * 0.45);
   const nk = boxMesh(w * 0.6, nl, w * 0.6, col, 0, nl / 2, -0.05); neck.add(nk); if (o.neck) neck.rotation.x = 0.45;
   const head = boxMesh(hs * 0.9, hs, (o.neck ? 0.7 : hs * 1.5), o.hump ? col2 : col, 0, nl, -(o.neck ? 0.25 : hs * 0.6)); neck.add(head); m.head = head;
   if (o.mane) neck.add(boxMesh(0.08, nl, 0.18, col2, 0, nl / 2, 0.2));
@@ -66,15 +68,53 @@ function buildQuadruped(o) {
   if (o.longEars) for (const s of [-1, 1]) { const ear = boxMesh(0.08, 0.34, 0.06, col, s * hs * 0.3, nl + hs * 0.75, 0.05); ear.rotation.z = s * -0.25; neck.add(ear); }
   if (o.muzzle) neck.add(boxMesh(hs * 0.92, hs * 0.5, 0.2, o.muzzle, 0, nl - hs * 0.2, -(o.neck ? 0.55 : hs * 1.2)));
   if (o.eyes) { m.eyes = []; for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.02), new THREE.MeshBasicMaterial({ color: 0xffe14a })); e.position.set(s * hs * 0.25, nl + 0.06, -(hs * 0.6) - hs * 0.76); e.visible = false; neck.add(e); m.eyes.push(e); } }
-  if (o.horns === "longhorn") { neck.add(boxMesh(1.4, 0.07, 0.07, 0xe8e0c8, 0, nl + hs * 0.5, -0.1)); for (const s of [-1, 1]) neck.add(boxMesh(0.07, 0.2, 0.07, 0xe8e0c8, s * 0.7, nl + hs * 0.5 + 0.1, -0.1)); }
-  else if (o.horns === "short") for (const s of [-1, 1]) neck.add(boxMesh(0.08, 0.16, 0.08, 0x2a2018, s * hs * 0.55, nl + hs * 0.45, -0.2));
-  else if (o.horns === "prong") for (const s of [-1, 1]) neck.add(boxMesh(0.05, 0.26, 0.05, 0x1e1a18, s * hs * 0.25, nl + hs * 0.7, -0.05));
-  else if (o.horns === "curl") for (const s of [-1, 1]) { neck.add(boxMesh(0.12, 0.2, 0.2, 0xc8b894, s * hs * 0.5, nl + hs * 0.3, 0.05)); }
-  else if (o.horns === "antler") for (const s of [-1, 1]) { neck.add(boxMesh(0.05, 0.5, 0.05, 0xd8c8a0, s * hs * 0.35, nl + hs * 0.8, 0)); neck.add(boxMesh(0.05, 0.05, 0.35, 0xd8c8a0, s * hs * 0.35, nl + hs * 0.9, 0.05)); neck.add(boxMesh(0.25, 0.05, 0.05, 0xd8c8a0, s * hs * 0.5, nl + hs * 1.0, 0)); }
+  const hw = hs * 0.9, hd = o.neck ? 0.7 : hs * 1.5, hz = -(o.neck ? 0.25 : hs * 0.6), front = hz - hd / 2, horn = 0xe8e0c8;
+  if (o.horns === "longhorn") for (const s of [-1, 1]) { const span = o.bull ? 0.75 : 1;                                   // out, sweeping forward and up, dark tips
+    neck.add(boxMesh(0.16, 0.12, 0.12, horn, s * (hw / 2 + 0.06), nl + hs * 0.42, hz + 0.08));
+    const a = boxMesh(0.36 * span, 0.09, 0.09, horn, s * (hw / 2 + 0.06 + 0.18 * span), nl + hs * 0.45 + 0.02, hz + 0.06); a.rotation.z = s * 0.12; a.rotation.y = s * 0.15; neck.add(a);
+    const b = boxMesh(0.3 * span, 0.075, 0.075, horn, s * (hw / 2 + 0.06 + 0.5 * span), nl + hs * 0.45 + 0.05, hz - 0.03); b.rotation.z = s * 0.2; b.rotation.y = s * 0.25; neck.add(b);
+    const c = boxMesh(0.18 * span, 0.065, 0.065, horn, s * (hw / 2 + 0.06 + 0.72 * span), nl + hs * 0.45 + 0.13, hz - 0.08); c.rotation.z = s * 0.75; c.rotation.y = s * 0.3; neck.add(c);
+    const tip = boxMesh(0.08 * span, 0.055, 0.055, 0x2a2018, s * (hw / 2 + 0.06 + 0.79 * span), nl + hs * 0.45 + 0.2, hz - 0.1); tip.rotation.z = s * 1.0; tip.rotation.y = s * 0.3; neck.add(tip); }
+  else if (o.horns === "short") for (const s of [-1, 1]) { const hc = o.hump ? 0x1a1410 : 0x2a2018;                     // curve out, then up
+    neck.add(boxMesh(0.16, 0.08, 0.08, hc, s * (hw / 2 + 0.06), nl + hs * 0.38, hz + 0.05)); const u = boxMesh(0.07, 0.16, 0.07, hc, s * (hw / 2 + 0.13), nl + hs * 0.38 + 0.09, hz + 0.02); u.rotation.z = s * -0.3; neck.add(u); }
+  else if (o.horns === "prong") for (const s of [-1, 1]) { neck.add(boxMesh(0.05, 0.26, 0.05, 0x1e1a18, s * hs * 0.25, nl + hs * 0.7, -0.05), boxMesh(0.04, 0.04, 0.1, 0x1e1a18, s * hs * 0.25, nl + hs * 0.65, -0.12)); }
+  else if (o.horns === "curl") for (const s of [-1, 1]) { neck.add(boxMesh(0.14, 0.22, 0.24, 0xc8b894, s * hs * 0.5, nl + hs * 0.35, hz + 0.1), boxMesh(0.12, 0.2, 0.12, 0xc8b894, s * hs * 0.62, nl + hs * 0.05, hz + 0.24), boxMesh(0.1, 0.12, 0.12, 0xb8a884, s * hs * 0.64, nl - hs * 0.18, hz + 0.12)); }
+  else if (o.horns === "antler") { const big = L >= 1.8; for (const s of [-1, 1]) { const ac = 0xd8c8a0, x0 = s * hs * 0.32, y0 = nl + hs * 0.55;     // main beam sweeping up and back, with forward tines
+    const b1 = boxMesh(0.06, 0.4, 0.06, ac, x0 + s * 0.05, y0 + 0.18, hz + 0.18); b1.rotation.z = s * -0.35; b1.rotation.x = 0.55; neck.add(b1);
+    const b2 = boxMesh(0.055, big ? 0.45 : 0.32, 0.055, ac, x0 + s * 0.16, y0 + (big ? 0.56 : 0.46), hz + 0.32); b2.rotation.z = s * -0.15; b2.rotation.x = 0.8; neck.add(b2);
+    for (let i = 0; i < (big ? 4 : 2); i++) { const t = boxMesh(0.04, 0.04, (big ? 0.26 : 0.18) - i * 0.03, ac, x0 + s * (0.08 + i * 0.05), y0 + 0.12 + i * (big ? 0.17 : 0.2), hz + 0.08 + i * 0.13); t.rotation.x = 0.75; neck.add(t); }
+    neck.add(boxMesh(0.07, 0.05, 0.07, 0x8a7a5a, x0, y0, hz + 0.12)); } }
   if (o.tail === "flat") g.add(boxMesh(0.26, 0.06, 0.4, col2, 0, legH + 0.05, L / 2 + 0.2));
-  else if (o.tail || o.mane) { const t = boxMesh(0.12, o.mane ? 0.7 : 0.4, 0.12, col2, 0, bodyY - 0.1, L / 2 + 0.05); t.rotation.x = 0.3; g.add(t); m.tail = t; }
-  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const lg = new THREE.Group(); lg.position.set(sx * (w / 2 - 0.08), legH, sz * (L / 2 - 0.15)); if (legH > 0.05) lg.add(boxMesh(0.14, legH, 0.14, legCol, 0, -legH / 2, 0)); g.add(lg); m.legs.push(lg); }
-  m.neck = neck; return m; }
+  else if (o.tail || o.mane || o.hump || o.horns) { const t = new THREE.Group(); t.position.set(0, bodyY + Hh * 0.3, L / 2); g.add(t); m.tail = t;
+    if (o.tail === true && o.ears && !o.spots) { t.rotation.x = -0.75; t.add(boxMesh(0.14, 0.24, 0.14, col, 0, -0.12, 0), boxMesh(0.2, 0.26, 0.19, col, 0, -0.34, 0), boxMesh(0.16, 0.16, 0.15, col2, 0, -0.53, 0)); }   // bushy wolf / coyote tail
+    else if (o.spots) { t.rotation.x = -0.5; t.add(boxMesh(0.09, 0.6, 0.09, col, 0, -0.3, 0), boxMesh(0.1, 0.12, 0.1, 0x1e1a18, 0, -0.64, 0)); }
+    else { t.rotation.x = -0.2; t.add(boxMesh(0.06, Hh * 0.55, 0.06, col, 0, -Hh * 0.27, 0), boxMesh(0.12, 0.2, 0.12, o.hump ? col2 : shadeHex(col2 === col ? col : col2, 0.6), 0, -Hh * 0.55 - 0.08, 0)); } }  // thin tail with a tuft
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const lg = new THREE.Group(); lg.position.set(sx * (w / 2 - 0.08), legH, sz * (L / 2 - 0.15)); if (legH > 0.05) { const th = o.hump || o.bull ? 0.2 : 0.14; lg.add(boxMesh(th, legH, th, legCol, 0, -legH / 2, 0));
+      lg.add(boxMesh(th + 0.03, Math.min(0.1, legH * 0.25), th + 0.04, (o.horns || o.collar) ? 0x221a14 : shadeHex(legCol, 0.55), 0, -legH + Math.min(0.05, legH * 0.125), -0.01));
+      if (o.hump && o.horns === "short" && sz < 0) lg.add(boxMesh(th + 0.08, legH * 0.45, th + 0.08, col2, 0, -legH * 0.22, 0)); }                                     // bison: shaggy "chaps" on the front legs
+    g.add(lg); m.legs.push(lg); }
+  // face: eyes with pupils and a glint, a dark nose, ears (cattle ears stick out sideways)
+  const ey = nl + hs * 0.16, ez = front + Math.min(0.12, hd * 0.25), fierce = o.bull;
+  for (const s of [-1, 1]) { neck.add(boxMesh(0.02, 0.06, 0.07, fierce ? 0xf0d8c0 : 0xf4efe6, s * (hw / 2 + 0.006), ey, ez), boxMesh(0.024, 0.05, 0.04, fierce ? 0x6a0e08 : 0x120c08, s * (hw / 2 + 0.012), ey - 0.005, ez - 0.012), boxMesh(0.026, 0.018, 0.018, 0xffffff, s * (hw / 2 + 0.016), ey + 0.012, ez - 0.022));
+    if (fierce) { const br = boxMesh(0.03, 0.04, 0.12, shadeHex(col, 0.7), s * (hw / 2 + 0.01), ey + 0.05, ez); br.rotation.x = s * 0; br.rotation.z = s * 0.4; neck.add(br); }
+    if (!o.ears && !o.longEars && !o.small && Hh > 0.4) { const ear = boxMesh(0.15, 0.06, 0.09, col, s * (hw / 2 + 0.07), nl + hs * 0.3, hz + hd * 0.3); ear.rotation.z = s * -0.25; neck.add(ear); } }
+  if (o.snout) { neck.add(boxMesh(hw * 0.55, hs * 0.48, 0.26, o.col2, 0, nl - hs * 0.2, front - 0.12)); neck.add(boxMesh(hw * 0.3, hs * 0.22, 0.06, 0x141010, 0, nl - hs * 0.06, front - 0.26)); }
+  else if (!o.muzzle) neck.add(boxMesh(hw * 0.72, hs * 0.38, 0.05, shadeHex(col, o.hump ? 0.45 : 0.5), 0, nl - hs * 0.12, front - 0.02));
+  for (const s of [-1, 1]) if (!o.snout) neck.add(boxMesh(0.04, 0.04, 0.02, 0x0e0a08, s * hw * 0.17, nl - hs * 0.08, front - (o.muzzle ? 0.12 : 0.05)));
+  if (o.bull) { neck.add(boxMesh(hw + 0.06, 0.08, 0.12, shadeHex(col, 0.8), 0, ey + 0.08, ez + 0.02));                                                     // brow ridge
+    const ring = new THREE.Group(); ring.position.set(0, nl - hs * 0.26, front - 0.14); ring.add(boxMesh(0.16, 0.03, 0.03, 0xe8b830, 0, -0.06, 0), boxMesh(0.03, 0.1, 0.03, 0xe8b830, -0.07, 0, 0), boxMesh(0.03, 0.1, 0.03, 0xe8b830, 0.07, 0, 0)); neck.add(ring);
+    g.add(boxMesh(w * 1.18, Hh * 0.8, L * 0.34, col, 0, bodyY + Hh * 0.1, -L * 0.24));                                                                       // big shoulders
+    g.add(boxMesh(0.14, 0.34, 0.5, col2, 0, legH + 0.02, -L / 2 + 0.12)); }                                                                                 // dewlap
+  if (o.horns === "longhorn" && !o.bull) g.add(boxMesh(0.12, 0.28, 0.42, col, 0, legH + 0.08, -L / 2 + 0.14));
+  if (o.hump && o.horns === "short") { // bison: a big woolly cape over the front half, a beard and a wool cap; the back half stays sleek
+    g.add(boxMesh(w * 1.2, Hh * 1.02, L * 0.46, shadeHex(col2, 0.85), 0, bodyY + Hh * 0.04, -L * 0.22));
+    for (let i = 0; i < 5; i++) g.add(boxMesh(w * (1.05 - (i % 2) * 0.15), 0.18, 0.16, shadeHex(col2, 0.78 + (i % 2) * 0.1), 0, bodyY - Hh * 0.55, -L * 0.42 + i * 0.12));   // shaggy fringe under the chest
+    g.add(boxMesh(w * 1.24, 0.14, 0.1, shadeHex(col2, 0.95), 0, bodyY + Hh * 0.2, -L * 0.45 + 0.02));
+    neck.add(boxMesh(hw + 0.1, hs * 0.55, hd * 0.6, col2, 0, nl + hs * 0.38, hz + hd * 0.18), boxMesh(hw * 0.6, hs * 0.75, 0.2, col2, 0, nl - hs * 0.75, front + 0.18)); }
+  m.neck = neck; if (m.eyes) m.eyes.forEach(e => e.userData.keep = true);
+  if (o.hump && o.horns === "short") neck.position.y -= Hh * 0.22;
+  return bakeRig(g, [...m.legs, neck, m.tail]), m; }
+function shadeHex(c, f) { const r = Math.min(255, ((c >> 16) & 255) * f), gg = Math.min(255, ((c >> 8) & 255) * f), b = Math.min(255, (c & 255) * f); return (r << 16) | (gg << 8) | b; }
 
 // ---------- Spawning around the player ----------
 let spawnT = 0;
@@ -183,7 +223,7 @@ function animateEntity(e, dt) {
   if (m.legs.length === 4) { m.legs[0].rotation.x = m.legs[3].rotation.x = sw; m.legs[1].rotation.x = m.legs[2].rotation.x = -sw; } else if (m.legs.length === 2) { m.legs[0].rotation.x = sw * 1.5; m.legs[1].rotation.x = -sw * 1.5; }
   if (m.segs) m.segs.forEach((s, i) => s.position.x = Math.sin(e.phase * 1.5 + i * 0.9) * 0.08 * (e.state === "tell" ? 0.3 : 1));
   if (m.rattle) m.rattle.position.y = 0.08 + (e.state === "tell" ? Math.abs(Math.sin(G.clock * 40)) * 0.18 : 0);
-  if (m.neck) { const graze = !e.led && sp < 0.3 && e.state !== "tell" && Math.sin(e.phase * 0.2) > 0.3; m.neck.rotation.x += ((e.kind === "horse" ? (graze ? 1.6 : 0.45) : graze ? 0.6 : 0) - m.neck.rotation.x) * Math.min(1, dt * 3); }
+  if (m.neck) { const graze = !e.led && sp < 0.3 && e.state !== "tell" && Math.sin(e.phase * 0.2) > 0.3; m.neck.rotation.x += ((e.kind === "horse" ? (graze ? -1.45 : -0.45) : graze ? -0.6 : 0) - m.neck.rotation.x) * Math.min(1, dt * 3); }
   if (m.tail) m.tail.rotation.z = Math.sin(G.clock * 2 + e.phase) * 0.15;
   m.g.rotation.x = e.state === "tell" && e.sp.tell === "rear" ? -0.6 : e.state === "tell" && e.sp.tell === "crouch" ? 0.15 : 0;
   if (m.eyes) { const on = G.night && e.state !== "flee"; m.eyes[0].visible = m.eyes[1].visible = on; }

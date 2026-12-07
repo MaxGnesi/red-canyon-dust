@@ -19,6 +19,9 @@
   #cross { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; border-radius: 50%; mask: radial-gradient(circle, transparent 7px, #000 8px); -webkit-mask: radial-gradient(circle, transparent 7px, #000 8px); }
   #cross::before, #cross::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 2px #000; }
   #dot { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: #fff; border-radius: 50%; box-shadow: 0 0 3px #000; }
+  #dot::before, #dot::after { content: ""; position: absolute; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
+  #dot::before { left: 1px; top: -9px; width: 2px; height: 22px; background: linear-gradient(to bottom, #fff 0 32%, transparent 32% 68%, #fff 68%); }
+  #dot::after { top: 1px; left: -9px; height: 2px; width: 22px; background: linear-gradient(to right, #fff 0 32%, transparent 32% 68%, #fff 68%); }
   .tag { background: var(--wood); border: 2px solid #c8963e; border-radius: 10px; padding: 6px 12px; font-size: 18px; text-shadow: 0 1px 2px #000; }
   #topleft { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 6px; max-width: 46vw; }
   #gold { color: var(--gold); font-weight: bold; }
@@ -121,7 +124,8 @@
 <input type="file" id="importFile" accept="application/json,.json" style="display:none">
 <div id="loading"><h1 class="logo">RED CANYON DUST</h1><div class="sub">A voxel Wild West adventure</div><div id="loadtxt">Saddling up…</div></div>
 <div id="title"><h1 class="logo">RED CANYON DUST</h1><div class="sub">Ride the frontier as the Canyon Mask. Choose your hero:</div><div id="chars"></div><button id="playBtn">▶ Start the adventure</button> <button id="titleHelp" onclick="openHelp()">❓ How to play</button>
-  <div class="small" style="margin-top:14px">Keyboard & mouse · touch · controller. Sound on! 🎵</div></div>
+  <div class="small" style="margin-top:14px">Keyboard & mouse · touch · controller. Sound on! 🎵</div>
+  <div class="small" style="margin-top:6px">🎥 Switch camera (see your hero / first person): <b>V</b> on PC · <b>R3</b> (click the right stick) on a controller · the <b>👁</b> button on a tablet or phone</div></div>
 
 <script src="three.min.js"></script>
 <script src="js/01-config.js"></script>

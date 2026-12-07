@@ -23,7 +23,7 @@ function setupRodeo() { const ar = rodeoArena(); if (!ar) return; const k = rode
   if (G.bronco && !G.bronco.gone && G.bronco.round === k) return;
   if (G.bronco && !G.bronco.gone) { burst(G.bronco.pos.x, G.bronco.pos.y + 1, G.bronco.pos.z, [200, 170, 120], 14, 3); removeEntity(G.bronco); }
   const h = makeHorse(ar.x0 + 6, (ar.z0 + ar.z1) / 2, RR.coat, false, "mustang");
-  if (RR.what === "bull") { G.scene.remove(h.mesh.g); h.mesh = buildQuadruped({ len: 2.2, ht: 1.2, legH: 0.7, col: 0x1c1816, col2: 0x2e2622, legCol: 0x141210, horns: "longhorn", hump: true, tail: true, muzzle: 0x5a4a40 }); G.scene.add(h.mesh.g); h.hw = 0.6; }
+  if (RR.what === "bull") { G.scene.remove(h.mesh.g); h.mesh = buildQuadruped({ len: 2.2, ht: 1.2, legH: 0.7, col: 0x1c1816, col2: 0x2e2622, legCol: 0x141210, horns: "longhorn", hump: true, tail: true, muzzle: 0x5a4a40, bull: true }); G.scene.add(h.mesh.g); h.hw = 0.6; }
   h.keep = true; h.penned = ar; h.bronco = true; h.round = k; h.name = RR.name; G.bronco = h; }
 
 function rodeoStart(h) { const RR = RODEO_ROUNDS[h.round];

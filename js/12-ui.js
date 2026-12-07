@@ -70,6 +70,7 @@ document.addEventListener("click", ev => { const b = ev.target.closest("[data-ac
 
 // ---------- Keyboard & mouse ----------
 let lastW = 0;
+function toggleView() { G.view = G.view === 3 ? 1 : 3; toast(G.view === 3 ? "🎥 Third person: you see your hero" : "👀 First person: through your hero's eyes"); }
 function lockPointer() { const c = G.renderer.domElement; if (c.requestPointerLock && !G.touch) c.requestPointerLock(); }
 addEventListener("keydown", e => {
   if (e.repeat && !["KeyW", "KeyA", "KeyS", "KeyD", "Space"].includes(e.code)) return; audioInit();
@@ -84,7 +85,7 @@ addEventListener("keydown", e => {
   if (e.code === "KeyE") openInventory();
   if (e.code === "KeyM") toggleMap();
   if (e.code === "KeyR") whistle();
-  if (e.code === "KeyV") { G.view = G.view === 3 ? 1 : 3; toast(G.view === 3 ? "🎥 Third person" : "👀 First person"); }
+  if (e.code === "KeyV") toggleView();
   if (e.code === "KeyF") readInfo();
   if (e.code === "KeyB") { G.music = !G.music; toast(G.music ? "🎵 Music on" : "🔇 Music off"); }
   if (e.code === "KeyN") { G.sound = !G.sound; toast(G.sound ? "🔊 Sound on" : "🔇 All sound off"); }
@@ -126,7 +127,7 @@ function setupTouch() {
   btn("bUse", () => secondaryAction());
   btn("bDown", () => { if (P.riding) G.input.dismount = true; G.input.tduck = true; }, () => { G.input.tduck = false; });
   btn("bWhistle", () => whistle()); btn("bDeadEye", () => toggleDeadEye());
-  btn("bView", () => { G.view = G.view === 3 ? 1 : 3; });
+  btn("bView", toggleView);
   btn("bMap", () => toggleMap()); $("helpBtn").addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); openHelp(); }, { passive: false }); btn("bInv", () => openInventory()); btn("bPause", () => pauseGame());
   $("prompt").addEventListener("touchstart", e => { e.preventDefault(); readInfo(); }, { passive: false });
 }
@@ -147,7 +148,7 @@ function pollPad(dt) {
   if (pressed(7)) { G.input.act = true; actionDown(); } if (!b(7) && padPrev[7]) { G.input.act = false; actionUp(); }
   if (pressed(6)) secondaryAction(); if (pressed(1) && P.riding) G.input.dismount = true; if (pressed(3)) whistle(); if (pressed(2)) openInventory();
   if (pressed(4)) selectSlot(G.slot - 1); if (pressed(5)) selectSlot(G.slot + 1); if (pressed(9)) pauseGame(); if (pressed(12)) toggleMap(); if (pressed(13)) readInfo();
-  if (pressed(11)) G.view = G.view === 3 ? 1 : 3; if (pressed(10)) G.padRun = !G.padRun; if (pressed(14)) toggleDeadEye(); if (pressed(8)) openHelp("pad");
+  if (pressed(11)) toggleView(); if (pressed(10)) G.padRun = !G.padRun; if (pressed(14)) toggleDeadEye(); if (pressed(8)) openHelp("pad");
   const out = { fwd: -dz(gp.axes[1] || 0), strafe: dz(gp.axes[0] || 0), jump: b(0), duck: b(1) };
   if (Math.hypot(out.fwd, out.strafe) < 0.2) G.padRun = false;
   for (let i = 0; i < 17; i++) padPrev[i] = b(i); return out; }

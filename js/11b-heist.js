@@ -144,7 +144,7 @@ function markSprite(ch, col) { if (!MARKS[ch]) { const c = document.createElemen
   const s = new THREE.Sprite(MARKS[ch]); s.scale.set(0.7, 0.7, 1); return s; }
 const CONE_R = 8, CONE_HALF = 0.6;
 function makeGuard(i, path) {
-  const o = outfit({ shirt: 0x2a3048, vest: 0x1a1a22, pants: 0x22222a, hat: 0x18181c, band: 0xd9b44a, bandana: 0x8a1a1a, boots: 0x141414 }, 900 + i);
+  const o = outfit({ shirt: 0x2a3048, vest: 0x1a1a22, pants: 0x22222a, hat: 0x18181c, band: 0xd9b44a, bandana: 0x8a1a1a, boots: 0x141414, angry: true }, 900 + i);
   const g = personMesh(o), [x, z] = path.pts[0], y = path.y ?? surfaceY(Math.floor(x), Math.floor(z));
   const cone = new THREE.Mesh(new THREE.CircleGeometry(CONE_R, 20, Math.PI / 2 - CONE_HALF, CONE_HALF * 2), new THREE.MeshBasicMaterial({ color: 0xffe060, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }));
   cone.rotation.x = -Math.PI / 2; cone.position.y = 0.08; g.add(cone);

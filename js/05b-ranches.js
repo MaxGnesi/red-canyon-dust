@@ -141,7 +141,7 @@ function ranchNear() { for (const r of RANCHES) if (Math.hypot(P.pos.x - r.cx, P
 function startRanchFight(r) {
   const B0 = BOSSES[r.boss], L = r.L;
   const mk = (look, x, z, extra) => { const e = Object.assign({ kind: "boss", pos: new THREE.Vector3(x, L + 1, z), vel: new THREE.Vector3(), hw: 0.4, h: 2, yaw: 0, phase: 0, bubbleY: 2.4 }, extra);
-    if (extra.mounted) { e.mesh = riderMesh(look, 3); e.person = e.mesh.person; e.h = 2.7; e.bubbleY = 3.2; e.hw = 0.6; } else { e.mesh = { g: buildCharacter(look), legs: [] }; e.person = e.mesh.g; }
+    const lookA = Object.assign({ angry: true }, look); if (extra.mounted) { e.mesh = riderMesh(lookA, 3); e.person = e.mesh.person; e.h = 2.7; e.bubbleY = 3.2; e.hw = 0.6; } else { e.mesh = { g: buildCharacter(lookA), legs: [] }; e.person = e.mesh.g; }
     if (extra.scale) e.mesh.g.scale.setScalar(extra.scale);
     G.scene.add(e.mesh.g); G.entities.push(e); return e; };
   const cronies = [0, 1].map(k => mk(outfit({ kind: "cowboy", hat: 0x1a1a1a, vest: 0x1a1a1a, shirt: 0x5a2a2a, bandana: 0xc0392b }, 900 + k), r.cx + (k ? 5 : -5), r.cz + 4, { role: "crony", k }));

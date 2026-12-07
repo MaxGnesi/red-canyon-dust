@@ -12,9 +12,10 @@
 const SKINS = [0xf1c8a0, 0xd8a47a, 0xb97a50, 0x8d5a3a, 0x6b4128];
 function outfit(o, seed) { const R = rng(seed);
   const pick = a => a[Math.floor(R() * a.length)], skin = pick(SKINS);
-  return Object.assign({ kind: R() < 0.5 ? "cowboy" : "cowgirl", skin, mask: skin, hair: pick([0x2a1a10, 0x4a3020, 0x8a5a30, 0xc8a060, 0x9a9a9a]),
+  const kind = R() < 0.5 ? "cowboy" : "cowgirl";
+  return Object.assign({ kind, skin, mask: skin, hair: pick([0x2a1a10, 0x4a3020, 0x8a5a30, 0xc8a060, 0x9a9a9a]),
     hat: pick([0x5a3a1a, 0x7a5a3a, 0x2a2a2a, 0xc8b08a]), band: pick([0x8a2a1a, 0x2a2a2a, 0xd9b44a]), shirt: pick([0xb8a080, 0x8a3a2a, 0x3a5a8a, 0xd8d0c0, 0x6a7a4a]),
-    vest: pick([0x4a3020, 0x2a2018, 0x6a4a2a]), pants: pick([0x3a4a6a, 0x5a4a3a, 0x4a4038]), boots: 0x2a1a0a, bandana: pick([0xc0392b, 0x2a5a9a, 0xd9b44a, 0x2a2a2a]) }, o, { hairLong: o.hairLong ?? undefined }); }
+    vest: pick([0x4a3020, 0x2a2018, 0x6a4a2a]), pants: pick([0x3a4a6a, 0x5a4a3a, 0x4a4038]), boots: 0x2a1a0a, bandana: pick([0xc0392b, 0x2a5a9a, 0xd9b44a, 0x2a2a2a]), stache: (o.kind || kind) === "cowboy" && R() < 0.4, beard: (o.kind || kind) === "cowboy" && R() < 0.15 }, o, { hairLong: o.hairLong ?? undefined }); }
 
 // ---------- Who lives where (lines are short, true and kid-friendly) ----------
 const FOLK = {
@@ -168,14 +169,14 @@ function trailPos(e) { // a lane beside the rails, at rail-bed height (so trestl
   const S = TRACK.samples, N = S.length, i = ((Math.floor(e.ti) % N) + N) % N, s = S[i];
   return { x: s.x - s.dz * e.lane, z: s.z + s.dx * e.lane, y: s.y, yaw: Math.atan2(-s.dx * e.dir, -s.dz * e.dir) }; }
 function riderMesh(c, coat, extra) {
-  const g = new THREE.Group(), co = COATS[coat], horse = buildQuadruped({ len: 1.9, ht: 1.0, legH: 0.85, col: co.body, col2: co.mane, legCol: co.legs, neck: true, mane: true, tail: true, patch: co.patch, muzzle: co.muzzle });
-  g.add(horse.g); horse.g.add(boxMesh(0.62, 0.12, 0.8, 0x5a2a12, 0, 1.55, 0));                 // saddle
-  const p = buildCharacter(c); p.position.y = 1.05; seatPose(p.userData); g.add(p);
+  const g = new THREE.Group(), horse = horseMesh("mustang", COATS[coat]);
+  g.add(horse.g); setSaddle({ mesh: horse, tame: true, breed: "mustang" });
+  const p = buildCharacter(c); p.position.y = BREEDS.mustang.seat; seatPose(p.userData); g.add(p);
   if (extra === "mail") p.userData.body.add(boxMesh(0.2, 0.36, 0.5, 0x8a5a2a, 0.36, 0.25, 0.1)); // mail pouch (mochila)
   return { g, legs: horse.legs, horse, person: p }; }
 function burroMesh() { const co = COATS[7] || COATS[0];
-  const m = buildQuadruped({ len: 1.4, ht: 0.78, legH: 0.62, col: co.body, col2: co.mane, legCol: co.legs, neck: true, mane: true, tail: true, longEars: true, muzzle: co.muzzle });
-  m.g.add(boxMesh(0.9, 0.35, 0.55, 0x8a6a3a, 0, 1.25, 0.1), boxMesh(0.12, 0.7, 0.12, 0x9a9a9a, 0.3, 1.5, 0.1), boxMesh(0.5, 0.12, 0.5, 0x4a4a4a, -0.25, 1.45, -0.1)); // packs, pick and pan
+  const m = horseMesh("burro", co), t = m.top; if (m.bridle) m.bridle.visible = true;
+  m.g.add(boxMesh(0.9, 0.35, 0.55, 0x8a6a3a, 0, t + 0.02, 0.1), boxMesh(0.12, 0.7, 0.12, 0x9a9a9a, 0.3, t + 0.27, 0.1), boxMesh(0.5, 0.12, 0.5, 0x4a4a4a, -0.25, t + 0.22, -0.1)); // packs, pick and pan
   return m; }
 function wagonMesh(kind) {
   const g = new THREE.Group(), wood = 0x7a5230, canvas = kind === "peddler" ? 0xd8763a : 0xf2ecdc;
@@ -204,8 +205,8 @@ function makeTraveller(type, ti, dir, forceEvent) {
   const tp = trailPos(e); e.pos.set(tp.x, tp.y, tp.z); e.yaw = tp.yaw;
   G.scene.add(e.mesh.g); G.entities.push(e);
   if (e.event === "gang") { e.speed = 0; e.gang = [0, 1].map(k => { const b = { kind: "folk", role: "gang", wagon: e, k, pos: e.pos.clone(), vel: new THREE.Vector3(), hw: 0.3, h: 1.8, yaw: 0, phase: 0, bubbleY: 2.3 };
-      b.mesh = { g: buildCharacter(outfit({ kind: "cowboy", hat: 0x1a1a1a, band: 0xc0392b, vest: 0x1a1a1a, shirt: 0x5a2a2a, bandana: 0xc0392b }, seed + k + 1)), legs: [] };
-      b.mesh.g.userData.head.add(boxMesh(0.47, 0.18, 0.47, 0xc0392b, 0, 0.12, 0)); G.scene.add(b.mesh.g); G.entities.push(b); return b; }); }
+      b.mesh = { g: buildCharacter(outfit({ kind: "cowboy", hat: 0x1a1a1a, band: 0xc0392b, vest: 0x1a1a1a, shirt: 0x5a2a2a, bandana: 0xc0392b, angry: true, bandit: true }, seed + k + 1)), legs: [] };
+      G.scene.add(b.mesh.g); G.entities.push(b); return b; }); }
   if (e.event === "stuck") e.speed = 0;
   return e; }
 function updateTraveller(e, dt) {

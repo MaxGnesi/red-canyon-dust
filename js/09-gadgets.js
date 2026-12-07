@@ -117,7 +117,7 @@ function maybeHorseThief(c) {
   setBlock(bx - 2, by, bz, B.HITCH_POST);
   h.tied = null; h.stolen = true; h.stolenTied = true; h.pos.set(bx - 2 + 0.5, by, bz + 1.5);
   const pete = { kind: "bandit", sp: { name: "Coyote Pete", key: "pete" }, pos: new THREE.Vector3(bx + 0.5, by, bz - 2.5), vel: new THREE.Vector3(), hw: 0.3, h: 1.75, yaw: 0, hp: 99, home: [bx, bz], keep: true };
-  pete.mesh = { g: buildCharacter(PETE), legs: [] }; G.scene.add(pete.mesh.g); G.entities.push(pete);
+  pete.mesh = { g: buildCharacter(Object.assign({ angry: true }, PETE)), legs: [] }; G.scene.add(pete.mesh.g); G.entities.push(pete);
   G.thief = { x: bx, z: bz, from: [c.x, c.z], pete, horse: h };
   if (c.post) setBlock(c.post[0], c.post[1] + 1, c.post[2], B.WANTED);
   setTimeout(() => { toast(`📜 ${h.name} is gone! A note is pinned to your tent: "Nice mustang — thanks! Signed, Coyote Pete 🤠". Follow the glowing hoofprints!`); SFX.toast(); }, 2200); }
