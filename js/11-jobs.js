@@ -20,7 +20,11 @@ const STORY = [
   { text: "Ride to Tombstone and buy a heist kit from the Gunsmith on the Town Board", ev: "kit" },
   { text: "Clear Windmill Silver Ranch (north of Tombstone) of the Baron's gang", ev: "ranch_windmill" },
   { text: "Frontier Bank heist: get into the vault (old mine tunnel, the skylight, or TNT the cracked back wall), grab the deeds, then shake off the posse", ev: "heist" },
-  { text: "Act 2 complete! Act 3 — the Gold Express — arrives in the next update. Keep exploring!", ev: null },
+  { text: "Act 3 — The Gold Express! The Baron's cronies burned the trestle on the line to Montana (🔥 on your map). Clear the charred timber, patch the deck with planks and lay rails", ev: "gap2" },
+  { text: "Make your fortune in Montana: pan for gold in a creek (forge a pan at a Town Board) or dig fossils at Hell Creek", ev: "montana" },
+  { text: "Clear Big Sky Cattle Ranch (Montana) of Iron-Pan Hank's gang", ev: "ranch_bigsky" },
+  { text: "Rob the Gold Express! Gallop beside it, press Jump to leap aboard, uncouple the steel vault car, crack it and lose the posse", ev: "train" },
+  { text: "Act 3 complete! Act 4 — Baron Ironjaw's finale in Cheyenne — arrives in the next update. Keep exploring!", ev: null },
 ];
 function storyEvent(ev) { const s = STORY[G.story.step]; if (s && s.ev === ev) { G.story.step++; SFX.fanfare(); toast(`⭐ Story: done! Next: ${STORY[G.story.step].text}`); G.saveDirty = true; refreshHud(); } }
 

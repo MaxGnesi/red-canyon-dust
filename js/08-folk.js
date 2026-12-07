@@ -271,6 +271,8 @@ const WEST_FACTS = [
 const HEIST_HINTS = ["Psst... an old mine tunnel once ran from the silver mine toward the bank. It caved in years ago. Bring a pickaxe!",
   "The bank's skylight... the guard on the roof only watches what's in front of him.", "The bank's back wall is cracked. A bit of TNT would do it, but the guards would hear the BANG!",
   "The vault dial clicks at the right number. Turn it slowly and watch it shake.", "If a posse chases you, ride hard or hide: smoke, behind a hay bale, or under a rock overhang. They give up after a while."];
+const TRAIN_HINTS = ["The Gold Express runs the whole loop. Gallop right beside it and jump: you can leap onto the roof!", "Duck when the train goes into a tunnel, or you'll get bonked right off the roof!",
+  "The steel vault car rides behind the guard car. Pull the coupling pin between them and the guards ride off without it!", "Train guards walk the roofs. Pop their hats or rope them if they come at you."];
 function storyHint(e) {
   const ev = STORY[G.story.step] && STORY[G.story.step].ev, R = n => n[Math.floor(Math.random() * n.length)];
   const H = { tame: "Wild mustangs graze near Santa Fe's plaza. Walk up slowly and click one to climb on, then hold on while it bucks!",
@@ -282,12 +284,16 @@ function storyHint(e) {
     gap1: "A rockslide buried the railroad between Santa Fe and Tombstone (🪨 on your map)! Mine the boulders, then lay rails in the gaps.",
     kit: "The Gunsmith on Tombstone's Town Board sells a heist kit: a trick-shot pop-revolver, cartoon TNT and smoke bombs.",
     ranch_windmill: "Dynamite Dan holds Windmill Silver Ranch, north of Tombstone. Step out of the red rings, then pop his hat while he catches his breath!",
-    heist: R(HEIST_HINTS) }[ev];
+    heist: R(HEIST_HINTS),
+    gap2: "The Baron's cronies burned the trestle on the line to Montana (🔥 on your map). Mine the charred timber, patch the deck with planks, then lay rails.",
+    montana: "Montana's creeks are full of gold! Forge a pan at a Town Board and swirl it in Alder Creek. Or dig for dinosaur bones at Hell Creek.",
+    ranch_bigsky: "Iron-Pan Hank holds Big Sky Cattle Ranch. His pan stops ropes from the front, so let him charge into a wall or a hay bale first!",
+    train: R(TRAIN_HINTS) }[ev];
   if (H) return H;
   const todo = RANCHES.find(r => !cleared(r.key)); if (todo) return `${todo.name} is still held by the Baron's gang. ${BOSSES[todo.boss].hint}`;
   if (!G.buckle) return "The Cheyenne rodeo has three rounds: a bronco, a wild stallion, and El Diablo the bull! Lean against the buck and grip on the leap.";
   if (!(G.perks.pan >= 2)) return "Forge a better gold pan at a Town Board and try Montana's creeks for gold and sapphires!";
-  return "Rumour says the Baron's Gold Express will start rolling once the old trestle bridge is fixed. Keep your spurs ready!"; }
+  return "Folks say Baron Ironjaw is holed up in Cheyenne with his shiny brass locomotive... Something big is coming!"; }
 function talkFolk(e) {
   if (e.role === "gang") { say(e, "Mind your own business, stranger!", 2.5); return; }
   if (e.role === "peddler") return openPeddler(e);

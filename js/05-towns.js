@@ -381,4 +381,4 @@ function buildLandmarks() {
   info(LM.dragoon.cx, terrain(LM.dragoon.cx, LM.dragoon.cz + 40).h + 2, LM.dragoon.cz + 40, "Dragoon Mountains", "Granite boulders piled into knobs. These mountains are the homeland of the Chiricahua Apache.");
 }
 
-function initTownsAndLandmarks() { buildSantaFe(); buildTombstone(); buildVirginia(); buildCheyenne(); buildHideout(); buildLandmarks(); buildRanches(); buildRockslide(); }
+function initTownsAndLandmarks() { buildSantaFe(); buildTombstone(); buildVirginia(); buildCheyenne(); buildHideout(); buildLandmarks(); buildRanches(); buildRockslide(); buildTrestleGap(); }

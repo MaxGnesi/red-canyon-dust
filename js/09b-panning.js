@@ -74,6 +74,7 @@ function rollFind(reg, hits) {
   const w = table.map(f => f[1] * (f[2] >= 6 || f[3] ? (hits >= 3 ? 1.6 : 1) * (tier >= 2 ? 1.3 : 1) : 1) * (f[0] === "pyrite" && hits >= 3 ? 0.6 : 1));
   let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < table.length; i++) { r -= w[i]; if (r <= 0) return table[i]; } return table[0]; }
 function giveFinds(reg, hits, rolls, where) {
+  if (G.act3) G.act3.panned = true;
   const got = []; let gold = 0, fact = null;
   for (let i = 0; i < rolls; i++) { const f = rollFind(reg, hits); if (!f) continue; got.push(f[0]); gold += f[2]; if (f[3]) addItemInv(f[3], 1); if (FIND_FACT[f[0]] && !fact) fact = FIND_FACT[f[0]]; }
   if (gold) addGold(gold, P.pos.x, P.pos.y + 0.5, P.pos.z);

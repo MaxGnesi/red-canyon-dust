@@ -225,37 +225,39 @@ function updatePosse(dt) {
 function refreshWanted() { const el = $("wanted"); if (!el) return; el.style.display = G.heat > 0 ? "block" : "none"; el.textContent = `WANTED ${"★".repeat(G.heat)}${"☆".repeat(3 - G.heat)}`; }
 function clearPosse() { HST.posse.forEach(e => !e.gone && removeEntity(e)); HST.posse = []; G.heat = 0; refreshWanted(); }
 function caught(why) {
-  if (DIAL.open) closeDial(); const t = bankT(), lost = Math.floor(G.gold / 2);
+  if (DIAL.open) closeDial(); const onTrainJob = HST.job === "train", t = onTrainJob ? nearestTown(P.pos.x, P.pos.z) : bankT(), lost = Math.floor(G.gold / 2); HST.job = null; if (onTrainJob && !G.act3.trainDone) TR.looted = false;
   G.gold -= lost; HST.loot = false; HST.alarm = false; HST.pendingT = 0; clearPosse();
   for (const g of HST.guards) { const [x, z] = g.path.pts[0]; g.pos.set(x, g.path.y ?? surfaceY(Math.floor(x), Math.floor(z)), z); g.state = "patrol"; g.sus = 0; g.pi = 0; g.dir = 1; }
-  if (P.riding) dismount(); P.pos.set(t.cx - 33.5, t.L + 1, t.cz - 4.5); P.vel.set(0, 0, 0);
+  if (P.riding) dismount(); P.onTrain = null; if (onTrainJob) P.pos.set(t.cx + 0.5, surfaceY(t.cx, t.cz), t.cz + 0.5); else P.pos.set(t.cx - 33.5, t.L + 1, t.cz - 4.5); P.vel.set(0, 0, 0);
   if (G.myHorse && !G.myHorse.gone) { G.myHorse.pos.set(t.cx - 31.5, t.L + 1, t.cz - 3.5); G.myHorse.tied = null; }
-  SFX.poof(); toast(`🤠 ${why} The sheriff marches you out of the bank, takes back the loot and ${lost} gold. Try another way in!`); refreshHud(); }
+  SFX.poof(); toast(`🤠 ${why} The sheriff marches you into town, takes back the loot and ${lost} gold. Try another way in!`); refreshHud(); }
 
 // ---------- The vault dial (safe-cracking) ----------
 const DIAL = { open: false, v: 0, k: 0, shake: 0 };
-function openDial() {
-  if (G.act2.vaultOpen) return; if (!G.act2.combo) { G.act2.combo = [0, 0, 0].map(() => 3 + Math.floor(Math.random() * 34)); G.saveDirty = true; }
+function dialCombo() { const st = DIAL.t === "train" ? G.act3 : G.act2; if (!st.combo) { st.combo = [0, 0, 0].map(() => 3 + Math.floor(Math.random() * 34)); G.saveDirty = true; } return st.combo; }
+function openDial(t = "bank") {
+  DIAL.t = t; if (t === "bank" && G.act2.vaultOpen) return; dialCombo();
   DIAL.open = true; DIAL.k = 0; drawDial(); }
 function closeDial() { DIAL.open = false; closePanel(); }
 function drawDial() {
   const a = -DIAL.v / 40 * 360, lights = [0, 1, 2].map(i => `<span style="color:${i < DIAL.k ? "#5c5" : "#655"};font-size:28px">●</span>`).join(" ");
   let ticks = ""; for (let i = 0; i < 40; i++) { const r = i * 9 * Math.PI / 180, big = i % 5 === 0; ticks += `<line x1="${100 + Math.sin(r) * 70}" y1="${100 - Math.cos(r) * 70}" x2="${100 + Math.sin(r) * (big ? 58 : 64)}" y2="${100 - Math.cos(r) * (big ? 58 : 64)}" stroke="#ddd" stroke-width="${big ? 3 : 1.5}"/>`;
     if (big) ticks += `<text x="${100 + Math.sin(r) * 47}" y="${105 - Math.cos(r) * 47}" fill="#eee" font-size="13" text-anchor="middle">${i}</text>`; }
-  const h = `<h2>🔒 The Baron's vault</h2><p class="small">Turn the dial slowly (◀ ▶ or A / D). Listen and watch: at the right number the lock goes <b>CLICK</b> and the dial shakes. Then press <b>Try</b> (Space). Three numbers open it. A wrong try makes a CLUNK the guards might hear!</p>
+  const h = `<h2>🔒 ${DIAL.t === "train" ? "The Gold Express vault car" : "The Baron's vault"}</h2><p class="small">Turn the dial slowly (◀ ▶ or A / D). Listen and watch: at the right number the lock goes <b>CLICK</b> and the dial shakes. Then press <b>Try</b> (Space). Three numbers open it. A wrong try makes a CLUNK the guards might hear!</p>
     <div style="text-align:center"><svg width="200" height="200" viewBox="0 0 200 200" style="${DIAL.shake > 0 ? "transform:translateX(" + (Math.random() * 6 - 3).toFixed(1) + "px)" : ""}"><circle cx="100" cy="100" r="92" fill="#3a3a40" stroke="#8a8a90" stroke-width="6"/>
     <g transform="rotate(${a} 100 100)">${ticks}</g><polygon points="100,4 93,18 107,18" fill="#e8b830"/><circle cx="100" cy="100" r="22" fill="#5a5a62"/></svg>
     <div style="font-size:28px">${DIAL.v}</div><div>${lights}</div>
     <button data-act="l">◀</button> <button data-act="r">▶</button> <button data-act="try">Try ${DIAL.v}</button></div><button class="close" data-act="close">Step away (Esc)</button>`;
   openPanel(h, act => { if (act === "close") return closeDial(); if (act === "l") turnDial(-1); if (act === "r") turnDial(1); if (act === "try") tryDial(); }); }
-function turnDial(s) { DIAL.v = (DIAL.v + s + 40) % 40; const want = G.act2.combo[DIAL.k], off = Math.min((DIAL.v - want + 40) % 40, (want - DIAL.v + 40) % 40);
+function turnDial(s) { DIAL.v = (DIAL.v + s + 40) % 40; const want = dialCombo()[DIAL.k], off = Math.min((DIAL.v - want + 40) % 40, (want - DIAL.v + 40) % 40);
   if (off === 0) { tone("square", 2400, 2200, 0.05, 0.09); tone("square", 1800, 1600, 0.04, 0.07, 0.05); DIAL.shake = 0.3; } else if (off <= 2) tone("triangle", 1500, 1500, 0.03, 0.03); else tone("triangle", 1100, 1100, 0.02, 0.015);
   drawDial(); }
 function tryDial() {
-  if (DIAL.v === G.act2.combo[DIAL.k]) { DIAL.k++; tone("sine", 660, 990, 0.15, 0.08);
+  if (DIAL.v === dialCombo()[DIAL.k]) { DIAL.k++; tone("sine", 660, 990, 0.15, 0.08);
+    if (DIAL.k >= 3 && DIAL.t === "train") { closeDial(); trainVaultOpen(false); return; }
     if (DIAL.k >= 3) { const t = bankT(); setBlock(t.cx - 32, t.L + 1, t.cz + 16, 0); setBlock(t.cx - 32, t.L + 2, t.cz + 16, 0); G.act2.vaultOpen = true; G.saveDirty = true;
       closeDial(); tone("sawtooth", 120, 60, 0.6, 0.08); toast("🔓 *CLUNK-CLICK-CREEEAK* The vault door swings open!"); return; } }
-  else { DIAL.k = 0; tone("square", 120, 80, 0.25, 0.1); toast("🔒 CLUNK! Wrong number. The dial resets to the first number."); const t = bankT(); heistNoise(t.cx - 32, t.cz + 15.5, 10, 0.5); }
+  else { DIAL.k = 0; tone("square", 120, 80, 0.25, 0.1); toast("🔒 CLUNK! Wrong number. The dial resets to the first number."); if (DIAL.t !== "train") { const t = bankT(); heistNoise(t.cx - 32, t.cz + 15.5, 10, 0.5); } }
   drawDial(); }
 addEventListener("keydown", e => { if (!DIAL.open) return; if (!G.uiOpen || !$("panel").innerHTML.includes("vault")) { DIAL.open = false; return; } if (e.code === "KeyA" || e.code === "ArrowLeft") turnDial(-1); else if (e.code === "KeyD" || e.code === "ArrowRight") turnDial(1); else if (e.code === "Space") { e.preventDefault(); tryDial(); } });
 
@@ -268,13 +270,13 @@ function updateHeist(dt) {
   if (HST.guards.length && (dBank > 130 || G.act2.heistDone)) { HST.guards.forEach(g => !g.gone && removeEntity(g)); HST.guards = []; }
   for (const g of HST.guards) if (!g.gone) updateGuard(g, dt);
   if (DIAL.shake > 0) DIAL.shake -= dt;
-  if (!HST.loot && !G.act2.heistDone && inVault(P.pos)) { HST.loot = true; SFX.coin(); SFX.fanfare();
+  if (!HST.loot && !G.act2.heistDone && inVault(P.pos)) { HST.loot = true; HST.job = "bank"; SFX.coin(); SFX.fanfare();
     if (HST.alarm) { setHeat(3); toast("📜 You grabbed the stolen town deeds and a sack of the Baron's gold! Now GET OUT and lose that posse!"); }
     else { HST.pendingT = 20; toast("📜 You grabbed the stolen town deeds and a sack of the Baron's gold! Sneak away: the Baron's silent alarm rings in 20 seconds. Get 90 steps from the bank before then and nobody follows!"); } }
   if (HST.loot && HST.pendingT > 0 && G.heat === 0 && dBank > 90) { HST.pendingT = 0; toast("🤫 You slipped away before the silent alarm even rang!"); heistComplete(); return; }
   if (HST.pendingT > 0 && (HST.pendingT -= dt) <= 0) { bell(880, 0, 0.1); bell(880, 0.4, 0.1); toast("🔔 The silent alarm! One posse rider is on your trail."); setHeat(Math.max(G.heat, 1)); }
   updatePosse(dt);
-  if (HST.loot && G.heat === 0 && HST.pendingT <= 0 && dBank > 40) heistComplete(); }
+  if (HST.loot && G.heat === 0 && HST.pendingT <= 0) { if (HST.job === "train") { if (Math.hypot(P.pos.x - HST.site.x, P.pos.z - HST.site.z) > 40) trainHeistComplete(); } else if (dBank > 40) heistComplete(); } }
 function heistComplete() {
   HST.loot = false; HST.alarm = false; G.act2.heistDone = true; G.saveDirty = true; addGold(80); celebrate(P.pos.x, P.pos.z, "Hooray for the masked rider!");
   toast("🎉 HEIST COMPLETE! You got clean away, returned the stolen deeds to Tombstone's families, and kept 80 gold of the Baron's loot."); storyEvent("heist"); }

@@ -99,6 +99,10 @@ function boot() {
     if (TEST.rodeo) setTimeout(() => { const ar = rodeoArena(); P.pos.set(ar.x0 + 4, P.pos.y, (ar.z0 + ar.z1) / 2); streamChunks(P.pos.x, P.pos.z, 3000); G.rodeoBest = TEST.rodeo === "bull" ? [90, 90, 0] : [0, 0, 0]; setupRodeo(); mount(G.bronco); setTimeout(() => { if (G.rodeo && TEST.skip) G.rodeo.cd = 0.05; }, 400); }, 300);
     if (TEST.folk) setTimeout(() => { const i = nearestTrackIndex(P.pos.x, P.pos.z); const w0 = makeTraveller(TEST.folk === "gang" ? "wagon" : "peddler", i + 22, 1, TEST.folk === "gang" ? "gang" : undefined); w0.speed = 0; w0.lane = -3.2; makeTraveller("cowboy", i - 10, 1); makeTraveller("wagon", i + 40, -1, null);
       folkT = 0; updateFolk(0.05); const f = G.entities.find(e => e.kind === "folk" && e.town); if (f) talkFolk(f); }, 500);
+    if (TEST.trestle) { P.pos.set(GAP2.x - GAP2.dzS * 14, 0, GAP2.z + GAP2.dxS * 14); P.pos.y = surfaceY(Math.floor(P.pos.x), Math.floor(P.pos.z)) + 4; P.yaw = Math.atan2(P.pos.x - GAP2.x, P.pos.z - GAP2.z); P.pitch = -0.25; }
+    if (TEST.train) setTimeout(() => { G.act3.gap2 = true; startTrain(); const i = nearestTrackIndex(P.pos.x, P.pos.z); TR.s = i * 1 + 3 * CAR_SPACING; const c = carPose(3), w = toWorld(-1, 0, c);
+      if (TEST.train === "side") { P.pos.set(c.x - c.dz * 9, 0, c.z + c.dx * 9); P.pos.y = surfaceY(Math.floor(P.pos.x), Math.floor(P.pos.z)) + 3; P.yaw = Math.atan2(P.pos.x - c.x, P.pos.z - c.z); P.pitch = -0.1; TR.s += 2; }
+      else { P.pos.set(w.x, c.y + ROOF + 0.1, w.z); P.onTrain = { k: 3 }; P.yaw = Math.atan2(c.dx, c.dz); P.pitch = -0.2; } }, 300);
     if (TEST.ride) { const h = makeHorse(P.pos.x, P.pos.z, 2, true); G.myHorse = h; P.riding = h; }
     setCharacter(G.character); refreshHotbar();
     buildMapImage(() => preload()); }, 30); }
@@ -128,7 +132,7 @@ function frame(now) {
   if (G.started && !G.paused) {
     readInput(dt);
     if (!G.uiOpen) { updatePlayer(dt); updateMining(dt); }
-    const wdt = worldDt(dt); updateAnimals(wdt); updateFolk(wdt); updateBaron(wdt); updateRanches(wdt); updateHeist(wdt); updateAct2(dt); updateSpawner(dt); updateGadgets(dt); updateRodeo(dt); updateStory(dt); updateGeysers(dt); updateRegion(dt);
+    const wdt = worldDt(dt); updateAnimals(wdt); updateFolk(wdt); updateBaron(wdt); updateRanches(wdt); updateHeist(wdt); updateTrain(wdt); updateAct2(dt); updateAct3(dt); updateSpawner(dt); updateGadgets(dt); updateRodeo(dt); updateStory(dt); updateGeysers(dt); updateRegion(dt);
     G.hurtT -= dt; G.fadeT -= dt;
     saveT += dt; if (saveT > 20 && G.saveDirty) { saveT = 0; saveGame(); }
     if (G.town.stage >= 5 && G.night && Math.random() < dt * 0.7) { const sf = TOWNS.find(t => t.key === "santafe"); if (Math.hypot(P.pos.x - sf.cx, P.pos.z - sf.cz) < 120) { const fx = sf.cx + (Math.random() - 0.5) * 30, fz = sf.cz + (Math.random() - 0.5) * 30, col = [[255, 90, 90], [255, 220, 90], [120, 200, 255], [200, 120, 255]][Math.floor(Math.random() * 4)]; burst(fx, sf.L + 26 + Math.random() * 8, fz, col, 40, 9); noiseBurst(0.4, 0.08, 400); } }
@@ -213,6 +217,28 @@ function selfTest() {
   step("act2 loot + escape", () => { const t = bankT(); for (const g of HST.guards) g.dizzyT = 99; P.pos.set(t.cx - 32.5, t.L + 1, t.cz + 18.5); updateHeist(0.1); const loot = HST.loot;
     P.pos.set(t.cx + 180, t.L + 1, t.cz - 150); for (let i = 0; i < 90 && !G.act2.heistDone; i++) updateHeist(0.25); const g0 = G.gold;
     return [loot, G.act2.heistDone, G.heat, HST.posse.length, STORY[G.story.step].ev, HST.guards.length]; });
+  step("act3 trestle", () => { if (P.riding) dismount(); G.story.step = STORY.findIndex(s => s.ev === "gap2"); act3T = 0; updateAct3(1);
+    P.pos.set(GAP2.x + 3, GAP2.y + 6, GAP2.z + 3); streamChunks(P.pos.x, P.pos.z, 3000); const left0 = gap2Left(), mats = [G.inv[B.RAIL_X], G.inv[B.PLANKS]];
+    for (const c of GAP2.cells) { if (get(c.x, c.y, c.z) === B.CHARRED) breakBlock(c.x, c.y, c.z); if (c.kind !== 2) setBlock(c.x, c.y, c.z, B.PLANKS); }
+    for (const c of GAP2.rails) { setBlock(c.x, c.y - 1, c.z, B.PLANKS); setBlock(c.x, c.y, c.z, c.axisX ? B.RAIL_X : B.RAIL_Z); }
+    const left1 = gap2Left(); updateTrain(0.05); act3T = 0; updateAct3(0.1);
+    return [GAP2.cells.length, GAP2.rails.length, Math.round(GAP2.y - TRACK.samples[GAP2.i].g), left0, mats, left1, G.act3.gap2, TR.on, STORY[G.story.step].ev]; });
+  step("act3 train poses", () => { updateTrain(0.05); const p = [0, 1, 3].map(k => carPose(k)); const gaps = [Math.hypot(p[0].x - p[1].x, p[0].z - p[1].z).toFixed(1), Math.hypot(p[1].x - p[2].x, p[1].z - p[2].z).toFixed(1)];
+    const m = TR.cars[0], fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(m.quaternion), s0 = TR.s; const a = carPose(0); updateTrain(0.5); const b = carPose(0);
+    const dir = ((b.x - a.x) * fwd.x + (b.z - a.z) * fwd.z) > 0; return [TR.cars.length, gaps, dir, +(TR.s - s0).toFixed(1), TR.guards.length]; });
+  step("act3 leap + carry", () => { for (const g of TR.guards) g.dizzyT = 99; const c = carPose(4), h = G.myHorse; h.stolen = false; mount(h); P.riding.pos.set(c.x - c.dz * 3, c.y, c.z + c.dx * 3); P.pos.copy(P.riding.pos); P.riding.speed = 10;
+    G.input.jump = true; TR.jPrev = false; updateTrain(0.05); G.input.jump = false; const leapt = P.onTrain && P.onTrain.k; const y0 = P.pos.y - carPose(leapt).y;
+    for (let i = 0; i < 20; i++) { updatePlayer(0.05); updateTrain(0.05); } const c2 = carPose(P.onTrain ? P.onTrain.k : 0), l = toLocal(P.pos, c2);
+    return [leapt, +y0.toFixed(1), !!P.onTrain, +l.s.toFixed(2), +(P.pos.y - c2.y).toFixed(2)]; });
+  step("act3 uncouple", () => { const c = carPose(3), w = toWorld(-3, 0, c); P.pos.set(w.x, c.y + ROOF + 0.1, w.z); P.vel.set(0, 0, 0); P.onTrain = { k: 3 }; updateTrain(0.05); const hint = TR.hint; const did = trainAction();
+    for (let i = 0; i < 160; i++) { updatePlayer(0.05); updateTrain(0.05); } return [hint, did, TR.split, +TR.vRear.toFixed(2), Math.round(TR.s - TR.sRear), !!P.onTrain]; });
+  step("act3 vault + loot", () => { const v = carPose(3); P.onTrain = null; P.pos.set(v.x - v.dz * 2, v.y, v.z + v.dx * 2); updateTrain(0.05); const h1 = TR.hint; openDial("train"); for (const n of G.act3.combo) { DIAL.v = n; tryDial(); } closePanel();
+    updateTrain(0.05); const h2 = TR.hint; trainAction(); return [h1, h2, TR.vaultOpen, TR.looted, HST.loot, HST.job, G.heat]; });
+  step("act3 escape", () => { if (P.riding) dismount(); P.onTrain = null; P.pos.set(HST.site.x + 150, P.pos.y, HST.site.z); P.pos.y = surfaceY(P.pos.x, P.pos.z); const g0 = G.gold;
+    for (let i = 0; i < 120 && !G.act3.trainDone; i++) { updateHeist(0.25); updateTrain(0.05); } act3T = 0; updateAct3(0.1); return [G.act3.trainDone, G.gold - g0, G.heat, STORY[G.story.step].ev, TR.split]; });
+  step("act3 tunnel bonk + duck", () => { const c = carPose(1), w = toWorld(0, 0, c); P.pos.set(w.x, c.y + CAR_ROOF.tender[2], w.z); P.onTrain = { k: 1 }; const y = Math.floor(c.y + 5.6);
+    const cells = []; for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) { const x = Math.floor(P.pos.x) + dx, z = Math.floor(P.pos.z) + dz; cells.push([x, z, get(x, y, z)]); setBlock(x, y, z, B.STONE); }
+    G.input.duck = true; updateTrain(0.001); const ducked = !!P.onTrain; G.input.duck = false; updateTrain(0.001); const bonked = !P.onTrain; for (const [x, z, b] of cells) setBlock(x, y, z, b); return [ducked, bonked]; });
   step("folk talk", () => { const e = G.entities.find(e => e.kind === "folk" && e.def && !e.gone); if (!e) return "no folk"; const out = [];
     const orig = say; for (let i = 0; i < 3; i++) { talkFolk(e); out.push(e.bubble ? "bubble" : "none"); } return [e.def.role, out.join(","), storyHint(e).slice(0, 60)]; });
   step("forge + pan", () => { G.gold += 100; G.inv[B.COAL_ORE] = 20; G.inv[B.PLANKS] = 64; forge(1); forge(2); const z = 60, x = Math.round(riverX(z)); if (P.riding) dismount();

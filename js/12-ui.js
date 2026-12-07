@@ -124,7 +124,7 @@ function setupTouch() {
   btn("bAct", () => { G.input.act = true; actionDown(); }, () => { G.input.act = false; actionUp(); });
   btn("bJump", () => G.input.tjump = true, () => G.input.tjump = false);
   btn("bUse", () => secondaryAction());
-  btn("bDown", () => { if (P.riding) G.input.dismount = true; });
+  btn("bDown", () => { if (P.riding) G.input.dismount = true; G.input.tduck = true; }, () => { G.input.tduck = false; });
   btn("bWhistle", () => whistle()); btn("bDeadEye", () => toggleDeadEye());
   btn("bView", () => { G.view = G.view === 3 ? 1 : 3; });
   btn("bMap", () => toggleMap()); $("helpBtn").addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); openHelp(); }, { passive: false }); btn("bInv", () => openInventory()); btn("bPause", () => pauseGame());
@@ -148,7 +148,7 @@ function pollPad(dt) {
   if (pressed(6)) secondaryAction(); if (pressed(1) && P.riding) G.input.dismount = true; if (pressed(3)) whistle(); if (pressed(2)) openInventory();
   if (pressed(4)) selectSlot(G.slot - 1); if (pressed(5)) selectSlot(G.slot + 1); if (pressed(9)) pauseGame(); if (pressed(12)) toggleMap(); if (pressed(13)) readInfo();
   if (pressed(11)) G.view = G.view === 3 ? 1 : 3; if (pressed(10)) G.padRun = !G.padRun; if (pressed(14)) toggleDeadEye(); if (pressed(8)) openHelp("pad");
-  const out = { fwd: -dz(gp.axes[1] || 0), strafe: dz(gp.axes[0] || 0), jump: b(0) };
+  const out = { fwd: -dz(gp.axes[1] || 0), strafe: dz(gp.axes[0] || 0), jump: b(0), duck: b(1) };
   if (Math.hypot(out.fwd, out.strafe) < 0.2) G.padRun = false;
   for (let i = 0; i < 17; i++) padPrev[i] = b(i); return out; }
 
@@ -156,9 +156,9 @@ function readInput(dt) {
   const I = G.input, k = c => keys[c] ? 1 : 0;
   I.fwd = k("KeyW") + k("ArrowUp") - k("KeyS") - k("ArrowDown"); I.strafe = k("KeyD") - k("KeyA");
   if (k("ArrowLeft")) P.yaw += dt * 2.2; if (k("ArrowRight")) P.yaw -= dt * 2.2;
-  I.jump = !!keys.Space || !!I.tjump; I.run = !!(keys.ControlLeft || G.runToggle);
+  I.jump = !!keys.Space || !!I.tjump; I.duck = !!(keys.ShiftLeft || keys.ShiftRight || I.tduck); I.run = !!(keys.ControlLeft || G.runToggle);
   if (G.touch && touch.move) { I.fwd = -touch.my; I.strafe = touch.mx; I.run = Math.hypot(touch.mx, touch.my) > 1.15; }
-  const pad = pollPad(dt); if (pad) { if (pad.fwd || pad.strafe) { I.fwd = pad.fwd; I.strafe = pad.strafe; } I.jump = I.jump || pad.jump; I.run = I.run || G.padRun; }
+  const pad = pollPad(dt); if (pad) { if (pad.fwd || pad.strafe) { I.fwd = pad.fwd; I.strafe = pad.strafe; } I.jump = I.jump || pad.jump; I.duck = I.duck || pad.duck; I.run = I.run || G.padRun; }
   if (I.act) G.actHeld += dt; }
 
 // ---------- Maps ----------
@@ -175,7 +175,8 @@ function buildMapImage(cb) { // the whole frontier at 1 pixel = MS blocks, paint
   step(); }
 const MAP_MARKS = () => [...TOWNS.map(t => ({ x: t.cx, z: t.cz, icon: REGIONS.find(r => r.key === t.region).icon, name: t.name })),
   { x: HIDEOUT.x, z: HIDEOUT.z, icon: "🏕️", name: "Canyon Hideout" }, { x: LM.yellow.cx, z: LM.yellow.cz, icon: "♨️", name: "Geyser basin" }, { x: LM.hell.cx, z: LM.hell.cz, icon: "🦖", name: "Hell Creek" },
-  ...RANCHES.map(r => ({ x: r.cx, z: r.cz, icon: cleared(r.key) ? "🏡" : "🏚️", name: r.name })), ...(GAP1.rails.length && !G.act2.gap1 ? [{ x: GAP1.x, z: GAP1.z, icon: "🪨", name: "Rockslide" }] : []),
+  ...RANCHES.map(r => ({ x: r.cx, z: r.cz, icon: cleared(r.key) ? "🏡" : "🏚️", name: r.name })), ...(GAP1.rails.length && !G.act2.gap1 ? [{ x: GAP1.x, z: GAP1.z, icon: "🪨", name: "Rockslide" }] : []), ...(GAP2.cells.length && !G.act3.gap2 ? [{ x: GAP2.x, z: GAP2.z, icon: "🔥", name: "Burned trestle" }] : []),
+  ...(TR.on ? [(() => { const c = carPose(0); return { x: c.x, z: c.z, icon: "🚂", name: "Gold Express" }; })()] : []),
   { x: bankT().cx - 29, z: bankT().cz + 16, icon: G.act2.heistDone ? "🏦" : "💰", name: "Frontier Bank" }, { x: LM.monument.cx, z: LM.monument.cz, icon: "🗿", name: "Monument buttes" }, { x: LM.tent.cx, z: LM.tent.cz, icon: "⛰️", name: "Tent Rocks" }, { x: LM.ghost.cx, z: LM.ghost.cz - 20, icon: "🏜️", name: "Striped cliffs" }];
 function drawMinimap() {
   if (!mapCanvas) return; const c = $("minimap"), g = c.getContext("2d"), S = c.width, px = P.pos.x / MS, pz = P.pos.z / MS, half = 80 / MS;
@@ -238,6 +239,7 @@ const HELP = {
     ["✋ Doing things", [["Left click", "the smart action: use the tool in your hand, talk, open things"], ["Hold left click", "mine a block (with the pickaxe or a block in hand)"], ["Right click", "place a block / use something"], ["F", "read a sign or plaque"]]],
     ["🎒 Menus", [["1 – 9, 0, −, =", "pick a hotbar slot (or the mouse wheel, Q)"], ["E", "saddlebag (inventory)"], ["M", "big map"], ["Esc / P", "pause & settings"], ["F1 or ?", "this help"], ["B / N", "music / all sound on or off"]]],
     ["🤠 Rodeo & heists", [["A / D", "lean against the bucking animal"], ["Space", "grip the horn as it leaps"], ["X", "Dead Eye slow motion (needs the pop-revolver)"], ["A / D + Space", "turn the vault dial, then try the number"]]],
+    ["🚂 Train heist", [["Space while galloping beside it", "LEAP onto the train"], ["Hold Shift", "duck in tunnels"], ["Left click on the coupling", "uncouple the vault car"]]],
   ] },
   pad: { tab: "🎮 Controller", groups: [
     ["🚶 Moving", [["Left stick", "walk (click it to run / gallop)"], ["Right stick", "look around"], ["A", "jump (or climb a ladder)"], ["R3 (click right stick)", "first / third person camera"]]],
@@ -245,12 +247,14 @@ const HELP = {
     ["✋ Doing things", [["ZR / RT", "smart action (hold to mine)"], ["ZL / LT", "place a block / use something"], ["D-pad ↓", "read a sign or plaque"], ["D-pad ←", "Dead Eye slow motion"]]],
     ["🎒 Menus", [["L / R (LB / RB)", "previous / next hotbar slot"], ["X", "saddlebag"], ["D-pad ↑", "big map"], ["Start / +", "pause & settings"], ["Select / −", "this help"], ["B", "close a menu"]]],
     ["🤠 Rodeo & heists", [["Left stick ← →", "lean against the bucking animal"], ["A", "grip the horn as it leaps"]]],
+    ["🚂 Train heist", [["A while galloping beside it", "LEAP onto the train"], ["Hold B", "duck in tunnels"], ["ZR on the coupling", "uncouple the vault car"]]],
   ] },
   touch: { tab: "📱 Touch", groups: [
     ["🚶 Moving", [["Left thumb", "walk (push far to run / gallop)"], ["Right thumb", "look around"], ["⬆️", "jump"], ["👁", "camera"]]],
     ["🐎 Riding", [["Tap a horse", "climb on"], ["🐎", "get off"], ["📣", "whistle for your horse"]]],
     ["✋ Doing things", [["⛏", "smart action (hold to mine)"], ["✋", "place a block / use something"], ["Tap a sign", "read it"], ["🎯", "Dead Eye slow motion"]]],
     ["🎒 Menus", [["Tap a hotbar slot", "pick it"], ["🎒 🗺️ ⏸", "saddlebag, map, pause"], ["❓", "this help"]]],
+    ["🚂 Train heist", [["⬆️ while galloping beside it", "LEAP onto the train"], ["Hold 🐎", "duck in tunnels"], ["⛏ on the coupling", "uncouple the vault car"]]],
   ] },
 };
 const HELP_TIPS = ["⭐ The yellow line at the top left always tells you what to do next.", "🧠 One smart button does the right thing: talk, open, tame, lasso, shoot, mine...", "🗺️ The map shows towns, ranches (🏚️ = Baron's gang), the rockslide 🪨 and the bank 💰.", "💾 The game saves by itself. Back it up from the pause menu."];

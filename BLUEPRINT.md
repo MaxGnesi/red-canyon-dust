@@ -228,12 +228,34 @@ Reserved for later phases: `08b-train.js` (Phase 3) and heist code in `10b-ai.js
 
 **Progression: open world, guided Acts.** Every state can be explored at any time; nothing is locked by walls. The story, the heists and the train unlock town by town in 3–4 steps each (no long quest grind). The railroad loop is already laid; the player repairs three broken stretches, each one a big moment:
 
-| Act | Town | Steps | Ends with |
+| Act | Town | Steps (as built) | Status |
 |---|---|---|---|
-| 1 | Santa Fe (NM) | tame a mustang → a Frontier Job → rebuild Water Tower & Stable → clear Rancho Rojo | **Gap #1, Red Canyon Rockslide:** blast/mine the fallen boulders, lay 6–8 rails |
-| 2 | Tombstone (AZ) | mine silver / clear Windmill Ranch → Frontier Bank heist (mine tunnel, skylight or TNT wall + safe dial) | **Gap #2, Broken Gorge Trestle:** patch 8 burned deck/rail blocks; the Gold Express wakes up and starts looping |
-| 3 | Virginia City (MT) | pan Alder Creek / dig Hell Creek → clear Big Sky Ranch → hold up the moving Gold Express on horseback | the line to Cheyenne opens |
-| 4 | Cheyenne (WY) | rodeo (bronco → bull) & Stagecoach Relay → Baron Ironjaw's armoured-engine finale | **Gap #3, the Golden Spike** |
+| 1 | Santa Fe (NM) | tame a mustang → a Frontier Job → rebuild Water Tower & Stable → clear Rancho Rojo | built |
+| 2 | Tombstone (AZ) | **Gap #1, Red Canyon Rockslide** (TNT/mine the boulders, lay rails) → buy the heist kit → clear Windmill Ranch → Frontier Bank heist (mine tunnel, skylight or TNT wall, vault dial, posse) | built (`11b-heist.js`) |
+| 3 | Virginia City (MT) | **Gap #2, the Burned Trestle** (mine the charred timber, patch the deck with planks, lay rails; the Gold Express starts looping) → pan Alder Creek or dig Hell Creek → clear Big Sky Ranch → rob the moving Gold Express | built (`11c-train.js`) |
+| 4 | Cheyenne (WY) | Frontier Days (rodeo + Main Street Quick-Draw) → the Baron's 3-phase engine fight → **Gap #3, the Golden Spike** + fireworks festival | planned |
+
+**Act 3, the Gold Express (built, `11c-train.js`).** A six-car train (engine, tender, guard car, steel vault car, box car, caboose) loops the whole railroad at 9 blocks/s. Gallop beside it (speed > 6) and press Jump to LEAP onto the nearest roof. The roof carries you along. Hold Shift / B / 🐎 to duck under tunnels or get bonked off (a ⚠️ warning comes first). Two roof guards patrol the guard car and shove you off if they reach you; pop their hats or rope them. Stand over the coupling between the guard car and the vault car and click to pull the pin: the vault, box car and caboose coast to a stop while the engine steams away. Crack the vault car with TNT (loud, heat ★★) or its own dial, click to grab the gold, then ride 40+ blocks away and lose the posse (+100 gold). If you're caught, you're marched to the nearest town and the train re-couples out of sight for another try.
+
+**Act 4 plan (from the user's design paste).**
+1. *Frontier Days in Cheyenne:* win the townsfolk over at the rodeo and the **Main Street Quick-Draw** (`11d-quickdraw.js`). Then the Baron locks down the Cheyenne Railyard with the stolen Golden Spike.
+2. *The Baron's armoured engine, 3 phases:*
+   - **Phase 1:** TNT the armoured boiler and coal shields, and use smoke to slip past brass-hat guards and steam blasts.
+   - **Phase 2:** when the engine overheats, lasso the glowing pressure valve (a rodeo-style tug) to blow the hatch.
+   - **Phase 3:** the Baron jumps down swinging a golden cane. Use Dead Eye and pop his top hat off with the pop-revolver; his orange hair flies out, and he flees on a handcar shouting "I'll be back!"
+3. *Golden Spike:* hammer it at Cheyenne, then a night fireworks festival. The train becomes a rideable passenger express, all four towns cheer, and free exploring continues.
+
+**Main Street Quick-Draw (skilled edition).**
+- **Setup:** you face your rival 18 blocks apart down Cheyenne's Main Street. Townsfolk cheer from the boardwalks and a tumbleweed rolls by.
+- **No pre-aiming:** during the random 2.0–4.5 s "Steady…", your view is locked looking down at your holster. On "DRAW!" you must snap your aim up and fire.
+- **False starts:** one early shot is a foul ("Wait for the bell!"); a second forfeits the round.
+- **Rounds:**
+  1. Tin-Can Toby (1.35 s, stands still).
+  2. Dead-Eye Dolores (1.05 s): twitches once to fake you out, then sidesteps on the bell.
+  3. Silver-Spur Vance (0.95 s, best of 3): sidesteps. A hat hit wins instantly; body hits need two.
+- **Dead Eye** is capped at 0.8 s per duel.
+- **Losing:** your own hat pops off with stars and the crowd goes "Ooooh!", then an instant rematch.
+- **Rewards:** +35 gold, the ⭐ Fastest Gun Star, your best reaction time saved, and faster Dead Eye recharge.
 
 **Baron Ironjaw's look** (`08b-baron.js`, chosen by the user): big swept orange hair with a swoop over the forehead, a tall shiny black top hat with a gold band, a gold monocle, a navy frock coat with a striped waistcoat, a long red tie and a giant gold watch chain, pointing and boasting ("THE BIGGEST, SHINIEST TRAIN IN THE WHOLE WEST!"). Until the finale he stands on the Cheyenne depot steps and boasts when you come close. His locomotive is over-the-top brass and gold. When you knock off his boiler valves, his top hat shoots up like a cork on a puff of steam and he stomps off grumbling while the gold rains back to the towns.
 
