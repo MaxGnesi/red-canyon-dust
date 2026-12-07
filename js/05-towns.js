@@ -479,7 +479,7 @@ function buildCheyenne() {
       const x0 = side < 0 ? cx - 18 : cx + 7, x1 = side < 0 ? cx - 7 : cx + 18, fx = side < 0 ? x1 : x0;
       const nm = CHEY_SIGNS[(((z - cz + 38) / 9) * 2 + (side > 0 ? 1 : 0)) % CHEY_SIGNS.length], wall = CHEY_WALL[nm] || B.BRICK;
       const grand = CHEY_GRAND.has(nm), hh = grand ? 8 + Math.floor(R() * 2) : 5;  // only the grand buildings are tall; the rest are one-storey shops with false fronts
-      T.house(x0, z, x1, z + 7, L, hh, wall, wall === B.WEATHERED || wall === B.PLANKS ? B.PLANKS : wall, { door: [fx, z + 3], lantern: true }); addSign(fx + (side < 0 ? 1 : 0), L + 3.5, z + 4, side < 0 ? "px" : "nx", nm, 6.6, 0.85);
+      T.house(x0, z, x1, z + 7, L, hh, wall, wall === B.WEATHERED || wall === B.PLANKS ? B.PLANKS : wall, { door: [fx, z + 3], lantern: true }); addSign(fx + (side < 0 ? 1 : 0), grand ? L + 5.5 : L + hh + 2.5, z + 4, side < 0 ? "px" : "nx", nm, 6.6, 0.85); // above the porch roof: on the false front, or just over the porch on grand buildings
       if (nm === "UNION SALOON") { const back = side < 0 ? x0 : x1, dir = side < 0 ? 1 : -1, mx = Math.round((x0 + x1) / 2);         // fancy brick-and-sandstone saloon
         for (let x = x0 + 1; x <= x1 - 1; x++) for (let zz = z + 1; zz <= z + 6; zz++) T.set(x, L, zz, (x + zz) % 2 ? B.WHITEWASH : B.STONE); // checkered floor
         T.box(back + dir, L + 1, z + 1, back + dir * 2, L + 1, z + 6, B.PLANKS); for (const zz of [z + 1, z + 6]) T.box(back + dir, L + 2, zz, back + dir, L + 4, zz, B.RED_PAINT); // little stage + curtains
@@ -492,9 +492,11 @@ function buildCheyenne() {
       else furnishCheyenneShop(T, nm, x0, x1, z, z + 7, L, hh, side);
       if (!grand) { T.gable(x0 + 1, z, x1 - 1, z + 7, L + hh + 1, B.SHINGLE); T.box(fx, L + hh + 1, z, fx, L + hh + 3, z + 7, wall); T.box(fx, L + hh + 4, z + 1, fx, L + hh + 4, z + 6, wall); } // false front hides the gable
       T.box(fx, L + hh + (grand ? 1 : 3), z, fx, L + hh + (grand ? 1 : 3), z + 7, B.SANDSTONE);
-      for (let y = L + 4; y < L + hh; y += 3) for (let zz = z + 1; zz < z + 7; zz += 2) T.set(fx, y, zz, B.GLASS); }
+      for (const y of grand ? [L + 6, L + 8] : [L + 5]) for (let zz = z + 1; zz < z + 7; zz += 2) T.set(fx, y, zz, B.GLASS); } // window rows start above the porch roof (L + 4)
     // Union Pacific Depot: sandstone hall + clock tower
     T.house(cx - 22, cz + 30, cx + 22, cz + 42, L, 8, B.REDROCK, B.TIN_ROOF, { door: [cx, cz + 30] });
+    for (let x = cx - 20; x <= cx + 20; x += 3) if (Math.abs(x - cx) > 6) { T.box(x, L + 2, cz + 30, x, L + 4, cz + 30, B.GLASS); T.box(x, L + 6, cz + 30, x, L + 7, cz + 30, B.GLASS); } // tall arched-style windows on the front
+    addSign(cx + 0.5, L + 6.5, cz + 28, "nz", "UNION PACIFIC DEPOT", 8.4, 1.0);
     T.box(cx - 4, L + 1, cz + 28, cx + 4, L + 22, cz + 34, B.REDROCK); T.box(cx - 3, L + 1, cz + 29, cx + 3, L + 21, cz + 33, 0); T.box(cx, L + 1, cz + 28, cx, L + 3, cz + 28, 0);
     for (const [x, z] of [[cx, cz + 28], [cx, cz + 34], [cx - 4, cz + 31], [cx + 4, cz + 31]]) T.set(x, L + 19, z, B.CLOCK);
     T.box(cx - 5, L + 23, cz + 27, cx + 5, L + 23, cz + 35, B.SHINGLE); T.box(cx - 3, L + 24, cz + 29, cx + 3, L + 24, cz + 33, B.SHINGLE); T.set(cx, L + 25, cz + 31, B.GOLD_BLOCK);
