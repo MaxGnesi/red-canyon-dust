@@ -58,8 +58,8 @@ paint(T.CACTUS_TOP, (x, y, R) => jit(R, [86, 156, 86], 16), 23);
 paint(T.SAGE, (x, y, R) => { // a rounded silver-green bush silhouette with a ragged edge (drawn on crossed planes)
   const d = Math.hypot((x - 7.5) / 8, (y - 15) / 12) + (R() - 0.5) * 0.18; if (d > 1 || R() < 0.12) return [0, 0, 0, 0];
   return jit(R, [[132, 150, 110], [118, 138, 100], [156, 170, 128], [104, 96, 74]][Math.floor(R() * (y > 12 ? 4 : 3))], 22); }, 24);
-paint(T.PLANKS, plank([168, 122, 74], [118, 82, 48]), 25);
-paint(T.BRICK, (x, y, R) => { const row = y >> 2, off = row % 2 ? 4 : 0; return (y % 4 === 3 || (x + off) % 8 === 7) ? [200, 190, 176] : jit(R, [156, 62, 46], 18); }, 26);
+paint(T.PLANKS, plank([134, 92, 52], [86, 56, 30]), 25);           // frontier cedar
+paint(T.BRICK, (x, y, R) => { const row = y >> 2, off = row % 2 ? 4 : 0; return (y % 4 === 3 || (x + off) % 8 === 7) ? [136, 120, 104] : jit(R, [136, 56, 44], 16); }, 26);
 paint(T.GLASS, (x, y, R) => (x === 0 || y === 0 || x === 15 || y === 15) ? [210, 220, 230, 255] : (x === y + 3 || x === y + 4) ? [255, 255, 255, 120] : [190, 220, 240, 50], 27);
 const rail = (x, y, R, along) => { const a = along ? x : y, c = along ? y : x;
   if (a === 4 || a === 11) return jit(R, [150, 150, 160], 10);   // steel rails
@@ -100,7 +100,7 @@ paint(T.CAMPFIRE, (x, y, R) => y > 11 ? jit(R, (x % 5 < 3) ? [96, 66, 40] : [70,
 paint(T.CANVAS, (x, y, R) => (x === 0 || x === 15) ? [170, 150, 120] : jit(R, (y % 6 === 0) ? [214, 200, 172] : [232, 222, 196], 8), 59);
 
 paint(T.GOLD_GRAVEL, (x, y, R) => { const r = R(); return r < 0.07 ? jit(R, [255, 214, 70], 20) : jit(R, r < 0.4 ? [96, 92, 88] : [140, 132, 120], 26); }, 60);
-paint(T.WEATHERED, plank([170, 160, 140], [118, 108, 94]), 61);
+paint(T.WEATHERED, plank([122, 106, 86], [78, 66, 52]), 61);       // sun-baked barnwood
 paint(T.TIN_ROOF, (x, y, R) => jit(R, x % 4 === 0 ? [92, 112, 102] : x % 4 === 1 ? [150, 168, 160] : [120, 140, 132], 10), 62);
 paint(T.VAULT_STEEL, (x, y, R) => (x % 8 === 1 && y % 8 === 1) ? [180, 180, 190] : (x % 8 === 0 || y % 8 === 0) ? [40, 42, 48] : jit(R, [70, 74, 84], 10), 63);
 paint(T.VAULT_DOOR, (x, y, R) => { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 2) return [200, 170, 70]; if (d < 6.5 && d > 5.2) return [212, 180, 80];

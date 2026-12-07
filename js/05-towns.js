@@ -276,10 +276,16 @@ const CHEY_WALL = { "HOTEL": B.SANDSTONE, "TELEGRAPH": B.WHITEWASH, "LAND OFFICE
   "NEWSPAPER": B.WHITEWASH, "DRUGSTORE": B.WHITEWASH, "MERCANTILE": B.PLANKS, "BARBER": B.WEATHERED, "BAKERY": B.SANDSTONE }; // BANK, UNION SALOON, OPERA HOUSE, GRAND HOTEL stay brick
 const SIGNS = new Map(), CHEY_SIGNS = ["HOTEL", "TELEGRAPH", "BANK", "UNION SALOON", "LAND OFFICE", "DRY GOODS", "BOOTS & SADDLES", "NEWSPAPER", "OPERA HOUSE", "DRUGSTORE", "GRAND HOTEL", "MERCANTILE", "BARBER", "BAKERY"];
 function addSign(x, y, z, face, text, w, h) { if (!text) return; addDecal(x, y, z, face, w, h, (g, c) => {
-  g.fillStyle = "#6a4626"; g.fillRect(0, 0, c.width, c.height); for (let yy = 0; yy < c.height; yy += 12) { g.fillStyle = yy % 24 ? "#7a5430" : "#6e4a28"; g.fillRect(0, yy, c.width, 11); }
-  g.strokeStyle = "#3a2410"; g.lineWidth = 5; g.strokeRect(3, 3, c.width - 6, c.height - 6);
+  // grand places get dark wood with gold letters; everyday shops get faded cream paint with brown letters
+  // official buildings get a riveted iron plate with gold letters
+  const metal = /BANK|ASSAY|SHERIFF|MARSHAL|GUNSMITH|TELEGRAPH|DEPOT|LAND OFFICE|JAIL|POST OFFICE/i.test(text), grand = metal || /SALOON|HOTEL|OPERA|THEATRE|PALACE|EXCHANGE|CANTINA/i.test(text);
+  const cols = metal ? ["#2e3236", "#34383c", "#2a2e32"] : grand ? ["#3a2414", "#44291a", "#3e2616"] : ["#d8c8a0", "#e2d4ae", "#d0bf94"];
+  g.fillStyle = cols[0]; g.fillRect(0, 0, c.width, c.height); if (!metal) for (let yy = 0; yy < c.height; yy += 12) { g.fillStyle = yy % 24 ? cols[1] : cols[2]; g.fillRect(0, yy, c.width, 11); }
+  if (metal) { const gr = g.createLinearGradient(0, 0, 0, c.height); gr.addColorStop(0, "#4a5056"); gr.addColorStop(1, "#24282c"); g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
+    for (const [rx, ry] of [[12, 12], [c.width - 12, 12], [12, c.height - 12], [c.width - 12, c.height - 12]]) { g.fillStyle = "#8a6a2a"; g.beginPath(); g.arc(rx, ry, 5, 0, 7); g.fill(); g.fillStyle = "#f0d080"; g.beginPath(); g.arc(rx - 1.5, ry - 1.5, 2, 0, 7); g.fill(); } }
+  g.strokeStyle = metal ? "#b8923e" : grand ? "#c8963e" : "#4a2e16"; g.lineWidth = 5; g.strokeRect(3, 3, c.width - 6, c.height - 6);
   let fs = Math.floor(c.height * 0.62); g.font = `bold ${fs}px Georgia, serif`; while (g.measureText(text).width > c.width - 24 && fs > 10) { fs--; g.font = `bold ${fs}px Georgia, serif`; }
-  g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#2a1608"; g.fillText(text, c.width / 2 + 2, c.height / 2 + 3); g.fillStyle = "#f4dc9a"; g.fillText(text, c.width / 2, c.height / 2); }); }
+  g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = grand ? "#120a04" : "#f4ecd4"; g.fillText(text, c.width / 2 + 2, c.height / 2 + 3); g.fillStyle = grand ? "#f0c860" : "#4a2a12"; g.fillText(text, c.width / 2, c.height / 2); }); }
 // a flat painted panel on a wall (signs, barn doors). face: which way it looks (px/nx/pz/nz). Made once per spot.
 function addDecal(x, y, z, face, w, h, draw) {
   const key = `${x},${y},${z},${face}`; if (SIGNS.has(key) || !G.scene) return;
@@ -324,7 +330,8 @@ function buildSantaFe() {
     T.box(cx - 26, L + 5, cz - 23, cx + 26, L + 5, cz - 21, B.PLANKS); for (let x = cx - 26; x <= cx + 26; x += 4) T.box(x, L + 1, cz - 21, x, L + 4, cz - 21, B.LOG);
     // adobe houses around the plaza (boarded up until the town is rebuilt)
     const homes = [[-36, -14, -26, -4], [-36, 2, -26, 12], [26, 2, 36, 12], [-14, 24, -4, 33], [4, 24, 14, 33], [-36, 18, -26, 26]];
-    homes.forEach(([a, b, c, d], i) => T.house(cx + a, cz + b, cx + c, cz + d, L, 3 + (i % 2), B.ADOBE, B.ADOBE, { vigas: true, parapet: true, boarded: st < 2 + (i % 3), lantern: st >= 2 + (i % 3), doorColor: i % 2 ? B.BLUE_PAINT : B.TURQUOISE, door: [cx + Math.round((a + c) / 2), cz + (b > 0 ? b : d)] }));
+    const SF_WALL = [B.WHITEWASH, B.ADOBE, B.CLAY, B.WHITEWASH, B.SANDSTONE, B.CLAY];               // white stucco, terracotta and ochre around the plaza
+    homes.forEach(([a, b, c, d], i) => T.house(cx + a, cz + b, cx + c, cz + d, L, 3 + (i % 2), SF_WALL[i], SF_WALL[i], { vigas: true, parapet: true, boarded: st < 2 + (i % 3), lantern: st >= 2 + (i % 3), doorColor: i % 2 ? B.BLUE_PAINT : B.TURQUOISE, door: [cx + Math.round((a + c) / 2), cz + (b > 0 ? b : d)] }));
     // San Miguel Chapel (south-east): thick walls and a square bell tower
     T.house(cx + 22, cz + 22, cx + 30, cz + 40, L, 6, B.ADOBE, B.ADOBE, { door: [cx + 26, cz + 22], windows: false, parapet: true });
     T.box(cx + 24, L + 7, cz + 22, cx + 28, L + 11, cz + 25, B.ADOBE); T.box(cx + 25, L + 9, cz + 22, cx + 27, L + 10, cz + 25, 0); T.set(cx + 26, L + 10, cz + 23, B.GOLD_BLOCK);
