@@ -310,6 +310,8 @@ function aimLabel(e, it) {
   const sp = e.sp, nm = sp ? sp.name : "";
   if (e.kind === "horse") return it === "lasso" ? `🪢 Rope the ${e.br ? e.br.name : "horse"}` : e.tame ? `🐎 Ride ${e.name || "your horse"}` : `🐎 Tame the wild ${e.br ? e.br.name : "horse"}`;
   if (e.kind === "folk") return e.role === "peddler" ? "🛒 Peddler's wagon" : e.event === "stuck" ? "🐎 Pull the wagon out" : `💬 Talk${e.def ? ": " + e.def.role : ""}`;
+  if (e.kind === "outlaw") return e.state === "tied" || e.state === "gaveup" ? "🪢 Caught!" : it === "lasso" ? "🪢 Rope the outlaw" : it === "revolver" ? "🎩 Pop his hat" : "👊 Outlaw: click to bonk!";
+  if (e.kind === "hostage") return "🪢 Untie the shopkeeper";
   if (e.kind === "bandit") return it === "lasso" ? "🪢 Rope the bandit" : "🤠 Bandit (lasso them!)";
   if (e.kind === "guard" || e.kind === "posse" || e.kind === "baron" || e.kind === "boss") return it === "lasso" ? "🪢 Rope them" : { guard: "💂 Guard", posse: "🤠 Posse", baron: "🎩 The Baron", boss: "🤠 Ranch boss" }[e.kind];
   if (!sp) return "";

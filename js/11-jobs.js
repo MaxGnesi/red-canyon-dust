@@ -90,7 +90,8 @@ function openBoard(b) {
   h += sellable.length ? sellable.map(([n, c]) => `<div class="row">${n} ×${c} <button data-act="sell" data-k="${n}">Sell for ${PRICES[n] * c}</button></div>`).join("") : `<p class="small">Bring pelts, hides, antlers, fossils, turquoise, candy or tequila to sell.</p>`;
   if (b.town === "santafe") h += G.town.stage >= 2 ? `<div class="row">🐎 <b>Quarter horse</b> <span class="small">The fastest sprinter on the frontier, already tame and saddled.</span> <button data-act="qh" ${G.gold < 25 ? "disabled" : ""}>Buy: 25 gold</button></div>`
     : `<div class="row small">🐎 Quarter horses will be for sale once Santa Fe's Stable is rebuilt.</div>`;
-  h += `<div class="grid">${BUY.map((o, i) => `<button data-act="buy" data-k="${i}" ${G.gold < o.cost ? "disabled" : ""}><img src="${blockIcon(o.id, 24)}"> ${o.label}<br><small>${o.cost} gold</small></button>`).join("")}</div>`;
+  if (shopDiscount(boardTown) < 1) h += `<p>🏷️ You saved this town's trap shop: <b>25% off</b> everything here!</p>`;
+  h += `<div class="grid">${BUY.map((o, i) => `<button data-act="buy" data-k="${i}" ${G.gold < shopCost(o) ? "disabled" : ""}><img src="${blockIcon(o.id, 24)}"> ${o.label}<br><small>${shopCost(o)} gold${shopCost(o) < o.cost ? " 🏷️" : ""}</small></button>`).join("")}</div>`;
   h += distilHtml();
   h += forgeHtml();
   h += kitHtml(b.town); h += travelHtml(b.town);
@@ -107,7 +108,7 @@ function openBoard(b) {
     if (act2 === "quit") { G.jobs.active = null; }
     if (act2 === "sell") { const c = G.items[k]; G.items[k] = 0; addGold(PRICES[k] * c); }
     if (act2 === "qh") { if (G.gold < 25) return; G.gold -= 25; const co = CORRALS[0], q = makeHorse((co.x0 + co.x1) / 2, (co.z0 + co.z1) / 2, -1, true, "quarter"); q.home = [q.pos.x, q.pos.z]; G.myHorse = q; SFX.neigh(); toast(`🐎 You bought ${q.name} the quarter horse! It's waiting in the ranch corral. ${BREEDS.quarter.fact}`); }
-    if (act2 === "buy") { const o = BUY[+k]; if (G.gold < o.cost) return; G.gold -= o.cost; addInv(o.id, o.n); SFX.coin(); }
+    if (act2 === "buy") { const o = BUY[+k]; if (G.gold < shopCost(o)) return; G.gold -= shopCost(o); G.saveDirty = true; addInv(o.id, o.n); SFX.coin(); }
     refreshHud(); openBoard(b); }); }
 function closeBoard() { closePanel(); }
 

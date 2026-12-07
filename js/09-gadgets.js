@@ -17,6 +17,8 @@ function throwLasso() {
   const te = targetEntity(lassoReach()); if (!te) { tip(`🪢 Aim the lasso at an animal (or a bandit!) within ${lassoReach()} steps, then throw.`); return; }
   const e = te.e;
   if (e.kind === "bandit") return lassoBandit(e);
+  if (e.kind === "outlaw") return shopRope(e, te.t);
+  if (e.kind === "hostage") return freeHostage(e);
   if (e.kind === "boss") return ranchLasso(e);
   if (e.kind === "guard" || e.kind === "posse") return lassoGuard(e);
   if (e.kind === "baron") { say(e, "Unhand me, you varmint! Nobody ropes a BARON!", 2); tip("🪢 He wriggles free! Press X for Dead Eye, then pop him with the revolver."); return; }
@@ -59,7 +61,7 @@ function shootRifle() {
   const { o, d } = aimRay(); burst(o.x + d.x * 2, o.y + d.y * 2 - 0.3, o.z + d.z * 2, [230, 230, 230], 6, 1);
   const te = targetEntity(70); if (!te) return; const e = te.e, sp = e.sp;
   if (e.kind === "boss") return ranchShot(e);
-  if (e.kind === "bandit" || e.kind === "folk" || e.kind === "guard" || e.kind === "posse" || e.kind === "baron") { tip("🎯 No shooting people! Rope bandits with your lasso instead."); return; }
+  if (e.kind === "bandit" || e.kind === "folk" || e.kind === "guard" || e.kind === "posse" || e.kind === "baron" || e.kind === "outlaw" || e.kind === "hostage") { tip("🎯 No shooting people! Rope bandits with your lasso instead."); return; }
   const why = sp.legendary ? `✨ The ${sp.name.toLowerCase()} is protected. Only study it with the spyglass!`
     : sp.hunt === "never" ? `🙅 You'd never hunt a ${e.kind === "horse" ? "horse" : sp.name.toLowerCase()}!`
     : G.hunting === "peaceful" ? "🕊️ Peaceful mode is on: study animals with the spyglass instead (change it in the pause menu)."

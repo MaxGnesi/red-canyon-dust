@@ -422,14 +422,14 @@ function openShopCounter(sh, h) {
   }
   if (sh.kind === "barber") {
     const html = `<h2>💈 ${sh.label || "Frontier Barber"}</h2>
-      <p>"Step right up, partner! Dust off that trail grit and walk out feeling brand new."</p>
-      <div class="row"><button data-act="trim" ${G.gold < 1 ? "disabled" : ""}>✂️ Shave &amp; Trim (1 gold → +2 ❤)</button></div>
+      ${P.hp >= P.maxHp ? "<p><i>You're already in full health, partner.</i></p>" : ""}<p>"Step right up, partner! Dust off that trail grit and walk out feeling brand new."</p>
+      <div class="row"><button data-act="trim" ${G.gold < 1 || P.hp >= P.maxHp ? "disabled" : ""}>✂️ Shave &amp; Trim (1 gold → +2 ❤)</button></div>
       <div class="row"><button data-act="hat">🤠 Swap Hero Outfit</button></div>
       <button class="close" data-act="close">Close (Esc)</button>`;
     openPanel(html, act => {
       if (act === "close") return closePanel();
-      if (act === "trim" && G.gold >= 1) {
-        G.gold -= 1; P.hp = Math.min(P.maxHp, P.hp + 2); SFX.coin(); refreshHud();
+      if (act === "trim" && G.gold >= 1 && P.hp < P.maxHp) {
+        G.gold -= 1; G.saveDirty = true; P.hp = Math.min(P.maxHp, P.hp + 2); SFX.coin(); refreshHud();
         toast(`💈 Looking sharp! ${P.hp}/${P.maxHp} ❤`);
         openShopCounter(sh, h);
       }
@@ -443,19 +443,19 @@ function openShopCounter(sh, h) {
   }
   if (sh.kind === "bakery") {
     const html = `<h2>🥖 ${sh.label || "Frontier Bakery"}</h2>
-      <p>"Fresh out of the adobe horno oven! Smells like warm sourdough and desert honey."</p>
-      <div class="row"><button data-act="bread" ${G.gold < 2 ? "disabled" : ""}>🥖 Warm Horno Bread (2 gold → full ❤)</button></div>
-      <div class="row"><button data-act="tart" ${G.gold < 1 ? "disabled" : ""}>🥧 Prickly Pear Tart (1 gold → +2 ❤)</button></div>
+      ${P.hp >= P.maxHp ? "<p><i>You're already full, partner. Come back hungry!</i></p>" : ""}<p>"Fresh out of the adobe horno oven! Smells like warm sourdough and desert honey."</p>
+      <div class="row"><button data-act="bread" ${G.gold < 2 || P.hp >= P.maxHp ? "disabled" : ""}>🥖 Warm Horno Bread (2 gold → full ❤)</button></div>
+      <div class="row"><button data-act="tart" ${G.gold < 1 || P.hp >= P.maxHp ? "disabled" : ""}>🥧 Prickly Pear Tart (1 gold → +2 ❤)</button></div>
       <button class="close" data-act="close">Close (Esc)</button>`;
     openPanel(html, act => {
       if (act === "close") return closePanel();
-      if (act === "bread" && G.gold >= 2) {
-        G.gold -= 2; P.hp = P.maxHp; SFX.coin(); refreshHud();
+      if (act === "bread" && G.gold >= 2 && P.hp < P.maxHp) {
+        G.gold -= 2; G.saveDirty = true; P.hp = P.maxHp; SFX.coin(); refreshHud();
         toast(`🥖 Warm horno bread! Full health (${P.hp}/${P.maxHp} ❤)`);
         openShopCounter(sh, h);
       }
-      if (act === "tart" && G.gold >= 1) {
-        G.gold -= 1; P.hp = Math.min(P.maxHp, P.hp + 2); SFX.coin(); refreshHud();
+      if (act === "tart" && G.gold >= 1 && P.hp < P.maxHp) {
+        G.gold -= 1; G.saveDirty = true; P.hp = Math.min(P.maxHp, P.hp + 2); SFX.coin(); refreshHud();
         toast(`🥧 Sweet prickly pear tart! ${P.hp}/${P.maxHp} ❤`);
         openShopCounter(sh, h);
       }

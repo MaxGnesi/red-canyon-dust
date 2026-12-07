@@ -137,7 +137,7 @@ function frame(now) {
   if (G.started && !G.paused) {
     readInput(dt);
     if (!G.uiOpen) { updatePlayer(dt); updateMining(dt); }
-    const wdt = worldDt(dt); updateAnimals(wdt); updateFolk(wdt); updateBaron(wdt); updateRanches(wdt); updateHeist(wdt); updateTrain(wdt); updateAct2(dt); updateAct3(dt); updateAct4(wdt); updateSpawner(dt); updateGadgets(dt); updateRodeo(dt); updateQuickdraw(dt); updateStory(dt); updateGeysers(dt); updateRegion(dt);
+    const wdt = worldDt(dt); updateAnimals(wdt); updateFolk(wdt); updateBaron(wdt); updateRanches(wdt); updateHeist(wdt); updateTrain(wdt); updateAct2(dt); updateAct3(dt); updateAct4(wdt); updateSpawner(dt); updateGadgets(dt); updateRodeo(dt); updateQuickdraw(dt); updateShops(dt); updateStory(dt); updateGeysers(dt); updateRegion(dt);
     G.hurtT -= dt; G.fadeT -= dt;
     saveT += dt; if (saveT > 20 && G.saveDirty) { saveT = 0; saveGame(); }
     if (G.town.stage >= 5 && G.night && Math.random() < dt * 0.7) { const sf = TOWNS.find(t => t.key === "santafe"); if (Math.hypot(P.pos.x - sf.cx, P.pos.z - sf.cz) < 120) { const fx = sf.cx + (Math.random() - 0.5) * 30, fz = sf.cz + (Math.random() - 0.5) * 30, col = [[255, 90, 90], [255, 220, 90], [120, 200, 255], [200, 120, 255]][Math.floor(Math.random() * 4)]; burst(fx, sf.L + 26 + Math.random() * 8, fz, col, 40, 9); noiseBurst(0.4, 0.08, 400); } }
@@ -307,6 +307,7 @@ function selfTest() { memReport("start");
   step("saloons", () => { const kinds = {}; for (const k of ["tombstone", "virginia", "cheyenne"]) { const t = TOWNS.find(t => t.key === k); P.pos.set(t.cx, t.L + 1, t.cz); streamChunks(t.cx, t.cz, 3000); }
     for (const v of SALOON_SPOTS.values()) kinds[v] = (kinds[v] || 0) + 1; const hp0 = P.hp = 4, g0 = G.gold = 10; const t = TOWNS.find(t => t.key === "virginia");
     openBar({ x: t.cx, y: t.L + 1, z: t.cz }); panelCb("buy", "2"); closePanel(); playPiano(); readRumors(); return [kinds, P.hp, g0 - G.gold]; });
+  for (const k of ["santafe", "tombstone", "virginia", "cheyenne"]) step("shop trap " + k, () => { const r = shopTrapSelfTest(k); if (!r[0] || r[r.length - 1] !== true || r[r.length - 2] !== true) throw new Error(JSON.stringify(r)); return r; });
   step("music moods", () => { audioInit(); for (const m of ["canyon", "modern", "bigsky", "saloon", "campfire", "action"]) { startSession(m, 0); MUS.t = 0; G.musicMood = m; try { musicTick(); } catch (e) { throw new Error(m + ": " + e.message); } } return "ok"; });
   setTimeout(() => log("done"), 3000);
 }

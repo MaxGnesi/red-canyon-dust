@@ -108,6 +108,7 @@ function shootRevolver() {
   const te = targetEntity(45); heistNoise(P.pos.x, P.pos.z, 6, 0.3);
   if (!te) return; const e = te.e;
   if (e.kind === "baron") return baronShot(e);
+  if (e.kind === "outlaw") return shopPop(e);
   if (e.kind === "guard" || e.kind === "posse") return trickShot(e);
   if (e.kind === "boss") return e.role === "crony" ? ranchLasso(e) : ranchShot(e);
   if (e.kind === "folk" && e.role === "gang") return shooGang(e);
