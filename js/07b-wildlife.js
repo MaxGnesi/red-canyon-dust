@@ -309,11 +309,11 @@ const GAITS = {
   gallop: { hz: 1.6,  off: [0.52, 0.62, 0.0, 0.1],  amp: [0.82, 0.82, 0.7, 0.7], fold: [1.7, 1.7, 1.1, 1.1], bob: 0.13, rock: 0.09 },
 };
 function horseGait(e, m, sp, dt) {
-  const k = (m.k || 1.2) / 1.2, g1 = sp < 2.6 ? "walk" : sp < 9 ? "trot" : "gallop", G1 = GAITS[g1];
+  const k = (m.k || 1.2) / 1.2, g1 = sp < 2.6 * k ? "walk" : sp < 9 * k ? "trot" : "gallop", G1 = GAITS[g1]; // smaller animals (burros) change gait at lower speeds
   // blend amplitudes when the gait changes so legs never snap
   e.gw = e.gw || { walk: 1, trot: 0, gallop: 0 }; for (const n in e.gw) e.gw[n] += ((n === g1 ? 1 : 0) - e.gw[n]) * Math.min(1, dt * 6);
   const still = sp < 0.25, moving = Math.min(1, sp / 1.2);
-  e.gc = ((e.gc || 0) + dt * (still ? 0 : G1.hz * (0.75 + 0.25 * Math.min(1, sp / (g1 === "walk" ? 2 : g1 === "trot" ? 7 : 14))) / k)) % 1;
+  e.gc = ((e.gc || 0) + dt * (still ? 0 : G1.hz * (0.75 + 0.25 * Math.min(1, sp / (k * (g1 === "walk" ? 2 : g1 === "trot" ? 7 : 14)))) / k)) % 1;
   for (let i = 0; i < 4; i++) { let hip = 0, knee = 0;
     for (const n in GAITS) { const w = e.gw[n]; if (w < 0.01) continue; const Q = GAITS[n], a = (e.gc + Q.off[i]) * Math.PI * 2;
       // the hoof is on the ground (pushing back) while sin falls, and swings forward (folding) while it rises
