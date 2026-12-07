@@ -98,6 +98,12 @@
   .touch #hotbar .slot { width: 44px; height: 44px; flex: none; } .touch #hotbar { max-width: calc(100vw - 460px); overflow-x: auto; scrollbar-width: none; }
   @media (max-width: 900px) { .touch #hotbar .slot { width: 38px; height: 38px; } .touch #hotbar { max-width: calc(100vw - 400px); } } .touch #minimap { width: 120px; height: 120px; }
   @media (max-height: 500px) { #topleft .tag { font-size: 13px; padding: 4px 8px; } #obj { font-size: 12px; } .touch #minimap { width: 96px; height: 96px; } #bView, #bMap, #bInv, #bPause { top: 150px; } }
+  /* a big, clear arrow pointer (the default one is tiny and easy to lose on the parchment panels) */
+  html, body, button, select, canvas, #panel, #pause, #title { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2732%27%20height%3D%2732%27%3E%3Cpath%20d%3D%27M3%202%20L3%2025%20L9%2019.5%20L13.5%2029%20L18%2027%20L13.5%2017.8%20L21.5%2017.8%20Z%27%20fill%3D%27%23fff4dc%27%20stroke%3D%27%232a1608%27%20stroke-width%3D%272.2%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E") 3 2, auto !important; }
+  button:hover, .padHover { outline: 3px solid #ffd27a !important; outline-offset: 1px; filter: brightness(1.15); }
+  /* controller pointer for menus: the left stick moves it, A clicks */
+  #padCursor { position: fixed; z-index: 1000; display: none; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 3px solid #fff4dc; border-radius: 50%;
+    background: rgba(240, 150, 60, .55); box-shadow: 0 0 0 2px #2a1608, 0 0 12px rgba(0,0,0,.6); pointer-events: none; }
 </style>
 </head>
 <body>
@@ -119,6 +125,7 @@
 <div class="tb sm" id="bView">👁</div><div class="tb sm" id="bMap">🗺️</div><div class="tb sm" id="bInv">🎒</div><div class="tb sm" id="bPause">⏸</div>
 <div id="hurt"></div><div id="fade"></div>
 <div id="panel"></div>
+<div id="padCursor"></div>
 <div id="bigmap"><canvas id="bigmapc"></canvas><div id="mapinfo" class="small"></div></div>
 <div id="pause"><div id="pausebox"></div></div>
 <input type="file" id="importFile" accept="application/json,.json" style="display:none">

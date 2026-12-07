@@ -137,13 +137,30 @@ function tapAt(cx, cy) { // aim the camera ray at the tapped point for one smart
 
 // ---------- Controller ----------
 const padPrev = {};
+// On menus and the title screen the left stick moves a round pointer, A (either bottom or right face button) clicks what it's on,
+// the right stick scrolls, B / + close the menu. With nothing under the pointer, A also closes (or starts the game on the title).
+const padCur = { x: innerWidth / 2, y: innerHeight / 2, el: null, hover: null, used: false };
+function padMenu(gp, dt, b, pressed, dz) {
+  const c = padCur.el || (padCur.el = $("padCursor")), ax = [0, 1, 2, 3].map(i => dz(gp.axes[i] || 0));
+  if (ax[0] || ax[1]) padCur.used = true;
+  c.style.display = padCur.used ? "block" : "none";
+  padCur.x = clamp(padCur.x + ax[0] * Math.abs(ax[0]) * 1100 * dt, 0, innerWidth - 1); padCur.y = clamp(padCur.y + ax[1] * Math.abs(ax[1]) * 1100 * dt, 0, innerHeight - 1);
+  c.style.left = padCur.x + "px"; c.style.top = padCur.y + "px";
+  const scr = !G.started ? $("title") : G.paused ? $("pausebox") : $("bigmap").style.display === "block" ? null : $("panel"); if (scr) scr.scrollTop += ax[3] * 800 * dt;
+  const el = padCur.used ? document.elementFromPoint(padCur.x, padCur.y) : null, t = el && el.closest("button, select, .char, [data-act]");
+  if (t !== padCur.hover) { if (padCur.hover) padCur.hover.classList.remove("padHover"); padCur.hover = t; if (t) t.classList.add("padHover"); }
+  const close = () => { if (G.paused) resumeGame(); else if ($("bigmap").style.display === "block") toggleMap(); else closePanel(); };
+  if (pressed(0) || pressed(1)) { if (t && !t.disabled) { if (t.tagName === "SELECT") { t.selectedIndex = (t.selectedIndex + 1) % t.options.length; t.dispatchEvent(new Event("change", { bubbles: true })); } else t.click(); }
+    else if (!G.started) $("playBtn").click(); else if (pressed(1)) close(); }
+  if (pressed(9)) { if (!G.started) $("playBtn").click(); else close(); }
+}
 function pollPad(dt) {
   const pads = navigator.getGamepads ? navigator.getGamepads() : []; const gp = [...pads].find(p => p && p.connected); G.pad = !!gp;
   document.body.classList.toggle("haspad", G.pad);
   if (!gp) return null;
   const b = i => gp.buttons[i] && gp.buttons[i].pressed, pressed = i => b(i) && !padPrev[i], dz = v => Math.abs(v) < 0.18 ? 0 : v;
-  if (!G.started) { if (pressed(9) || pressed(0)) $("playBtn").click(); for (let i = 0; i < 17; i++) padPrev[i] = b(i); return null; }
-  if (G.uiOpen || G.paused) { if (pressed(1) || pressed(9)) { if (G.paused) resumeGame(); else if ($("bigmap").style.display === "block") toggleMap(); else closePanel(); } for (let i = 0; i < 17; i++) padPrev[i] = b(i); return null; }
+  if (!G.started || G.uiOpen || G.paused) { padMenu(gp, dt, b, pressed, dz); for (let i = 0; i < 17; i++) padPrev[i] = b(i); return null; }
+  padCur.el && (padCur.el.style.display = "none");
   P.yaw -= dz(gp.axes[2] || 0) * dt * 2.6 * G.sens; P.pitch = clamp(P.pitch - dz(gp.axes[3] || 0) * dt * 2.2 * G.sens, -1.5, 1.5);
   if (pressed(7)) { G.input.act = true; actionDown(); } if (!b(7) && padPrev[7]) { G.input.act = false; actionUp(); }
   if (pressed(6)) secondaryAction(); if (pressed(1) && P.riding) G.input.dismount = true; if (pressed(3)) whistle(); if (pressed(2)) openInventory();

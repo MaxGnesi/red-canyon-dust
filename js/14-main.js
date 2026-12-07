@@ -97,7 +97,7 @@ function boot() {
       for (const [a, b, br] of [[60, -8, "mustang"], [64, -4, "mustang"], [68, -10, "burro"]]) makeHorse(sf.cx + a, sf.cz + b, -1, false, br); }
     if (TEST.at) { const [x, z] = TEST.at.split(",").map(Number); P.pos.set(x + 0.5, surfaceY(Math.floor(x), Math.floor(z)) + 0.2, z + 0.5); }
     if (TEST.time) G.time = +TEST.time; if (TEST.yaw) P.yaw = +TEST.yaw; if (TEST.pitch) P.pitch = +TEST.pitch;
-    if (TEST.rodeo) { const rodeoGo = () => { if (TEST.rodeo === "play" && !G.started) return setTimeout(rodeoGo, 300); const ar = rodeoArena(); P.pos.set(ar.x0 + 4, P.pos.y, (ar.z0 + ar.z1) / 2); streamChunks(P.pos.x, P.pos.z, 3000); if (TEST.rodeo !== "play") G.rodeoBest = TEST.rodeo === "bull" ? [90, 90, 0] : [0, 0, 0]; setupRodeo(); mount(G.bronco); setTimeout(() => { if (G.rodeo && TEST.skip) G.rodeo.cd = 0.05; }, 400); }; setTimeout(rodeoGo, 300); } // ?rodeo=play: a direct link to the rodeo, you ride
+    if (TEST.rodeo) { const rodeoGo = () => { if (TEST.rodeo === "play" && (!G.started || G.uiOpen)) return setTimeout(rodeoGo, 300); const ar = rodeoArena(); P.pos.set(ar.x0 + 4, P.pos.y, (ar.z0 + ar.z1) / 2); streamChunks(P.pos.x, P.pos.z, 3000); if (TEST.rodeo !== "play") G.rodeoBest = TEST.rodeo === "bull" ? [90, 90, 0] : [0, 0, 0]; setupRodeo(); mount(G.bronco); setTimeout(() => { if (G.rodeo && TEST.skip) G.rodeo.cd = 0.05; }, 400); }; setTimeout(rodeoGo, 300); } // ?rodeo=play: a direct link to the rodeo, you ride
     if (TEST.folk) setTimeout(() => { const i = nearestTrackIndex(P.pos.x, P.pos.z); const w0 = makeTraveller(TEST.folk === "gang" ? "wagon" : "peddler", i + 22, 1, TEST.folk === "gang" ? "gang" : undefined); w0.speed = 0; w0.lane = -3.2; makeTraveller("cowboy", i - 10, 1); makeTraveller("wagon", i + 40, -1, null);
       folkT = 0; updateFolk(0.05); const f = G.entities.find(e => e.kind === "folk" && e.town); if (f) talkFolk(f); }, 500);
     if (TEST.trestle) { P.pos.set(GAP2.x - GAP2.dzS * 14, 0, GAP2.z + GAP2.dxS * 14); P.pos.y = surfaceY(Math.floor(P.pos.x), Math.floor(P.pos.z)) + 4; P.yaw = Math.atan2(P.pos.x - GAP2.x, P.pos.z - GAP2.z); P.pitch = -0.25; }
@@ -142,6 +142,7 @@ function frame(now) {
     saveT += dt; if (saveT > 20 && G.saveDirty) { saveT = 0; saveGame(); }
     if (G.town.stage >= 5 && G.night && Math.random() < dt * 0.7) { const sf = TOWNS.find(t => t.key === "santafe"); if (Math.hypot(P.pos.x - sf.cx, P.pos.z - sf.cz) < 120) { const fx = sf.cx + (Math.random() - 0.5) * 30, fz = sf.cz + (Math.random() - 0.5) * 30, col = [[255, 90, 90], [255, 220, 90], [120, 200, 255], [200, 120, 255]][Math.floor(Math.random() * 4)]; burst(fx, sf.L + 26 + Math.random() * 8, fz, col, 40, 9); noiseBurst(0.4, 0.08, 400); } }
   }
+  if (!G.started || G.paused) pollPad(dt); // controller on the title screen and the pause menu
   updateSky(G.started && !G.paused ? dt : 0); if (G.started && !G.paused) updateAtmosphere(dt); updateCamera(dt); animateHero(dt); updateParticles(dt);
   // block highlight
   const it = heldItem(), h = G.started && !G.uiOpen && (it === "pick" || typeof it === "number" || it === "camp") ? targetBlock() : null;
