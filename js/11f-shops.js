@@ -34,9 +34,14 @@ const TRAPS = {
     warn: "🗣️ The telegraph clerk taps your shoulder: \"The Dry Goods has been shut all day... I heard thumping in there.\"",
     foes: t => [["Baron's henchman", 0, t.cx + 15.5, t.cz - 18.5], ["Baron's henchman", 1, t.cx + 15.5, t.cz - 14.5], ["Slick-Hand Sadie", 2, t.cx + 16.5, t.cz - 16.5]],
     thanks: "🎉 You saved the shopkeeper! \"Bless you, Canyon Mask! Here's 20 gold, and 25% off on the Cheyenne Town Board, always.\"" },
+  // a movie-style rooftop ambush on Allen Street: outlaws pop up over the false fronts. It can happen again later (raid: no discount, a long cooldown)
+  roofraid: { town: "tombstone", raid: true, shop: "Allen Street", type: "ambush", reward: 6, leash: 45, ready: () => G.jobs.n >= 2 || G.kit.revolver,
+    box: t => [t.cx - 30, t.cz - 5, t.cx + 20, t.cz + 5], door: t => [t.cx - 5, t.cz],
+    foes: t => [["Rooftop Rufus", 0, t.cx - 16.5, t.cz - 10.5, t.cz - 10], ["Shingle Sam", 1, t.cx + 7.5, t.cz - 10.5, t.cz - 10], ["Gutter Gert", 2, t.cx - 0.5, t.cz + 11.5, t.cz + 10]],
+    thanks: "🎉 You cleared the rooftops! The deputy tips his hat and the townsfolk chip in 6 gold. \"Allen Street's safe again, partner!\"" },
 };
 let SHOP = null; const EGGS = [], SHOP_CD = {}, SHOP_WARNED = {};
-function trapTown(k) { return TOWNS.find(t => t.key === k); }
+function trapTown(k) { const T = TRAPS[k]; return TOWNS.find(t => t.key === (T && T.town || k)); }
 function shopDiscount(town) { return G.shops[town] ? 0.75 : 1; }
 function shopCost(o) { return Math.max(1, Math.round(o.cost * shopDiscount(typeof boardTown !== "undefined" ? boardTown : null))); }
 function inBox(b, x, z, pad = 0) { return x >= b[0] - pad && x < b[2] + 1 + pad && z >= b[1] - pad && z < b[3] + 1 + pad; }
@@ -60,7 +65,7 @@ function giveUp(e) { e.state = "gaveup"; e.t = 0; e.vel.set(0, 0, 0); say(e, "Do
 // ---------- starting and ending ----------
 function startShopTrap(key) {
   const T = TRAPS[key], t = trapTown(key);
-  SHOP = { key, T, town: t, phase: T.type, t: 0, foes: T.foes(t).map(([n, look, x, z]) => spawnOutlaw(n, look, x, z, t.L)), hostage: null, endT: 0 };
+  SHOP = { key, T, town: t, phase: T.type, t: 0, foes: T.foes(t).map(([n, look, x, z, fz]) => { const e = spawnOutlaw(n, look, x, z, t.L); if (fz !== undefined) roofPerch(e, fz); return e; }), hostage: null, endT: 0 };
   const [a, b] = [SHOP.foes[0], SHOP.foes[1]];
   if (T.type === "brawl") { say(a, "This is OUR shop now, stranger!", 2.5); toast(`👊 AMBUSH in ${T.shop}! Watch for the wind-up, sidestep, then click to bonk them dizzy and rope them with the lasso. (Lasso: slot 2, and clicking up close with it bonks too!)`); }
   if (T.type === "duel") { b.state = "hidden"; b.mesh.g.visible = false;
@@ -71,7 +76,10 @@ function startShopTrap(key) {
     SHOP.horse = horseMesh("mustang", 3); SHOP.horse.g.position.set(SHOP.route[2][0], surfaceY(Math.floor(SHOP.route[2][0]), Math.floor(t.cz - 1.5)), t.cz - 1.5); SHOP.horse.g.rotation.y = east ? -Math.PI / 2 : Math.PI / 2; G.scene.add(SHOP.horse.g);
     a.wp = 0; say(a, "So long, sucker! The mail's MINE!", 2.5); SFX.neigh();
     toast("📯 A thief grabbed the Montana Post mail bag! Sprint (Ctrl or double-tap W) or whistle your horse (R), then rope him within 8 steps before he reaches his horse!"); }
-  if (T.type === "ambush") { for (const f of SHOP.foes) { f.state = "duck"; f.t = 0.8 + Math.random() * 1.5; }
+  if (T.type === "ambush" && T.raid) { for (const f of SHOP.foes) { f.state = "duck"; f.t = 0.6 + Math.random() * 1.8; }
+    const dep = LOOKOUTS[0].e; if (dep && !dep.gone) say(dep, "Outlaws on the rooftops! Get 'em, partner!", 3);
+    toast("🤠 ROOFTOP AMBUSH! Outlaws pop up over the false fronts to throw rotten eggs. Pop their hats (revolver, X = Dead Eye) or rope them while they're up!"); }
+  else if (T.type === "ambush") { for (const f of SHOP.foes) { f.state = "duck"; f.t = 0.8 + Math.random() * 1.5; }
     const hk = personMesh(outfit({ kind: "cowboy", shirt: 0xe8e0d0, vest: 0x5a3a1e, hat: 0x8a6a3a }, 7777)); chairPose(hk.userData);
     SHOP.hostage = { kind: "hostage", sp: { name: "Shopkeeper", key: "hostage" }, pos: new THREE.Vector3(t.cx + 9.5, t.L + 1, t.cz - 14.5), vel: new THREE.Vector3(), hw: 0.35, h: 1.4, yaw: 0, mesh: { g: hk }, bubbleY: 2.0, keep: true };
     hk.position.copy(SHOP.hostage.pos); hk.position.y -= 0.55; faceTo(SHOP.hostage, P.pos.x, P.pos.z); setRope(SHOP.hostage); G.scene.add(hk); G.entities.push(SHOP.hostage);
@@ -82,10 +90,10 @@ function clearShopFoes() { if (!SHOP) return; for (const e of [...SHOP.foes, SHO
   if (SHOP.horse) G.scene.remove(SHOP.horse.g); for (const g of EGGS) G.scene.remove(g.m); EGGS.length = 0; }
 function endShopTrap(win, msg) { const S = SHOP; if (!S) return;
   if (S.view !== undefined) G.view = S.view; $("rodeo").style.display = "none"; $("rodeo").style.top = "";
-  if (win) { G.shops[S.key] = true; G.saveDirty = true; addGold(S.T.reward, P.pos.x, P.pos.y + 1, P.pos.z); if (S.key === "virginia") addItemInv("silver nugget", 1);
+  if (win) { if (S.T.raid) SHOP_CD[S.key] = 480; else { G.shops[S.key] = true; G.saveDirty = true; } addGold(S.T.reward, P.pos.x, P.pos.y + 1, P.pos.z); if (S.key === "virginia") addItemInv("silver nugget", 1);
     SFX.fanfare(); SFX.cheer(); toast(S.T.thanks); 
     for (const e of S.foes) if (!e.gone) { e.leaveT = 2.5; } S.phase = "won"; S.t = 0; return; }
-  clearShopFoes(); SHOP_CD[S.key] = 25; toast(msg); SHOP = null; }
+  clearShopFoes(); SHOP_CD[S.key] = S.T.raid ? 90 : 25; toast(msg); SHOP = null; }
 
 // ---------- player actions (called from the lasso, revolver, click and rifle code) ----------
 function shopAction() { // the duel owns the click while it runs
@@ -97,7 +105,7 @@ function shopAction() { // the duel owns the click while it runs
   const { o, d } = aimRay(), p = a.pos, hw = 0.42, bw = 0.34;
   const tHat = rayBox(o, d, [p.x - hw, p.y + 1.78, p.z - hw], [p.x + hw, p.y + 2.3, p.z + hw]), tBody = rayBox(o, d, [p.x - bw, p.y, p.z - bw], [p.x + bw, p.y + 1.78, p.z + bw]);
   if (tHat === null && tBody === null) { rodeoFlash("💨 Missed!"); return true; }
-  popHat(a); giveUp(a); SFX.cheer(); const tt = S.drawT; toast(`🎩 ${tHat !== null ? "HAT SHOT" : "GOT HIM"}! ${tt.toFixed(2)} s: ${qdRating(tt)} But his crony vaults the counter!`); toBrawl(false); return true; }
+  popHat(a); giveUp(a); SFX.cheer(); const tt = S.drawT; toast(`🎩 ${tHat !== null ? "HAT SHOT" : "CORK SHOT! It bounced off his vest and he dropped his pop-gun"}! ${tt.toFixed(2)} s: ${qdRating(tt)} But his crony vaults the counter!`); toBrawl(false); return true; }
 function toBrawl(both) { const S = SHOP; S.phase = "brawl"; if (S.view !== undefined) { G.view = S.view; S.view = undefined; } $("rodeo").style.display = "none"; $("rodeo").style.top = "";
   const b = S.foes[1]; b.state = "vault"; b.t = 0; b.mesh.g.visible = true; say(b, "You leave the boss alone!", 2); if (both) S.foes[0].state = "approach"; }
 function shopBonk(e) { // click on an outlaw
@@ -135,12 +143,12 @@ function updateEggs(dt) {
 
 // ---------- every frame ----------
 function updateShops(dt) {
-  if (!G.worldReady) return;
+  if (!G.worldReady) return; updateLookouts(dt);
   for (const k in SHOP_CD) SHOP_CD[k] -= dt;
   if (!SHOP) { if (P.onTrain || G.rodeo || (typeof QD !== "undefined" && QD)) return;
     for (const key in TRAPS) { const T = TRAPS[key], t = trapTown(key); if (G.shops[key] || !T.ready() || (SHOP_CD[key] || 0) > 0) continue;
       const [dx, dz] = T.door(t), near = Math.hypot(P.pos.x - dx, P.pos.z - dz);
-      if (near < 28 && !SHOP_WARNED[key]) { SHOP_WARNED[key] = true; tip(T.warn); }
+      if (T.warn && near < 28 && !SHOP_WARNED[key]) { SHOP_WARNED[key] = true; tip(T.warn); }
       if (P.pos.y > t.L + 4 || P.pos.y < t.L - 1) continue;
       if (T.type === "chase" ? near < 6.5 : inBox(T.box(t), P.pos.x, P.pos.z)) { startShopTrap(key); break; } }
     return; }
@@ -149,7 +157,7 @@ function updateShops(dt) {
   if (S.phase === "won") { for (const e of S.foes) if (!e.gone && (e.leaveT -= dt) <= 0) { removeEntity(e); burst(e.pos.x, e.pos.y + 1, e.pos.z, [230, 230, 230], 14, 2); }
     if (S.t > 4) { if (S.hostage && !S.hostage.gone) removeEntity(S.hostage); if (S.horse) G.scene.remove(S.horse.g); SHOP = null; } return; }
   const [dx, dz] = S.T.door(t);
-  if (S.phase !== "chase" && Math.hypot(P.pos.x - dx, P.pos.z - dz) > 30) { endShopTrap(false, "🏃 You slipped away from the trouble. The outlaws are still in there: come back when you're ready!"); return; }
+  if (S.phase !== "chase" && Math.hypot(P.pos.x - dx, P.pos.z - dz) > (S.T.leash || 30)) { endShopTrap(false, S.T.raid ? "🏃 You rode away and the rooftop gang scattered. They'll be back!" : "🏃 You slipped away from the trouble. The outlaws are still in there: come back when you're ready!"); return; }
   if (P.hp <= 0) { endShopTrap(false, ""); return; }
   if (S.phase === "intro" || S.phase === "steady" || S.phase === "draw") return duelTick(dt);
   // outlaws
@@ -173,7 +181,7 @@ function updateShops(dt) {
     else if (e.state === "recover") { e.vel.set(0, e.vel.y, 0); if (e.t <= 0) e.state = "approach"; }
     e.vel.y -= GRAV * wdt; moveEntity(e, wdt, true); e.mesh.g.position.copy(e.pos); legSwing(u, Math.hypot(e.vel.x, e.vel.z) > 0.3 ? Math.sin(G.clock * 12) * 0.6 : 0); }
   if (S.phase !== "ambush" && S.foes.every(outlawDone)) endShopTrap(true);
-  if (S.phase === "ambush" && S.foes.every(outlawDone) && !S.toldUntie) { S.toldUntie = true; tip("🪢 All clear! Now click the tied-up shopkeeper to set him free."); } }
+  if (S.phase === "ambush" && S.foes.every(outlawDone)) { if (!S.hostage) endShopTrap(true); else if (!S.toldUntie) { S.toldUntie = true; tip("🪢 All clear! Now click the tied-up shopkeeper to set him free."); } } }
 
 function duelHud(h) { qdHud(h); $("rodeo").style.top = "58%"; } // lower than the outdoor quick-draw: Bart stands close, behind the counter
 function duelTick(dt) { const S = SHOP, a = S.foes[0], u = a.mesh.g.userData, t = S.town, spot = [t.cx + 23.5, t.cz - 12.5];
@@ -199,10 +207,10 @@ function chaseTick(e, dt) { const S = SHOP, u = e.mesh.g.userData;
   if (Math.random() < dt * 0.35) say(e, ["Can't catch me!", "Yee-haw!", "So long, sucker!"][Math.floor(Math.random() * 3)], 1.2);
   if (Math.random() < dt * 10) burst(e.pos.x, e.pos.y + 0.1, e.pos.z, [196, 168, 120], 1, 0.6, 0.5); }
 
-function ambushTick(e, dt, smoke, u) { const S = SHOP, t = S.town, base = t.L + 1;
+function ambushTick(e, dt, smoke, u) { const S = SHOP, t = S.town, base = e.baseY ?? t.L + 1, low = e.baseY !== undefined ? 1.9 : 1.0;
   faceTo(e, P.pos.x, P.pos.z);
   if (e.state === "approach") e.state = "duck";
-  if (e.state === "duck") { u.armR.rotation.x = 0; e.pos.y = lerp(e.pos.y, base - 1.0, Math.min(1, dt * 10)); e.mesh.g.position.copy(e.pos); legSwing(u, 0);
+  if (e.state === "duck") { u.armR.rotation.x = 0; e.pos.y = lerp(e.pos.y, base - low, Math.min(1, dt * 10)); e.mesh.g.position.copy(e.pos); legSwing(u, 0);
     if (e.t <= 0 && !smoke) { e.state = "up"; e.t = 0.75; say(e, ["Eat egg, hero!", "Fresh from the henhouse!", "Duck!"][Math.floor(Math.random() * 3)], 1); } return; }
   if (e.state === "up") { e.pos.y = lerp(e.pos.y, base, Math.min(1, dt * 12)); e.mesh.g.position.copy(e.pos); u.armR.rotation.x = 2.9;
     if (e.t <= 0) { if (!smoke) throwEgg(e); u.armR.rotation.x = 1.0; e.state = "throw"; e.t = 0.5; } return; }
@@ -213,16 +221,16 @@ function shopTrapSelfTest(key) {
   const T = TRAPS[key], t = trapTown(key); G.shops[key] = false; SHOP_CD[key] = 0; if (key === "santafe") G.town.stage = Math.max(3, G.town.stage);
   const [dx, dz] = T.door(t); if (P.riding) dismount(); P.onTrain = null; P.pos.set(dx + 0.5, t.L + 1, dz + 0.5); streamChunks(P.pos.x, P.pos.z, 3000); G.kit.revolver = true; G.peaceful = true;
   const b = T.box(t); if (T.type !== "chase") P.pos.set((b[0] + b[2]) / 2 + 0.5, t.L + 1, T.type === "ambush" ? b[3] + 0.5 : (b[1] + b[3]) / 2 + 0.5);
-  if (key === "tombstone") P.pos.set(t.cx + 23.5, t.L + 1, t.cz - 12.5);
+  if (key === "tombstone") P.pos.set(t.cx + 23.5, t.L + 1, t.cz - 12.5); if (T.raid) P.pos.set(t.cx - 5.5, t.L + 1, t.cz + 0.5);
   updateShops(0.05); const S = SHOP, out = [!!S, S && S.phase];
   if (!S) return out;
   if (S.phase === "intro") { updateShops(3); S.wait = 0.1; updateShops(0.2); updateShops(0.05); out.push(S.phase);
     const a = S.foes[0]; G.camera.position.copy(eyePos()); G.camera.lookAt(a.pos.x, a.pos.y + 2.0, a.pos.z); G.camera.updateMatrixWorld(); shopAction(); out.push(a.state); }
-  for (const e of S.foes) { if (outlawDone(e)) continue; if (T.type === "ambush") { e.state = "up"; e.pos.y = t.L + 1; shopPop(e); continue; }
+  for (const e of S.foes) { if (outlawDone(e)) continue; if (T.type === "ambush") { e.state = "up"; e.pos.y = e.baseY ?? t.L + 1; shopPop(e); continue; }
     e.state = "approach"; e.pos.set(P.pos.x + 1.2, t.L + 1, P.pos.z); shopBonk(e); G.bonkCd = 0; shopRope(e, 3); }
   out.push(S.foes.map(e => e.state).join("/"));
   if (S.hostage) freeHostage(S.hostage); else updateShops(0.05);
-  out.push(!!G.shops[key]); for (let i = 0; i < 100; i++) updateShops(0.05); out.push(SHOP === null); return out; }
+  out.push(T.raid ? SHOP_CD[key] > 100 : !!G.shops[key]); for (let i = 0; i < 100; i++) updateShops(0.05); out.push(SHOP === null); return out; }
 
 // one-line objective for the top bar while a shop fight runs (shown by updateBossBar in 12-ui.js)
 function shopObjective() {
@@ -231,3 +239,33 @@ function shopObjective() {
   if (S.phase === "chase") return { name: "📯 Catch Sluice-Box Sid: rope him within 8 steps!", left, total };
   if (S.phase === "ambush") return left ? { name: "🥚 Pop hats 🎩 or rope 🪢 when they pop up", left, total } : { name: "🪢 Untie the shopkeeper!", left: 1, total: 1 };
   return { name: "👊 Bonk them dizzy, then 🪢 rope them", left, total }; }
+
+// an outlaw perched behind a false front: "up" shows him from the waist up over the trim, "duck" hides him completely
+function roofPerch(e, facadeZ) { const x = Math.floor(e.pos.x); let top = e.pos.y; for (let y = Math.floor(e.pos.y) + 14; y > e.pos.y; y--) if (SOLID[get(x, y, facadeZ)]) { top = y; break; }
+  e.baseY = top + 1 - 0.3; e.pos.y = e.baseY - 1.9; e.mesh.g.position.copy(e.pos); }
+
+// ---------- lookouts on the roofs ----------
+// a friendly deputy over the Tombstone sheriff's office, and the Baron's guard on the Cheyenne bank (gone once the Baron is beaten)
+const LOOKOUTS = [
+  { town: "tombstone", side: "deputy", name: "Deputy Hank", a: [-35.5, -8.5], b: [-29.5, -8.5], face: [0, 1], show: () => true,
+    look: { kind: "cowboy", shirt: 0xd8d0c0, vest: 0x3a2a1a, hat: 0xc8b08a, band: 0xd9a238, bandana: 0x2a5a9a },
+    lines: ["All quiet on Allen Street, partner.", "From up here I can see clear to the Dragoon Mountains!", "If trouble rides in, I'll holler.", "The sheriff says no gunplay in town. Corks only!"] },
+  { town: "cheyenne", side: "baron", name: "The Baron's lookout", a: [-7.5, -27.5], b: [-7.5, -23.5], face: [1, 0], show: () => !G.act4.baron,
+    look: { kind: "cowboy", shirt: 0x2a2a30, vest: 0x18181c, hat: 0x18181c, band: 0x8a1a1a, bandana: 0x18181c, angry: true },
+    lines: ["The Baron pays me to keep an eye on YOU, masked rider.", "Move along. Nothing to see on this roof.", "Nobody gets near the Baron's bank."] },
+];
+function updateLookouts(dt) {
+  for (const L of LOOKOUTS) { const t = TOWNS.find(t => t.key === L.town), x = t.cx + L.a[0], z = t.cz + L.a[1], d = Math.hypot(P.pos.x - x, P.pos.z - z);
+    if (L.e && (L.e.gone || d > 120 || !L.show())) { if (!L.e.gone) removeEntity(L.e); L.e = null; }
+    if (!L.e) { if (d < 90 && L.show() && chunks.has(ck(Math.floor(x / CH), Math.floor(z / CH)))) {
+        const g = personMesh(outfit(L.look, 5150 + L.side.length)), u = g.userData; u.armR.add(boxMesh(0.08, 1.05, 0.1, 0x2a1e14, 0, -0.45, -0.1)); // the rifle, held at the ready
+        L.e = { kind: "lookout", side: L.side, sp: { name: L.name, key: "lookout" }, pos: new THREE.Vector3(x, surfaceY(Math.floor(x), Math.floor(z)), z), vel: new THREE.Vector3(), hw: 0.3, h: 1.8, yaw: 0,
+          mesh: { g }, bubbleY: 2.4, keep: true, def: L, k: 0, dir: 1, wait: 1 }; g.position.copy(L.e.pos); G.scene.add(g); G.entities.push(L.e); }
+      continue; }
+    const e = L.e, u = e.mesh.g.userData; tickBubble(e, dt); u.armR.rotation.x = 0.7; u.armL.rotation.x = 0.9;
+    if (e.wait > 0) { e.wait -= dt; legSwing(u, 0); e.mesh.g.rotation.y = Math.atan2(-L.face[0], -L.face[1]); if (e.wait <= 0) e.dir = -e.dir; continue; }
+    e.k = clamp(e.k + e.dir * dt * 0.18, 0, 1); const px = t.cx + lerp(L.a[0], L.b[0], e.k), pz = t.cz + lerp(L.a[1], L.b[1], e.k);
+    const dx = (L.b[0] - L.a[0]) * e.dir, dz = (L.b[1] - L.a[1]) * e.dir; e.mesh.g.rotation.y = Math.atan2(-dx, -dz);
+    e.pos.set(px, surfaceY(Math.floor(px), Math.floor(pz)), pz); e.mesh.g.position.copy(e.pos); legSwing(u, Math.sin(G.clock * 7) * 0.45);
+    if (e.k <= 0 || e.k >= 1) e.wait = 2 + Math.random() * 3; } }
+function talkLookout(e) { const L = e.def; say(e, L.lines[Math.floor(Math.random() * L.lines.length)], 3); }

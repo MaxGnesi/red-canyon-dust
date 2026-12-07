@@ -223,7 +223,7 @@ function updateSpawner(dt) {
   for (let i = 0; i < n; i++) spawnAnimal(sp, x + (Math.random() - 0.5) * 8, z + (Math.random() - 0.5) * 8);
   if (sp.legendary) toast(`✨ Something rare is nearby... a ${sp.name}? Get out your spyglass!`);
 }
-const NPC_KIND = new Set(["folk", "boss", "guard", "posse", "baron", "outlaw", "hostage"]);
+const NPC_KIND = new Set(["folk", "boss", "guard", "posse", "baron", "outlaw", "hostage", "lookout"]);
 function removeEntity(e) { e.gone = true; G.scene.remove(e.mesh.g); e.mesh.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
 
 // ---------- Behaviour ----------
@@ -396,6 +396,7 @@ function interactEntity(e) {
   if (e.kind === "bandit") return; // handled by the lasso
   if (e.kind === "outlaw") return shopBonk(e);
   if (e.kind === "hostage") return freeHostage(e);
+  if (e.kind === "lookout") return talkLookout(e);
   if (e.kind === "folk") return talkFolk(e);
   if (e.kind === "guard") return say(e, ["Move along, cowpoke. Bank business only.", "The Baron pays me to keep an eye on YOU.", "Nothing to see here!"][Math.floor(Math.random() * 3)], 2.5);
   if (e.kind === "posse") return say(e, "You're coming with us, masked rider!", 2);

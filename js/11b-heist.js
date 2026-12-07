@@ -109,6 +109,7 @@ function shootRevolver() {
   if (!te) return; const e = te.e;
   if (e.kind === "baron") return baronShot(e);
   if (e.kind === "outlaw") return shopPop(e);
+  if (e.kind === "lookout") { tip("🙅 Leave the lookout be! Corks are for outlaws' hats."); return; }
   if (e.kind === "guard" || e.kind === "posse") return trickShot(e);
   if (e.kind === "boss") return e.role === "crony" ? ranchLasso(e) : ranchShot(e);
   if (e.kind === "folk" && e.role === "gang") return shooGang(e);
