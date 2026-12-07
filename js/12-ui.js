@@ -46,15 +46,26 @@ function updateHud() { updateBossBar();
   // crosshair progress (mining / spyglass study)
   const prog = G.mine ? G.mine.t / G.mine.need : G.studyT > 0 ? G.studyT / 1.5 : 0;
   $("cross").style.background = prog > 0 ? `conic-gradient(#ffd34a ${prog * 360}deg, transparent 0)` : "none";
-  const onTarget = G.started && !G.uiOpen && !!targetEntity({ rifle: 70, spyglass: 90, lasso: lassoReach() }[heldItem()] || 5); // something clickable under the cross: it turns gold and grows
-  if (onTarget !== hudAim) { hudAim = onTarget; $("dot").classList.toggle("aim", onTarget); }
+  const te = G.started && !G.uiOpen ? targetEntity({ rifle: 70, spyglass: 90, lasso: lassoReach() }[heldItem()] || 5) : null; // something clickable under the cross: gold cross + a label
+  const lab = te ? aimLabel(te.e, heldItem()) : "";
+  if (lab !== hudAim) { hudAim = lab; $("dot").classList.toggle("aim", !!lab); $("aimLabel").textContent = lab; $("aimLabel").style.display = lab ? "block" : "none"; }
   // compass
   const deg = ((-P.yaw * 180 / Math.PI) % 360 + 360) % 360, dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]; $("compass").textContent = dirs[Math.round(deg / 45) % 8];
   // plaque nearby
   const inf = nearInfo(); $("prompt").style.display = inf ? "block" : "none"; if (inf) $("prompt").textContent = `📜 ${G.touch ? "Tap here" : G.pad ? "D-pad ↓" : "F"}: ${inf.title}`;
   $("hurt").style.opacity = G.hurtT > 0 ? 0.5 : 0; $("fade").style.opacity = G.fadeT > 0 ? Math.min(1, G.fadeT) : 0;
 }
-let hudAim = false;
+let hudAim = "";
+// what a click would do to the thing under the crosshair
+function aimLabel(e, it) {
+  const sp = e.sp, nm = sp ? sp.name : "";
+  if (e.kind === "horse") return it === "lasso" ? `🪢 Rope the ${e.br ? e.br.name : "horse"}` : e.tame ? `🐎 Ride ${e.name || "your horse"}` : `🐎 Tame the wild ${e.br ? e.br.name : "horse"}`;
+  if (e.kind === "folk") return e.role === "peddler" ? "🛒 Peddler's wagon" : e.event === "stuck" ? "🐎 Pull the wagon out" : `💬 Talk${e.def ? ": " + e.def.role : ""}`;
+  if (e.kind === "bandit") return it === "lasso" ? "🪢 Rope the bandit" : "🤠 Bandit (lasso them!)";
+  if (e.kind === "guard" || e.kind === "posse" || e.kind === "baron" || e.kind === "boss") return it === "lasso" ? "🪢 Rope them" : { guard: "💂 Guard", posse: "🤠 Posse", baron: "🎩 The Baron", boss: "🤠 Ranch boss" }[e.kind];
+  if (!sp) return "";
+  if (it === "spyglass") return `🔭 Study: ${nm}`; if (it === "rifle") return `🎯 ${nm}`; if (it === "lasso") return `🪢 Rope: ${nm}`;
+  return sp.danger ? `⚠️ ${nm}: keep away!` : `🐾 ${nm}: click for a fact`; }
 function nearInfo() { let best = null, bd = 5; for (const i of INFO) { const d = Math.hypot(i.x - P.pos.x, i.z - P.pos.z, (i.y - P.pos.y) * 0.5); if (d < bd) { bd = d; best = i; } } return best; }
 function readInfo() { const i = nearInfo(); if (!i) return; openPanel(`<h2>📜 ${i.title}</h2><p>${i.text}</p><button class="close" data-act="close">Close</button>`, () => closePanel()); }
 

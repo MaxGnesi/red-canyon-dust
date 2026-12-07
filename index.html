@@ -21,6 +21,7 @@
   #dot { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: #fff; border-radius: 50%; box-shadow: 0 0 3px #000; }
   #dot::before, #dot::after { content: ""; position: absolute; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
   #dot::before { left: 1px; top: -9px; width: 2px; height: 22px; background: linear-gradient(to bottom, #fff 0 32%, transparent 32% 68%, #fff 68%); }
+  #aimLabel { position: absolute; left: 50%; top: calc(50% + 22px); transform: translateX(-50%); display: none; pointer-events: none; padding: 3px 10px; border-radius: 10px; background: rgba(40, 24, 12, 0.72); color: #ffe7a8; font: 600 15px Georgia, serif; white-space: nowrap; text-shadow: 0 1px 2px #000; }
   #dot.aim { transform: scale(1.5); background: #ffd34a; }
   #dot.aim::before { background: linear-gradient(to bottom, #ffd34a 0 32%, transparent 32% 68%, #ffd34a 68%); }
   #dot.aim::after { background: linear-gradient(to right, #ffd34a 0 32%, transparent 32% 68%, #ffd34a 68%) !important; }
@@ -118,7 +119,7 @@
 <div id="touchzone"></div>
 <div id="stick"><div id="knob"></div></div>
 <div id="hud">
-  <div id="cross"></div><div id="dot"></div>
+  <div id="cross"></div><div id="dot"></div><div id="aimLabel"></div>
   <div id="topleft"><div class="tag"><span id="gold">💰 0</span> &nbsp; <span id="hp"></span></div><div class="tag" id="obj"></div><div class="tag" id="region"></div></div>
   <div id="topright"><canvas id="minimap" width="150" height="150"></canvas><div class="tag" id="compass">N</div><div class="tag" id="helpBtn" onclick="openHelp()">❓ Help</div></div>
   <div class="tag" id="toast"></div>
