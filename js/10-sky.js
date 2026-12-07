@@ -141,6 +141,14 @@ function makeTumbleweed() {
   const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(0.55, 1)), new THREE.LineBasicMaterial({ color: 0x6e5434 })); g.add(edges);
   const e2 = edges.clone(); e2.rotation.set(0.7, 0.4, 1.1); e2.scale.setScalar(0.9); g.add(e2);
   G.scene.add(g); return g; }
+// now and then a tumbleweed rolls right down Allen Street (Tombstone) or Main Street (Cheyenne), down the middle where nothing snags it
+const WEED_STREETS = [["tombstone", "x", 46, 3], ["cheyenne", "z", 40, 2]];
+function streetTumbleweed(dt) {
+  if (!G.started || G.uiOpen || SKY_STATE.day < 0.4 || tumbleweeds.some(w => w.dir) || Math.random() > dt * 0.06) return;
+  for (const [k, axis, len, lane] of WEED_STREETS) { const t = TOWNS.find(t => t.key === k); if (Math.hypot(P.pos.x - t.cx, P.pos.z - t.cz) > 55) continue;
+    const s = Math.random() < 0.5 ? 1 : -1, off = (Math.random() * 2 - 1) * lane, x = axis === "x" ? t.cx - s * len : t.cx + off, z = axis === "x" ? t.cz + off : t.cz - s * (len - (s < 0 ? 14 : 0));
+    if (!chunks.has(ck(Math.floor(x / CH), Math.floor(z / CH)))) return;
+    tumbleweeds.push({ m: makeTumbleweed(), x, z, y: t.L + 1, vy: 0, t: 0, sp: 2.5 + Math.random() * 2, dir: axis === "x" ? [s, 0] : [0, s] }); return; } }
 function updateTumbleweeds(dt) {
   WIND.a += (Math.sin(G.clock * 0.05) * 0.002); WIND.s = 1.6 + Math.sin(G.clock * 0.13) * 0.8;
   const can = G.started && dryCountry() && SKY_STATE.day > 0.4 && !G.uiOpen;
@@ -148,8 +156,9 @@ function updateTumbleweeds(dt) {
     const side = (Math.random() - 0.5) * 50, wx = Math.sin(WIND.a), wz = Math.cos(WIND.a), x = P.pos.x - wx * 40 + wz * side, z = P.pos.z - wz * 40 - wx * side;
     if (inWorld(x, z) && chunks.has(ck(Math.floor(x / CH), Math.floor(z / CH)))) { const y = surfaceY(x, z);
       if (!LIQUID[get(Math.floor(x), Math.floor(y), Math.floor(z))]) tumbleweeds.push({ m: makeTumbleweed(), x, z, y, vy: 0, t: 0, sp: 3 + Math.random() * 3 }); } }
+  streetTumbleweed(dt);
   for (let i = tumbleweeds.length - 1; i >= 0; i--) { const w = tumbleweeds[i]; w.t += dt;
-    const vx = Math.sin(WIND.a) * w.sp, vz = Math.cos(WIND.a) * w.sp, nx = w.x + vx * dt, nz = w.z + vz * dt;
+    const vx = w.dir ? w.dir[0] * w.sp : Math.sin(WIND.a) * w.sp, vz = w.dir ? w.dir[1] * w.sp : Math.cos(WIND.a) * w.sp, nx = w.x + vx * dt, nz = w.z + vz * dt;
     const gy = inWorld(nx, nz) && chunks.has(ck(Math.floor(nx / CH), Math.floor(nz / CH))) ? surfaceY(nx, nz) : -1;
     let gone = gy < 0 || w.t > 40 || Math.hypot(w.x - P.pos.x, w.z - P.pos.z) > 75;
     if (!gone && gy > w.y + 1.6) { gone = true; burst(w.x, w.y + 0.5, w.z, [168, 135, 90], 10, 2); }  // snagged on a wall: crumbles

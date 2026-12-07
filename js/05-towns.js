@@ -585,4 +585,66 @@ function buildLandmarks() {
   info(LM.dragoon.cx, terrain(LM.dragoon.cx, LM.dragoon.cz + 40).h + 2, LM.dragoon.cz + 40, "Dragoon Mountains", "Granite boulders piled into knobs. These mountains are the homeland of the Chiricahua Apache.");
 }
 
-function initTownsAndLandmarks() { buildSantaFe(); buildTombstone(); buildVirginia(); buildCheyenne(); buildHideout(); buildLandmarks(); buildRanches(); buildRockslide(); buildTrestleGap(); }
+// ---------- Churches, street clocks and street-edge plants ----------
+// a frontier church: nave along z, pitched roof, tall side windows, pews, an altar, and a bell tower (or a little bell gable) at the door end
+function church(T, x0, z0, x1, z1, L, wall, roof, o) {
+  const mx = Math.round((x0 + x1) / 2), front = o.doorSouth ? z1 : z0, out = o.doorSouth ? 1 : -1, back = o.doorSouth ? z0 : z1, h = o.h || 5;
+  T.box(x0 - 1, L - 3, Math.min(z0, z1) - 5, x1 + 1, L, Math.max(z0, z1) + 5, o.ground || B.DIRT); T.box(x0 - 1, L + 1, Math.min(z0, z1) - 5, x1 + 1, L + 22, Math.max(z0, z1) + 5, 0); // level, clear ground
+  T.house(x0, z0, x1, z1, L, h, wall, wall, { door: [mx, front], windows: false, floor: B.PLANKS });
+  for (let z = Math.min(z0, z1) + 2; z <= Math.max(z0, z1) - 2; z += 3) for (const x of [x0, x1]) T.box(x, L + 2, z, x, L + 4, z, B.GLASS);   // tall windows
+  if (o.buttress) for (let z = Math.min(z0, z1); z <= Math.max(z0, z1); z += 3) { T.box(x0 - 1, L + 1, z, x0 - 1, L + 3, z, wall); T.box(x1 + 1, L + 1, z, x1 + 1, L + 3, z, wall); } // thick adobe buttresses
+  for (let k = 0; x0 - 1 + k <= x1 + 1 - k; k++) { const y = L + h + 1 + k;                                                                    // pitched roof, ridge along the nave
+    T.box(x0 - 1 + k, y, z0 - 1, x0 - 1 + k, y, z1 + 1, roof); T.box(x1 + 1 - k, y, z0 - 1, x1 + 1 - k, y, z1 + 1, roof);
+    if (x0 + k <= x1 - k) for (const z of [z0, z1]) T.box(x0 + k, y, z, x1 - k, y, z, wall); }
+  for (let z = Math.min(z0, z1) + 3; z <= Math.max(z0, z1) - 3; z += 2) { T.box(x0 + 1, L + 1, z, mx - 1, L + 1, z, B.PLANKS); T.box(mx + 1, L + 1, z, x1 - 1, L + 1, z, B.PLANKS); } // pews, aisle down the middle
+  T.box(mx - 1, L + 1, back - out, mx + 1, L + 1, back - out, B.WHITEWASH); T.set(mx - 1, L + 2, back - out, B.LANTERN); T.set(mx + 1, L + 2, back - out, B.LANTERN); // altar with candles
+  T.box(mx, L + 3, back, mx, L + 5, back, B.GLASS);                                                                                                // window behind the altar
+  if (o.tower) { const tw = o.towerW || 1, tz0 = front + out, tz1 = front + out * (tw * 2 + 1), th = o.tower, tc = front + out * (tw + 1);                                                                    // bell tower in front of the door
+    T.walls(mx - tw, L + 1, Math.min(tz0, tz1), mx + tw, L + th, Math.max(tz0, tz1), o.towerWall || wall);
+    T.box(mx, L + 1, tz0, mx, L + 2, tz1, 0); T.box(mx, L + 1, front, mx, L + 2, front, 0);                                                     // walk-through door
+    T.box(mx - tw, L + th - 2, tz0, mx + tw, L + th - 1, tz1, 0); for (const [a, b] of [[-tw, tz0], [tw, tz0], [-tw, tz1], [tw, tz1]]) T.box(mx + a, L + th - 2, b, mx + a, L + th - 1, b, o.towerWall || wall);
+    if (tw > 1) T.box(mx, L + th - 7, tz1, mx, L + th - 5, tz1, B.GLASS);                                                                            // tall window in the tower face // open belfry, corner posts
+    T.set(mx, L + th - 1, tc, B.GOLD_BLOCK);                                                                                           // the bell
+    if (o.spire) { T.box(mx - tw, L + th, Math.min(tz0, tz1), mx + tw, L + th, Math.max(tz0, tz1), roof); T.box(mx, L + th + 1, tc, mx, L + th + 5, tc, roof); T.box(mx, L + th + 6, tc, mx, L + th + 7, tc, B.FENCE); } // tall pointed steeple
+    else { T.box(mx - tw, L + th, Math.min(tz0, tz1), mx + tw, L + th, Math.max(tz0, tz1), o.trim || o.towerWall || wall); for (const [a, b] of [[-tw, tz0], [tw, tz0], [-tw, tz1], [tw, tz1], [0, tz0], [0, tz1], [-tw, tc], [tw, tc]]) T.set(mx + a, L + th + 1, b, o.trim || o.towerWall || wall); } } // stone battlements
+  else { T.box(mx - 1, L + h + 1 + Math.ceil((x1 - x0) / 2), front, mx + 1, L + h + 3 + Math.ceil((x1 - x0) / 2), front, wall); T.set(mx, L + h + 2 + Math.ceil((x1 - x0) / 2), front, 0); // bell gable on the roof
+    T.set(mx, L + h + 2 + Math.ceil((x1 - x0) / 2), front + out, B.GOLD_BLOCK); T.set(mx, L + h + 4 + Math.ceil((x1 - x0) / 2), front, B.FENCE); } }
+// Virginia City's Hangman's Building: an unfinished stone shell with one bare roof beam (shown as the historic site is today: no rope)
+function hangmansBuilding(T, x0, z0, L) { const x1 = x0 + 7, z1 = z0 + 6;
+  T.box(x0 - 1, L - 2, z0 - 1, x1 + 1, L, z1 + 1, B.DIRT); T.box(x0 - 1, L + 1, z0 - 1, x1 + 1, L + 9, z1 + 1, 0); T.box(x0, L, z0, x1, L, z1, B.PLANKS);
+  for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) if (x === x0 || x === x1 || z === z0) { const h = 3 + ((x * 7 + z * 3) % 3) + (z === z0 ? 1 : 0); T.box(x, L + 1, z, x, L + h, z, B.STONE); } // ragged, unfinished walls; open front
+  T.box(x0, L + 6, z0 + 3, x1, L + 6, z0 + 3, B.LOG); T.box(x0 + 2, L + 1, z0 + 2, x1 - 2, L + 1, z0 + 4, B.PLANKS); }
+// a jeweller's street clock: an iron post with a clock on top
+function streetClock(T, x, L, z) { T.box(x, L + 1, z, x, L + 4, z, B.FENCE); T.set(x, L + 5, z, B.CLOCK); }
+function buildChurchesAndClocks() {
+  const town = k => TOWNS.find(t => t.key === k);
+  { const t = town("tombstone"), cx = t.cx, cz = t.cz, L = t.L;
+    info(cx + 18, L + 3, cz + 28, "St. Paul's Episcopal Church", "Built of adobe in 1882. It is said to be the oldest Protestant church in Arizona still in use.");
+    mon(cx + 13, L, cz + 25, cx + 23, L + 16, cz + 43, "St. Paul's Episcopal Church", "Built of adobe in 1882, and still used today.");
+    info(cx + 9, L + 3, cz - 5, "Street clock", "Jewellers and banks put big clocks on posts by the street, so everyone in town could tell the time.");
+    addFeature(cx - 46, cz - 8, cx + 46, cz + 44, ctx => { const T = tb(ctx), R = rng(1882);
+      church(T, cx + 14, cz + 30, cx + 22, cz + 42, L, B.ADOBE, B.SHINGLE, { h: 5, ground: B.SAND, buttress: true });
+      streetClock(T, cx + 9, L, cz - 6);
+      for (let k = 0; k < 12; k++) { if (R() < 0.55) T.set(cx - 38 + 8 * k, L + 1, cz - 6, [B.SAGE, B.PRICKLY_PEAR, B.SAGE, B.AGAVE][Math.floor(R() * 4)]);   // between the hitching posts
+        if (R() < 0.55) T.set(cx - 42 + 8 * k, L + 1, cz + 6, [B.SAGE, B.PRICKLY_PEAR, B.SAGE, B.AGAVE][Math.floor(R() * 4)]); } }); }
+  { const t = town("cheyenne"), cx = t.cx, cz = t.cz, L = t.L;
+    info(cx + 3, L + 3, cz - 39, "St. Mark's Episcopal Church", "Cheyenne's first church, founded in 1868 when the railroad town was brand new. Its stone church with a square tower was built in the 1880s.");
+    mon(cx - 6, L, cz - 59, cx + 6, L + 20, cz - 40, "St. Mark's Episcopal Church", "Founded in 1868, Cheyenne's first church.");
+    info(cx - 4, L + 3, cz - 24, "Street clock", "Jewellers and banks put big clocks on posts by the street, so everyone in town could tell the time.");
+    addFeature(cx - 8, cz - 62, cx + 8, cz + 26, ctx => { const T = tb(ctx), R = rng(1868);
+      church(T, cx - 5, cz - 58, cx + 5, cz - 46, L, B.SANDSTONE, B.SHINGLE, { doorSouth: true, h: 6, tower: 13, towerW: 2, towerWall: B.SANDSTONE, trim: B.STONE });  // looks down Main Street toward the depot
+      streetClock(T, cx - 4, L, cz - 25);
+      for (let z = cz - 38; z < cz + 18; z += 9) for (const x of [cx - 4, cx + 4]) { if (R() < 0.5) T.set(x, L + 1, z + 8, [B.SAGE, B.FLOWER, B.SAGE][Math.floor(R() * 3)]); } }); }
+  { const t = town("virginia"), cx = t.cx, cz = t.cz, L = t.L;
+    info(cx + 5, L + 3, cz - 30, "Hangman's Building", "In January 1864 the town's vigilantes hanged five road agents (stagecoach robbers) from a beam in this unfinished building. There were no proper courts yet. The building still stands as a reminder of those lawless days.");
+    mon(cx + 1, L, cz - 39, cx + 10, L + 9, cz - 31, "Hangman's Building", "Where Virginia City's vigilantes hanged five road agents in 1864.");
+    info(cx - 10, L + 3, cz - 23, "Frontier chapel", "Mining towns often built a little wooden church with a steeple and a bell. The bell called people to church, and rang out for fires too.");
+    addFeature(cx - 44, cz - 44, cx + 44, cz + 6, ctx => { const T = tb(ctx), R = rng(1864);
+      church(T, cx - 14, cz - 40, cx - 6, cz - 30, L, B.WHITEWASH, B.SHINGLE, { doorSouth: true, h: 5, tower: 10, spire: true, ground: B.GRASS });
+      hangmansBuilding(T, cx + 2, cz - 38, L);
+      for (let k = 0; k < 8; k++) { if (R() < 0.5) T.set(cx - 35 + 10 * k, L + 1, cz - 5, [B.SAGE, B.FLOWER][Math.floor(R() * 2)]); if (R() < 0.5) T.set(cx - 40 + 10 * k, L + 1, cz + 5, [B.SAGE, B.FLOWER][Math.floor(R() * 2)]); } }); }
+  { const t = town("santafe"), cx = t.cx, cz = t.cz, L = t.L;   // desert plants around the edge of the plaza
+    addFeature(cx - 20, cz - 20, cx + 20, cz + 20, ctx => { const T = tb(ctx), R = rng(1610);
+      for (let k = -16; k <= 16; k += 4) if (Math.abs(k) > 4) for (const [x, z] of [[cx - 19, cz + k], [cx + 19, cz + k], [cx + k, cz - 19], [cx + k, cz + 19]]) if (R() < 0.6) T.set(x, L + 1, z, [B.AGAVE, B.PRICKLY_PEAR, B.SAGE][Math.floor(R() * 3)]); }); }
+}
+function initTownsAndLandmarks() { buildSantaFe(); buildTombstone(); buildVirginia(); buildCheyenne(); buildChurchesAndClocks(); buildHideout(); buildLandmarks(); buildRanches(); buildRockslide(); buildTrestleGap(); }
