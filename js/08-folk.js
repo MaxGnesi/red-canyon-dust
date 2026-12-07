@@ -135,7 +135,8 @@ function tickBubble(e, dt) { if (e.bubble && (e.bubbleT -= dt) <= 0) { e.mesh.g.
 // ---------- Props held in the right hand ----------
 function personMesh(c, prop) { const g = buildCharacter(c); if (prop !== undefined) g.userData.armR.add(boxMesh(0.12, 0.42, 0.3, prop, 0, -0.7, -0.15)); return g; }
 function legSwing(u, sw) { u.hipL.rotation.set(sw, 0, 0); u.hipR.rotation.set(-sw, 0, 0); u.armL.rotation.x = -sw * 0.8; u.armR.rotation.x = sw * 0.8; }
-function seatPose(u) { u.hipL.rotation.set(-1.2, 0, -0.35); u.hipR.rotation.set(-1.2, 0, 0.35); u.armL.rotation.x = u.armR.rotation.x = -0.7; }
+// in the saddle: legs straddle the barrel and hang down into the stirrups, both hands forward on the reins
+function seatPose(u) { u.hipL.rotation.set(-0.42, 0, -0.5); u.hipR.rotation.set(-0.42, 0, 0.5); u.armL.rotation.set(-0.95, 0, 0.22); u.armR.rotation.set(-0.95, 0, -0.22); }
 
 // ---------- Townsfolk ----------
 G.folkTowns = {};

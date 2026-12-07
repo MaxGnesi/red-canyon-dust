@@ -104,7 +104,11 @@ function animateHero(dt) {
   if (!u.shadow) u.shadow = addShadow(h, 1.1); const gy = surfaceY(Math.floor(P.pos.x), Math.floor(P.pos.z)); u.shadow.visible = !P.riding && P.pos.y - gy < 4; u.shadow.position.y = gy - P.pos.y + 0.04;
   h.visible = G.view === 3 && G.started;
   if (P.riding) { const r = P.riding; h.position.set(r.pos.x, r.pos.y + (r.br ? r.br.seat : 1.05) + (r.bob || 0), r.pos.z); h.rotation.y = r.mesh.g.rotation.y; h.rotation.z = G.rodeoLean || 0;
-    u.hipL.rotation.x = u.hipR.rotation.x = -1.2; u.hipL.rotation.z = -0.35; u.hipR.rotation.z = 0.35; u.armL.rotation.x = u.armR.rotation.x = -0.7; u.body.rotation.x = 0.1; return; }
+    seatPose(u); u.body.rotation.x = 0.06; u.head.rotation.x = -P.pitch * 0.4;
+    const it = heldItem(), armed = it === "revolver" || it === "rifle" || it === "lasso" || it === "spyglass"; // left hand keeps the reins, right hand holds the gear
+    if (armed) u.armR.rotation.set(G.input && G.input.act ? -1.45 : -1.2, 0, -0.05);
+    if (u.hand && u.handIt !== it) { u.handIt = it; for (const ch of [...u.hand.children]) { u.hand.remove(ch); ch.geometry && ch.geometry.dispose(); } u.hand.add(heldPropMesh(it)); }
+    return; }
   h.rotation.z = 0; h.scale.y = P.onTrain && G.input.duck ? 0.6 : 1; h.position.set(P.pos.x, P.pos.y, P.pos.z); let dy = P.yaw - h.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); h.rotation.y += dy * Math.min(1, dt * 12);
   const sw = Math.min(0.9, (P.speed || 0) * 0.14) * Math.sin(P.walkPhase || 0);
   u.hipL.rotation.set(sw, 0, 0); u.hipR.rotation.set(-sw, 0, 0); u.body.rotation.x = 0;
@@ -117,7 +121,10 @@ const _camT = new THREE.Vector3();
 function updateCamera(dt) {
   const cam = G.camera, eye = eyePos();
   cam.rotation.set(P.pitch, P.yaw, G.camRoll || 0, "YXZ"); const duck = P.onTrain && G.input.duck ? 0.75 : 0;
-  eye.y -= duck; if (G.view === 1) { cam.position.copy(eye); if (P.riding) cam.position.y += (P.riding.bob || 0); return; }
+  eye.y -= duck; if (G.view === 1) { cam.position.copy(eye);
+    if (P.riding) { // first person in the saddle: half the bob, and steps up/down ease in instead of jolting
+      const want = eye.y + (P.riding.bob || 0) * 0.5; G.rideY = G.rideY == null || Math.abs(G.rideY - want) > 3 ? want : lerp(G.rideY, want, Math.min(1, dt * 9)); cam.position.y = G.rideY; }
+    else G.rideY = null; return; }
   const back = new THREE.Vector3(Math.sin(P.yaw) * Math.cos(P.pitch), -Math.sin(P.pitch), Math.cos(P.yaw) * Math.cos(P.pitch));
   const want = P.riding ? 6 : 4.2; let dist = want;
   _camT.copy(eye); _camT.y += 0.25;
