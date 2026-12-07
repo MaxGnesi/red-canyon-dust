@@ -288,7 +288,10 @@ function storyHint(e) {
     gap2: "The Baron's cronies burned the trestle on the line to Montana (🔥 on your map). Mine the charred timber, patch the deck with planks, then lay rails.",
     montana: "Montana's creeks are full of gold! Forge a pan at a Town Board and swirl it in Alder Creek. Or dig for dinosaur bones at Hell Creek.",
     ranch_bigsky: "Iron-Pan Hank holds Big Sky Cattle Ranch. His pan stops ropes from the front, so let him charge into a wall or a hay bale first!",
-    train: R(TRAIN_HINTS) }[ev];
+    train: R(TRAIN_HINTS),
+    frontier: "It's Frontier Days in Cheyenne! Ride a round at the rodeo arena, or win a duel on Main Street. Stand on the sandstone X!",
+    baron: R(["The Baron's engine has thick armour plates. TNT them while it stands still, venting steam!", "When that engine hisses, hide in a smoke bomb or keep well back: the steam blast is HOT!", "If the boiler overheats, rope the glowing valve and hold on like a rodeo ride!", "The Baron blocks normal shots with his cane. Use Dead Eye first!"]),
+    spike: "The Golden Spike goes in at the Cheyenne depot. Three good whacks: CLANG, CLANG, DING!" }[ev];
   if (H) return H;
   const todo = RANCHES.find(r => !cleared(r.key)); if (todo) return `${todo.name} is still held by the Baron's gang. ${BOSSES[todo.boss].hint}`;
   if (!G.buckle) return "The Cheyenne rodeo has three rounds: a bronco, a wild stallion, and El Diablo the bull! Lean against the buck and grip on the leap.";

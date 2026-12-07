@@ -81,7 +81,7 @@ function explode(x, y, z) {
   noiseBurst(0.8, 0.4, 160); tone("sine", 90, 30, 0.6, 0.2); SFX.poof();
   if (Math.hypot(P.pos.x - x, P.pos.y - y, P.pos.z - z) < 3) hurtPlayer(2, { pos: new THREE.Vector3(x, y, z) }, "Too close to the TNT! Light it and run.");
   for (const e of [...HST.guards, ...HST.posse]) if (!e.gone && Math.hypot(e.pos.x - x, e.pos.z - z) < 3.5) e.dizzyT = 5;
-  heistNoise(x, z, 20, 1.2); }
+  heistNoise(x, z, 20, 1.2); if (typeof finaleBlast === "function") finaleBlast(x, y, z); }
 
 // ---------- Smoke bombs ----------
 const SMOKES = [];
@@ -107,6 +107,7 @@ function shootRevolver() {
   if (revT > 0) return; revT = 0.4; tone("square", 900, 300, 0.06, 0.06); noiseBurst(0.06, 0.15, 2000);
   const te = targetEntity(45); heistNoise(P.pos.x, P.pos.z, 6, 0.3);
   if (!te) return; const e = te.e;
+  if (e.kind === "baron") return baronShot(e);
   if (e.kind === "guard" || e.kind === "posse") return trickShot(e);
   if (e.kind === "boss") return e.role === "crony" ? ranchLasso(e) : ranchShot(e);
   if (e.kind === "folk" && e.role === "gang") return shooGang(e);

@@ -24,7 +24,10 @@ const STORY = [
   { text: "Make your fortune in Montana: pan for gold in a creek (forge a pan at a Town Board) or dig fossils at Hell Creek", ev: "montana" },
   { text: "Clear Big Sky Cattle Ranch (Montana) of Iron-Pan Hank's gang", ev: "ranch_bigsky" },
   { text: "Rob the Gold Express! Gallop beside it, press Jump to leap aboard, uncouple the steel vault car, crack it and lose the posse", ev: "train" },
-  { text: "Act 3 complete! Act 4 — Baron Ironjaw's finale in Cheyenne — arrives in the next update. Keep exploring!", ev: null },
+  { text: "Act 4 — Frontier Days in Cheyenne! Win the townsfolk over: ride a round of the rodeo, or win a round of the Main Street Quick-Draw (🔫 on your map)", ev: "frontier" },
+  { text: "Baron Ironjaw stole the Golden Spike and locked down his railyard outside Cheyenne (🚂 on your map). Wreck his armoured engine and beat the Baron!", ev: "baron" },
+  { text: "Hammer the Golden Spike into the rails at the Cheyenne depot (✨ on your map)", ev: "spike" },
+  { text: "🌟 The West is free, Golden Marshal! Ride the Frontier Express free from any Town Board, finish your ranches and jobs, and keep exploring!", ev: null },
 ];
 function storyEvent(ev) { const s = STORY[G.story.step]; if (s && s.ev === ev) { G.story.step++; SFX.fanfare(); toast(`⭐ Story: done! Next: ${STORY[G.story.step].text}`); G.saveDirty = true; refreshHud(); } }
 
@@ -89,7 +92,7 @@ function openBoard(b) {
     : `<div class="row small">🐎 Quarter horses will be for sale once Santa Fe's Stable is rebuilt.</div>`;
   h += `<div class="grid">${BUY.map((o, i) => `<button data-act="buy" data-k="${i}" ${G.gold < o.cost ? "disabled" : ""}><img src="${blockIcon(o.id, 24)}"> ${o.label}<br><small>${o.cost} gold</small></button>`).join("")}</div>`;
   h += forgeHtml();
-  h += kitHtml(b.town);
+  h += kitHtml(b.town); h += travelHtml(b.town);
   h += `<button class="close" data-act="close">Close (Esc)</button>`;
   openPanel(h, (act2, k) => {
     if (act2 === "close") return closeBoard();
@@ -98,6 +101,7 @@ function openBoard(b) {
     if (act2 === "job") return startJob(k);
     if (act2 === "forge") forge(+k);
     if (act2 === "kit") buyKit(k);
+    if (act2 === "ride") return rideTo(k);
     if (act2 === "quit") { G.jobs.active = null; }
     if (act2 === "sell") { const c = G.items[k]; G.items[k] = 0; addGold(PRICES[k] * c); }
     if (act2 === "qh") { if (G.gold < 25) return; G.gold -= 25; const co = CORRALS[0], q = makeHorse((co.x0 + co.x1) / 2, (co.z0 + co.z1) / 2, -1, true, "quarter"); q.home = [q.pos.x, q.pos.z]; G.myHorse = q; SFX.neigh(); toast(`🐎 You bought ${q.name} the quarter horse! It's waiting in the ranch corral. ${BREEDS.quarter.fact}`); }

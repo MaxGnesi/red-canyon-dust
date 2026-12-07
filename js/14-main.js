@@ -105,6 +105,8 @@ function boot() {
       else { P.pos.set(w.x, c.y + CAR_ROOF.vault[2], w.z); P.onTrain = { k: 3 }; P.yaw = Math.atan2(c.dx, c.dz); P.pitch = -0.2; } }, 300);
     if (TEST.qd) setTimeout(() => { const S = qdSpot(); P.pos.set(S.px, S.L + 1, S.pz); streamChunks(P.pos.x, P.pos.z, 3000); G.kit.revolver = true; G.qdRound = +TEST.qd - 1; duelAction();
       if (TEST.qdphase === "draw") setTimeout(() => { qdSteady(); QD.wait = 0.05; }, 2500); }, 300);
+    if (TEST.fin) setTimeout(() => { G.story.step = STORY.findIndex(s => s.ev === "baron"); G.act4.fight = +TEST.fin; if (+TEST.fin >= 2) G.act4.shields = [0, 0, 0]; const S = finSite(), c = sampleAt(S.iA + 10);
+      P.pos.set(c.x - c.dz * 11, 0, c.z + c.dx * 11); streamChunks(P.pos.x, P.pos.z, 3000); P.pos.y = surfaceY(Math.floor(P.pos.x), Math.floor(P.pos.z)); P.yaw = Math.atan2(P.pos.x - c.x, P.pos.z - c.z); P.pitch = 0.05; }, 300);
     if (TEST.ride) { const h = makeHorse(P.pos.x, P.pos.z, 2, true); G.myHorse = h; P.riding = h; }
     setCharacter(G.character); refreshHotbar();
     buildMapImage(() => preload()); }, 30); }
@@ -134,7 +136,7 @@ function frame(now) {
   if (G.started && !G.paused) {
     readInput(dt);
     if (!G.uiOpen) { updatePlayer(dt); updateMining(dt); }
-    const wdt = worldDt(dt); updateAnimals(wdt); updateFolk(wdt); updateBaron(wdt); updateRanches(wdt); updateHeist(wdt); updateTrain(wdt); updateAct2(dt); updateAct3(dt); updateSpawner(dt); updateGadgets(dt); updateRodeo(dt); updateQuickdraw(dt); updateStory(dt); updateGeysers(dt); updateRegion(dt);
+    const wdt = worldDt(dt); updateAnimals(wdt); updateFolk(wdt); updateBaron(wdt); updateRanches(wdt); updateHeist(wdt); updateTrain(wdt); updateAct2(dt); updateAct3(dt); updateAct4(wdt); updateSpawner(dt); updateGadgets(dt); updateRodeo(dt); updateQuickdraw(dt); updateStory(dt); updateGeysers(dt); updateRegion(dt);
     G.hurtT -= dt; G.fadeT -= dt;
     saveT += dt; if (saveT > 20 && G.saveDirty) { saveT = 0; saveGame(); }
     if (G.town.stage >= 5 && G.night && Math.random() < dt * 0.7) { const sf = TOWNS.find(t => t.key === "santafe"); if (Math.hypot(P.pos.x - sf.cx, P.pos.z - sf.cz) < 120) { const fx = sf.cx + (Math.random() - 0.5) * 30, fz = sf.cz + (Math.random() - 0.5) * 30, col = [[255, 90, 90], [255, 220, 90], [120, 200, 255], [200, 120, 255]][Math.floor(Math.random() * 4)]; burst(fx, sf.L + 26 + Math.random() * 8, fz, col, 40, 9); noiseBurst(0.4, 0.08, 400); } }
@@ -147,7 +149,10 @@ function frame(now) {
   if (G.started) { updateHud(); updateToasts(dt); mmT -= dt; if (mmT <= 0) { mmT = 0.15; drawMinimap(); } musicTick(); }
   G.renderer.render(G.scene, G.camera); }
 // ---------- automated smoke test of the gameplay systems (index.html?fresh=1&autostart=1&selftest=1) ----------
-function selfTest() {
+function memReport(tag) { const m = performance.memory, r = G.renderer.info, save = localStorage.getItem(SAVE_KEY) || "";
+  let ls = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls += k.length + (localStorage.getItem(k) || "").length; }
+  console.log(`TEST mem ${tag}: heap ${m ? (m.usedJSHeapSize / 1048576).toFixed(0) : "?"} MB of ${m ? (m.jsHeapSizeLimit / 1048576).toFixed(0) : "?"} MB, geometries ${r.memory.geometries}, textures ${r.memory.textures}, draw calls ${r.render.calls}, triangles ${r.render.triangles}, chunks ${chunks.size}, entities ${G.entities.length}, save ${(save.length / 1024).toFixed(1)} KB, localStorage ${(ls * 2 / 1024).toFixed(0)} KB`); }
+function selfTest() { memReport("start");
   const log = (...a) => console.log("TEST " + a.join(" ")), sf = TOWNS.find(t => t.key === "santafe");
   const step = (name, fn) => { try { const r = fn(); log("ok  ", name, r === undefined ? "" : JSON.stringify(r)); } catch (e) { console.error("TEST FAIL " + name + ": " + e.message + " " + (e.stack || "").split("\n")[1]); } };
   step("chunks loaded", () => chunks.size);
@@ -167,6 +172,8 @@ function selfTest() {
   step("spyglass study", () => { const w = G.entities.find(e => e.sp && e.sp.key === "bison" && !e.gone); G.camera.position.set(w.pos.x, w.pos.y + 1, w.pos.z + 8); G.camera.lookAt(w.pos.x, w.pos.y + 0.8, w.pos.z); G.hotbar[G.slot] = "spyglass"; G.input.act = true; for (let i = 0; i < 40; i++) updateSpyglass(0.05); G.input.act = false; return Object.keys(G.journal); });
   step("camp 4 clicks", () => { G.view = 3; const cx = sf.cx - 20, cz = sf.cz + 80; P.pos.set(cx, 0, cz); P.pos.y = surfaceY(cx, cz); const y = P.pos.y; const hit = { x: cx, y: y - 1, z: cz - 3, n: [0, 1, 0], b: get(cx, y - 1, cz - 3) };
     G.hotbar[G.slot] = "camp"; campClick(hit); campClick(hit); campClick(hit); G.time = 0.9; G.forceThief = true; G.myHorse.pos.set(cx + 2, y, cz); G.myHorse.tied = null; campClick(hit); return [get(cx, y, cz - 3), G.camp.stage, G.time]; });
+  saveGame(); memReport("after tour");
+  setTimeout(() => { saveGame(); memReport("end"); }, 4000); setTimeout(() => { G.frame = 0; streamChunks(P.pos.x, P.pos.z, 1); console.log("TEST mem gc available: " + !!window.gc); if (window.gc) { gc(); gc(); } setTimeout(() => { if (window.gc) gc(); memReport("after unload + gc"); }, 3000); }, 20000);
   setTimeout(() => step("horse thief", () => [!!G.thief, G.myHorse.stolen]), 2000);
   setTimeout(() => step("lasso pete", () => { if (!G.thief) return "no thief"; lassoBandit(G.thief.pete); return [G.myHorse.stolen, G.gold]; }), 2500);
   step("board + donate", () => { G.gold += 100; openBoard(BOARDS.find(b => b.town === "santafe")); panelCb("donate"); return [G.town.stage, G.story.step]; });
@@ -255,6 +262,21 @@ function selfTest() {
     const g = HST.guards[0] || TR.guards[0]; G.hotbar[G.slot] = "spyglass"; G.input.act = true; G.camera.position.set(g.pos.x, g.pos.y + 1, g.pos.z + 4); G.camera.lookAt(g.pos.x, g.pos.y + 1, g.pos.z); updateSpyglass(0.05); G.input.act = false;
     HST.job = "train"; HST.loot = true; caught("test"); const h = G.myHorse, hd = Math.hypot(h.pos.x - P.pos.x, h.pos.z - P.pos.z).toFixed(1);
     TR.hint = "vault"; TR.charge = 2; const n = G.kit.tnt; trainAction(); const r = [hd, G.kit.tnt === n, !DIAL.open]; TR.charge = 0; HST.loot = false; return r; });
+  step("act4 finale", () => { if (P.riding) dismount(); P.onTrain = null; const out = [];
+    G.story.step = STORY.findIndex(s => s.ev === "frontier"); G.qdRound = Math.max(1, G.qdRound); act4T = 0; updateAct4(0.05); out.push(STORY[G.story.step].ev);
+    const S = finSite(), c0 = sampleAt(S.iA); P.pos.set(c0.x - c0.dz * 8, 0, c0.z + c0.dx * 8); streamChunks(P.pos.x, P.pos.z, 3000); P.pos.y = surfaceY(Math.floor(P.pos.x), Math.floor(P.pos.z)); P.hp = P.maxHp;
+    updateAct4(0.05); out.push(FIN.on, G.act4.fight, FIN.guards.length, Math.round(Math.hypot(S.ax - S.ch.cx, S.az - S.ch.cz)));
+    const c = finPose(), w = toWorld(0, 3, c); P.pos.set(w.x, c.y, w.z); const hp0 = P.hp; FIN.state = "hiss"; FIN.stT = 0; updateAct4(0.01); out.push(hp0 - P.hp, FIN.state); P.hp = P.maxHp;
+    for (const sh of SHIELDS) { const q = finWorld(sh); finaleBlast(q.x, q.y - 1, q.z); } out.push(G.act4.shields.join(""), G.act4.fight);
+    for (const e of FIN.guards) e.dizzyT = 99; P.pos.set(c.x - c.dz * 9, 0, c.z + c.dx * 9); P.pos.y = surfaceY(Math.floor(P.pos.x), Math.floor(P.pos.z)); G.view = 1;
+    const v = finWorld(VALVE), e0 = eyePos(); G.camera.position.copy(e0); G.camera.lookAt(v.x, v.y, v.z); G.hotbar[G.slot] = "lasso"; finaleAction(); out.push(!!FIN.tug); FIN.stT = 99;
+    TEST.fin = 1; for (let i = 0; i < 140 && FIN.tug; i++) updateAct4(0.05); TEST.fin = 0; out.push(G.act4.fight); if (!FIN.baron) spawnBaronFoot();
+    const B = FIN.baron, aimB = () => { const e = eyePos(); G.camera.position.copy(e); G.camera.lookAt(B.pos.x, B.pos.y + 1.5, B.pos.z); };
+    B.pos.set(P.pos.x + 6, P.pos.y, P.pos.z); B.mesh.g.position.copy(B.pos); aimB(); revT = 0; G.deadEyeOn = false; shootRevolver(); out.push(B.hits);
+    for (let i = 0; i < 3; i++) { G.deadEyeOn = true; B.stagger = 0; revT = 0; aimB(); shootRevolver(); } G.deadEyeOn = false; out.push(B.hits, !!FIN.flee);
+    for (let i = 0; i < 300 && G.act4.fight < 4; i++) updateAct4(0.1); out.push(G.act4.fight, STORY[G.story.step].ev);
+    const sp = sampleAt(S.i0); P.pos.set(sp.x, sp.y, sp.z); streamChunks(P.pos.x, P.pos.z, 3000); updateAct4(0.05); for (let i = 0; i < 3; i++) finaleAction(); out.push(G.act4.spike, G.act4.marshal, STORY[G.story.step].ev, !!travelHtml("cheyenne"));
+    rideTo("santafe"); const sf2 = TOWNS.find(t => t.key === "santafe"); out.push(Math.round(Math.hypot(P.pos.x - sf2.cx, P.pos.z - sf2.cz))); updateAct4(0.05); out.push(!!G.act4.cheered.santafe); return out; });
   step("folk talk", () => { const e = G.entities.find(e => e.kind === "folk" && e.def && !e.gone); if (!e) return "no folk"; const out = [];
     const orig = say; for (let i = 0; i < 3; i++) { talkFolk(e); out.push(e.bubble ? "bubble" : "none"); } return [e.def.role, out.join(","), storyHint(e).slice(0, 60)]; });
   step("forge + pan", () => { G.gold += 100; G.inv[B.COAL_ORE] = 20; G.inv[B.PLANKS] = 64; forge(1); forge(2); const z = 60, x = Math.round(riverX(z)); if (P.riding) dismount();

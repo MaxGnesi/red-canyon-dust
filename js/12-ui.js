@@ -23,9 +23,9 @@ let hudCache = "";
 function refreshHud() { hudCache = ""; }
 function updateHud() {
   const J = G.jobs.active && JOBS[G.jobs.active], st = STORY[G.story.step];
-  const s = `${G.gold}|${P.hp}|${G.jobs.n}|${G.jobs.active}|${G.story.step}|${G.regionKey}|${G.buckle}|${G.qdStar}`;
+  const s = `${G.gold}|${P.hp}|${G.jobs.n}|${G.jobs.active}|${G.story.step}|${G.regionKey}|${G.buckle}|${G.qdStar}|${G.act4.marshal}`;
   if (s !== hudCache) { hudCache = s;
-    $("gold").textContent = `💰 ${G.gold}${G.buckle ? " 🏆" : ""}${G.qdStar ? " ⭐" : ""}`;
+    $("gold").textContent = `💰 ${G.gold}${G.buckle ? " 🏆" : ""}${G.qdStar ? " ⭐" : ""}${G.act4.marshal ? " 🌟" : ""}`;
     $("hp").textContent = "❤".repeat(Math.ceil(P.hp / 2)) + "♡".repeat(Math.max(0, Math.ceil((P.maxHp - P.hp) / 2)));
     $("obj").innerHTML = (st ? `⭐ ${st.text}` : "") + (J ? `<br>📋 ${J.title}: ${G.jobs.n}/${J.goal}` : "");
     const R = REGIONS.find(r => r.key === G.regionKey); $("region").textContent = R ? `${R.icon} ${R.name}` : ""; }
@@ -176,6 +176,7 @@ function buildMapImage(cb) { // the whole frontier at 1 pixel = MS blocks, paint
 const MAP_MARKS = () => [...TOWNS.map(t => ({ x: t.cx, z: t.cz, icon: REGIONS.find(r => r.key === t.region).icon, name: t.name })),
   { x: HIDEOUT.x, z: HIDEOUT.z, icon: "🏕️", name: "Canyon Hideout" }, { x: LM.yellow.cx, z: LM.yellow.cz, icon: "♨️", name: "Geyser basin" }, { x: LM.hell.cx, z: LM.hell.cz, icon: "🦖", name: "Hell Creek" },
   ...RANCHES.map(r => ({ x: r.cx, z: r.cz, icon: cleared(r.key) ? "🏡" : "🏚️", name: r.name })), ...(GAP1.rails.length && !G.act2.gap1 ? [{ x: GAP1.x, z: GAP1.z, icon: "🪨", name: "Rockslide" }] : []), ...(GAP2.cells.length && !G.act3.gap2 ? [{ x: GAP2.x, z: GAP2.z, icon: "🔥", name: "Burned trestle" }] : []),
+  ...(() => { const ev = STORY[G.story.step] && STORY[G.story.step].ev, S = finSite(); return ev === "baron" ? [{ x: S.ax, z: S.az, icon: "🚂", name: "Baron's Railyard" }] : ev === "spike" ? [{ x: S.sx, z: S.sz, icon: "✨", name: "Golden Spike" }] : []; })(),
   { ...(() => { const S = qdSpot(); return { x: S.px, z: S.pz, icon: "🔫", name: "Quick-Draw" }; })() }, ...(TR.on ? [(() => { const c = carPose(0); return { x: c.x, z: c.z, icon: "🚂", name: "Gold Express" }; })()] : []),
   { x: bankT().cx - 29, z: bankT().cz + 16, icon: G.act2.heistDone ? "🏦" : "💰", name: "Frontier Bank" }, { x: LM.monument.cx, z: LM.monument.cz, icon: "🗿", name: "Monument buttes" }, { x: LM.tent.cx, z: LM.tent.cz, icon: "⛰️", name: "Tent Rocks" }, { x: LM.ghost.cx, z: LM.ghost.cz - 20, icon: "🏜️", name: "Striped cliffs" }];
 function drawMinimap() {

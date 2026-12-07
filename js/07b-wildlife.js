@@ -100,7 +100,7 @@ function updateSpawner(dt) {
   for (let i = 0; i < n; i++) spawnAnimal(sp, x + (Math.random() - 0.5) * 8, z + (Math.random() - 0.5) * 8);
   if (sp.legendary) toast(`✨ Something rare is nearby... a ${sp.name}? Get out your spyglass!`);
 }
-const NPC_KIND = new Set(["folk", "boss", "guard", "posse"]);
+const NPC_KIND = new Set(["folk", "boss", "guard", "posse", "baron"]);
 function removeEntity(e) { e.gone = true; G.scene.remove(e.mesh.g); e.mesh.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
 
 // ---------- Behaviour ----------
@@ -196,6 +196,8 @@ function interactEntity(e) {
   if (e.kind === "folk") return talkFolk(e);
   if (e.kind === "guard") return say(e, ["Move along, cowpoke. Bank business only.", "The Baron pays me to keep an eye on YOU.", "Nothing to see here!"][Math.floor(Math.random() * 3)], 2.5);
   if (e.kind === "posse") return say(e, "You're coming with us, masked rider!", 2);
+  if (e.kind === "baron") return say(e, "Shake hands? With YOU? Ha! Polish my boots first!", 2);
+  if (e.kind === "guard" && e.fin) return say(e, "Nobody touches the Baron's engine!", 2);
   if (e.kind === "boss") return say(e, e.role === "crony" ? ["Scram! This ranch belongs to the Baron now!", "You don't scare me!", "Yee-haw! Try and catch me!"][Math.floor(Math.random() * 3)] : ["Ha! You'll never beat me!", "This ranch is MINE, partner!", "Come and get it, if you dare!"][Math.floor(Math.random() * 3)], 2.5);
   if (e.sp.danger) { tip(`⚠️ Keep your distance from the ${e.sp.name.toLowerCase()}! Use the spyglass to study it from far away.`); return; }
   toast(`${e.sp.name}: ${e.sp.fact || "A creature of the frontier."}`); }

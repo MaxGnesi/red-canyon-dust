@@ -233,7 +233,7 @@ Reserved for later phases: `08b-train.js` (Phase 3) and heist code in `10b-ai.js
 | 1 | Santa Fe (NM) | tame a mustang → a Frontier Job → rebuild Water Tower & Stable → clear Rancho Rojo | built |
 | 2 | Tombstone (AZ) | **Gap #1, Red Canyon Rockslide** (TNT/mine the boulders, lay rails) → buy the heist kit → clear Windmill Ranch → Frontier Bank heist (mine tunnel, skylight or TNT wall, vault dial, posse) | built (`11b-heist.js`) |
 | 3 | Virginia City (MT) | **Gap #2, the Burned Trestle** (mine the charred timber, patch the deck with planks, lay rails; the Gold Express starts looping) → pan Alder Creek or dig Hell Creek → clear Big Sky Ranch → rob the moving Gold Express | built (`11c-train.js`) |
-| 4 | Cheyenne (WY) | Frontier Days (rodeo + Main Street Quick-Draw) → the Baron's 3-phase engine fight → **Gap #3, the Golden Spike** + fireworks festival | planned |
+| 4 | Cheyenne (WY) | Frontier Days (a rodeo round or a Quick-Draw win) → the Baron's 3-phase engine fight at his railyard → **Gap #3, the Golden Spike** at the depot + fireworks festival | built (`11e-finale.js`) |
 
 **Act 3, the Gold Express (built, `11c-train.js`).** A six-car train (engine, tender, guard car, steel vault car, box car, caboose) loops the whole railroad at 9 blocks/s. Gallop beside it (speed > 6) and press Jump to LEAP onto the nearest roof. The roof carries you along. Hold Shift / B / 🐎 to duck under tunnels or get bonked off (a ⚠️ warning comes first). Two roof guards patrol the guard car and shove you off if they reach you; pop their hats or rope them. Stand over the coupling between the guard car and the vault car and click to pull the pin: the vault, box car and caboose coast to a stop while the engine steams away. Crack the vault car with TNT (loud, heat ★★) or its own dial, click to grab the gold, then ride 40+ blocks away and lose the posse (+100 gold). If you're caught, you're marched to the nearest town and the train re-couples out of sight for another try.
 
@@ -246,7 +246,24 @@ Reserved for later phases: `08b-train.js` (Phase 3) and heist code in `10b-ai.js
   - **Guard coach:** lit windows with mullions, a clerestory roof and end balconies.
 - **Performance:** parts are baked into one or two meshes per car (`bakeGroup`).
 
-**Act 4 plan (from the user's design paste).**
+**Act 4 as built (`11e-finale.js`).**
+- **Where:** the Baron's railyard is about 65 track-blocks out of Cheyenne (🚂 on the map). The fight starts when you ride within 45 blocks. The sheriff tops you up to 3 TNT and 2 smoke bombs, and gives you the revolver if you don't have one.
+- **Phase 1:** the armoured brass engine rolls back and forth.
+  - Every few seconds it *hisses*, then fires a steam blast to both sides (1 heart, unless you're in smoke or well back).
+  - It then *vents* and stands still for 4.5 s. That's the moment to plant TNT beside one of its 3 armour plates (left and right boiler, coal bunker).
+  - Three brass-hat guards chase you. Smoke hides you; pop their hats or rope them.
+- **Phase 2:** the valve glows red. Lasso it and win a 6 s rodeo-style tug (the same balance meter as the rodeo). It blows the boiler hatch.
+- **Phase 3:** the Baron jumps down with a golden cane.
+  - His attacks have a tell, a swing for 2 hearts, then a "huff, puff" recovery.
+  - Normal shots are blocked. In Dead Eye, each revolver hit knocks something off: first his monocle, then his cane (after that he belly-bumps), then his top hat.
+  - When the hat goes, his orange hair poofs out. He runs to a handcar, yells "I'll be back!" and pumps away down the line.
+- **Progress:** the phase and the plates already blown off are saved. Leaving or fainting resets only the current phase.
+- **Golden Spike:** click three times at the Cheyenne depot (✨): CLANG, CLANG, DING!
+  - Then a night fireworks festival over Cheyenne, and the 🌟 Golden Marshal's Star.
+  - Every Town Board now offers free Frontier Express rides between the four towns.
+  - Each town cheers the first time you ride in afterwards.
+
+**Original Act 4 plan (from the user's design paste).**
 1. *Frontier Days in Cheyenne:* win the townsfolk over at the rodeo and the **Main Street Quick-Draw** (`11d-quickdraw.js`). Then the Baron locks down the Cheyenne Railyard with the stolen Golden Spike.
 2. *The Baron's armoured engine, 3 phases:*
    - **Phase 1:** TNT the armoured boiler and coal shields, and use smoke to slip past brass-hat guards and steam blasts.

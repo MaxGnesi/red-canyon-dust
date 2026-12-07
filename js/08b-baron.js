@@ -45,7 +45,7 @@ let BARON = null;
 function updateBaron(dt) {
   const ch = TOWNS.find(t => t.key === "cheyenne"); if (!ch || !G.worldReady) return;
   const x = ch.cx + 7.5, z = ch.cz + 27.2, d = Math.hypot(P.pos.x - x, P.pos.z - z);
-  if (G.baronBeaten || d > 90) { if (BARON) { G.scene.remove(BARON.mesh.g); BARON = null; } return; }
+  if (G.baronBeaten || G.story.step >= STORY.findIndex(s => s.ev === "baron") || d > 90) { if (BARON) { G.scene.remove(BARON.mesh.g); BARON = null; } return; }
   if (!BARON) { BARON = { pos: new THREE.Vector3(x, ch.L + 1, z), mesh: { g: baronMesh() }, bubbleY: 3.9, boastT: 1, i: 0 }; BARON.mesh.g.position.copy(BARON.pos); G.scene.add(BARON.mesh.g); }
   const u = BARON.mesh.g.userData, talking = !!BARON.bubble;
   BARON.mesh.g.rotation.y = Math.atan2(-(P.pos.x - x), -(P.pos.z - z));
