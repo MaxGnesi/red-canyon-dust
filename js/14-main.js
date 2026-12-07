@@ -127,7 +127,7 @@ function frame(now) {
   if (G.started && !G.paused) {
     readInput(dt);
     if (!G.uiOpen) { updatePlayer(dt); updateMining(dt); }
-    updateAnimals(dt); updateFolk(dt); updateRanches(dt); updateSpawner(dt); updateGadgets(dt); updateRodeo(dt); updateStory(dt); updateGeysers(dt); updateRegion(dt);
+    updateAnimals(dt); updateFolk(dt); updateBaron(dt); updateRanches(dt); updateSpawner(dt); updateGadgets(dt); updateRodeo(dt); updateStory(dt); updateGeysers(dt); updateRegion(dt);
     G.hurtT -= dt; G.fadeT -= dt;
     saveT += dt; if (saveT > 20 && G.saveDirty) { saveT = 0; saveGame(); }
     if (G.town.stage >= 5 && G.night && Math.random() < dt * 0.7) { const sf = TOWNS.find(t => t.key === "santafe"); if (Math.hypot(P.pos.x - sf.cx, P.pos.z - sf.cz) < 120) { const fx = sf.cx + (Math.random() - 0.5) * 30, fz = sf.cz + (Math.random() - 0.5) * 30, col = [[255, 90, 90], [255, 220, 90], [120, 200, 255], [200, 120, 255]][Math.floor(Math.random() * 4)]; burst(fx, sf.L + 26 + Math.random() * 8, fz, col, 40, 9); noiseBurst(0.4, 0.08, 400); } }
@@ -190,6 +190,7 @@ function selfTest() {
       if (rk === "rojo") { const c = RF.cronies[0]; c.ropeT = 0; P.hp = P.maxHp; P.pos.set(c.pos.x + 4, c.pos.y, c.pos.z); for (let i = 0; i < 40; i++) { P.pos.set(c.pos.x + 4, c.pos.y, c.pos.z); P.vel.set(0, 0, 0); updateRanches(0.05); } out.cronyDmg = P.maxHp - P.hp; }
       endRanchFight(); G.ranches[rk] = { cleared: true }; }
     P.hp = P.maxHp; return out; });
+  step("baron cameo", () => { const ch = TOWNS.find(t => t.key === "cheyenne"); if (P.riding) dismount(); P.pos.set(ch.cx + 6.5, ch.L + 1, ch.cz + 20); for (let i = 0; i < 25; i++) updateBaron(0.1); return [!!BARON, !!(BARON && BARON.bubble)]; });
   step("forge + pan", () => { G.gold += 100; G.inv[B.COAL_ORE] = 20; G.inv[B.PLANKS] = 64; forge(1); forge(2); const z = 60, x = Math.round(riverX(z)); if (P.riding) dismount();
     P.pos.set(x + 0.5, 0, z + 0.5); streamChunks(x, z, 3000); P.pos.y = surfaceY(x, z); G.slot = G.hotbar.indexOf("pan"); const g0 = G.gold, w = waterNear(); panClick(); if (!PAN) return ["no pan", w];
     const reg = PAN.reg; for (let i = 0; i < 4; i++) { PAN.zone = [0, 1]; panTap(); } return [G.perks.pan, w, reg, G.gold - g0, JSON.stringify(G.items).slice(0, 80), spotLeft()]; });

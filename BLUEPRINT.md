@@ -224,7 +224,7 @@ Reserved for later phases: `08b-train.js` (Phase 3) and heist code in `10b-ai.js
 | 3 | Virginia City (MT) | pan Alder Creek / dig Hell Creek → clear Big Sky Ranch → hold up the moving Gold Express on horseback | the line to Cheyenne opens |
 | 4 | Cheyenne (WY) | rodeo (bronco → bull) & Stagecoach Relay → Baron Ironjaw's armoured-engine finale | **Gap #3, the Golden Spike** |
 
-**Baron Ironjaw's look:** a classic 1870s robber-baron cartoon (in the Monopoly-man tradition, not a modern figure): swept orange hair under a ridiculously tall shiny gold top hat, a gold monocle, a striped waistcoat with a giant watch chain, and a booming boast ("THE BIGGEST, SHINIEST TRAIN IN THE WHOLE WEST!"). His locomotive is over-the-top brass and gold with giant smokestacks. When you knock off his boiler valves, his top hat shoots up like a cork on a puff of steam and he stomps off grumbling while the gold rains back to the towns.
+**Baron Ironjaw's look** (`08b-baron.js`, chosen by the user): big swept orange hair with a swoop over the forehead, a tall shiny black top hat with a gold band, a gold monocle, a navy frock coat with a striped waistcoat, a long red tie and a giant gold watch chain, pointing and boasting ("THE BIGGEST, SHINIEST TRAIN IN THE WHOLE WEST!"). Until the finale he stands on the Cheyenne depot steps and boasts when you come close. His locomotive is over-the-top brass and gold. When you knock off his boiler valves, his top hat shoots up like a cork on a puff of steam and he stomps off grumbling while the gold rains back to the towns.
 
 **Grand finale (after the Baron):**
 1. Hammer the Golden Spike at Cheyenne Depot (CLANG, CLANG, DING!); the Transcontinental Express arrives in festival flags with a huge whistle and confetti.
