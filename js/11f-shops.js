@@ -64,8 +64,8 @@ function startShopTrap(key) {
   const [a, b] = [SHOP.foes[0], SHOP.foes[1]];
   if (T.type === "brawl") { say(a, "This is OUR shop now, stranger!", 2.5); toast(`👊 AMBUSH in ${T.shop}! Watch for the wind-up, sidestep, then click to bonk them dizzy and rope them with the lasso. (Lasso: slot 2)`); }
   if (T.type === "duel") { b.state = "hidden"; b.mesh.g.visible = false;
-    if (G.kit.revolver) { SHOP.phase = "intro"; SHOP.view = G.view; G.view = 1; say(a, "Well, well. The Canyon Mask. Let's see who's faster... DRAW when the bell rings!", 3); a.state = "duel"; }
-    else { say(a, "No gun? Then let's settle it the old way!", 2.5); SHOP.phase = "brawl"; b.state = "vault"; b.t = 0; toast("👊 Brawl in the Dry Goods! Bonk them dizzy, then rope them."); } }
+    if (G.kit.revolver) { if (P.riding) dismount(); SHOP.phase = "intro"; SHOP.view = G.view; G.view = 1; say(a, "Well, well. The Canyon Mask. Let's see who's faster... DRAW when the bell rings!", 3); a.state = "duel"; }
+    else { say(a, "No gun? Then let's settle it the old way!", 2.5); SHOP.phase = "brawl"; b.state = "vault"; b.t = 0; b.mesh.g.visible = true; toast("👊 Brawl in the Dry Goods! Bonk them dizzy, then rope them."); } }
   if (T.type === "chase") { a.state = "run"; a.bag = boxMesh(0.4, 0.45, 0.3, 0xd8c8a0, 0.3, 1.0, 0.25); a.mesh.g.add(a.bag);
     const L = t.L, east = P.pos.x < t.cx - 3; SHOP.route = [[t.cx - 2.5, t.cz - 7.5], [t.cx - 2.5, t.cz - 1.5], [east ? t.cx + 50 : t.cx - 52, t.cz - 1.5]];
     SHOP.horse = horseMesh("mustang", 3); SHOP.horse.g.position.set(SHOP.route[2][0], surfaceY(Math.floor(SHOP.route[2][0]), Math.floor(t.cz - 1.5)), t.cz - 1.5); SHOP.horse.g.rotation.y = east ? -Math.PI / 2 : Math.PI / 2; G.scene.add(SHOP.horse.g);
