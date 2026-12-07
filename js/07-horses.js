@@ -76,12 +76,14 @@ function buildHorse(o) {
   // legs: upper (thicker), lower, white socks on some coats, dark hooves
   const L = 0.85 * ls, legCol = C.legs || body;
   for (const [x, z, back] of [[-0.19, -0.5, 0], [0.19, -0.5, 0], [-0.19, 0.5, 1], [0.19, 0.5, 1]]) { const piv = new THREE.Group(); piv.position.set(x * W * k, L * k, z * k); g.add(piv);
-    box(back ? 0.22 : 0.2, L * 0.5, back ? 0.26 : 0.22, back ? body : body, 0, -L * 0.25, back ? 0.02 : 0, piv); box(0.16, L * 0.48, 0.17, legCol, 0, -L * 0.72, 0, piv);
-    if (C.socks && back) box(0.17, L * 0.26, 0.18, 0xf4f0e8, 0, -L * 0.83, 0, piv);
-    box(0.19, 0.11, 0.21, dark, 0, -L + 0.055, -0.01, piv); m.legs.push(piv); }
+    box(back ? 0.22 : 0.2, L * 0.5, back ? 0.26 : 0.22, body, 0, -L * 0.25, back ? 0.02 : 0, piv);
+    const knee = new THREE.Group(); knee.position.set(0, -L * 0.48 * k, 0); piv.add(knee); // knee (front) / hock (back): the lower leg folds here
+    box(0.16, L * 0.48, 0.17, legCol, 0, -L * 0.24, 0, knee);
+    if (C.socks && back) box(0.17, L * 0.26, 0.18, 0xf4f0e8, 0, -L * 0.35, 0, knee);
+    box(0.19, 0.11, 0.21, dark, 0, -L * 0.52 + 0.055, -0.01, knee); m.legs.push(piv); (m.knees = m.knees || []).push(knee); }
   m.neck = neck; m.head = head; m.tail = tail; m.k = k; m.top = (1.46 + dy) * k; m.horse = true;
   for (const q of [bridle, reins]) { bakeGroup(q); q.userData.keep = true; q.visible = false; }
-  bakeRig(g, [...m.legs, neck, tail]); return m; }
+  bakeRig(g, [...m.knees, ...m.legs, neck, tail]); return m; }
 // Tame horses get tack: a striped Navajo-style blanket, a leather Western saddle with horn, fenders and stirrups, a cinch, and the bridle + reins
 function setSaddle(e) { const m = e.mesh; if (m.saddle) m.g.remove(m.saddle); if (m.bridle) m.bridle.visible = m.reins.visible = !!e.tame; m.saddle = null; if (!e.tame) return;
   const k = m.k || 1.2, t = m.top || 1.75, s = new THREE.Group(), B = (w, h, d, col, x, y, z) => { const b = boxMesh(w * k, h * k, d * k, col, x * k, 0, z * k); b.position.y = t + y * k; s.add(b); return b; };
@@ -140,7 +142,7 @@ function updateRiding(dt) {
   if (h.hitWall && h.onGround && tgt > 2) h.vel.y = 8; // hop small obstacles
   P.pos.copy(h.pos); P.vel.copy(h.vel); P.speed = Math.abs(tgt);
   // hooves and bobbing
-  const sp = Math.abs(tgt); h.phase += dt * (2 + sp * 1.4); h.bob = Math.sin(h.phase * 2) * Math.min(0.12, sp * 0.012) + (!h.tame ? Math.abs(Math.sin(G.clock * 9)) * 0.25 : 0);
+  const sp = Math.abs(tgt); h.bob = (h.gaitBob || 0) + (!h.tame ? Math.abs(Math.sin(G.clock * 9)) * 0.25 : 0); // gaitBob: from horseGait()
   if (sp > 0.8 && h.onGround) { h.hoofT = (h.hoofT || 0) - dt; if (h.hoofT <= 0) { h.hoofT = sp > 10 ? 0.11 : sp > 5 ? 0.2 : 0.32; SFX.hoof(sp > 10 ? 1.2 : 0.8); } }
   if (G.input.dismount) { G.input.dismount = false; dismount(); }
 }

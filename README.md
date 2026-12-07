@@ -52,5 +52,6 @@ The game saves automatically in your browser. To move your game to another brows
 
 - These are plain `<script>` files sharing one `G` namespace, with no modules and no bundler. They load in numeric order (see `index.html`).
 - The world is 512 × 64 × 512 blocks. Chunks are generated from the seed as you approach and dropped behind you, and only your edits are saved.
+- Direct link to the rodeo (you ride, your save is kept): `index.html?rodeo=play`.
 - Test hooks: `index.html?fresh=1&autostart=1&at=385,400&time=0.5&yaw=0&pitch=0&ride=1&view=3` (Santa Fe). `&folk=1` or `&folk=gang` spawns a wagon and riders next to you. Add `&selftest=1` to run the gameplay smoke test; results go to the browser console.
 - The full design, the research notes and the roadmap are in [BLUEPRINT.md](BLUEPRINT.md).

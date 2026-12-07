@@ -217,16 +217,46 @@ function faint() { // no harsh penalty: you wake up at your camp or hideout, a l
   toast(`😵 You fainted and woke up safe at ${G.camp && G.camp.stage >= 2 ? "your camp" : "the Canyon Hideout"}.${lost ? ` You dropped ${lost} gold.` : ""}`); refreshHud(); }
 
 // ---------- Animation ----------
+// Horses get real gaits. Legs: 0 left fore, 1 right fore, 2 left hind, 3 right hind. Each leg has a phase offset in the stride
+// cycle; it swings forward (knee folded) for part of the cycle and pushes back (straight) on the ground for the rest.
+//   walk: 4-beat (LH, LF, RH, RF)    trot: diagonal pairs    gallop: rotary, hinds then fores, then a moment of flight
+const GAITS = {
+  walk:   { hz: 0.95, off: [0.25, 0.75, 0.0, 0.5],  amp: [0.32, 0.32, 0.28, 0.28], fold: [0.9, 0.9, 0.6, 0.6], bob: 0.03, rock: 0.015 },
+  trot:   { hz: 1.45, off: [0.0, 0.5, 0.5, 0.0],    amp: [0.48, 0.48, 0.42, 0.42], fold: [1.4, 1.4, 0.9, 0.9], bob: 0.07, rock: 0.03 },
+  gallop: { hz: 2.05, off: [0.52, 0.62, 0.0, 0.1],  amp: [0.72, 0.72, 0.62, 0.62], fold: [1.7, 1.7, 1.1, 1.1], bob: 0.13, rock: 0.09 },
+};
+function horseGait(e, m, sp, dt) {
+  const k = (m.k || 1.2) / 1.2, g1 = sp < 2.6 ? "walk" : sp < 9 ? "trot" : "gallop", G1 = GAITS[g1];
+  // blend amplitudes when the gait changes so legs never snap
+  e.gw = e.gw || { walk: 1, trot: 0, gallop: 0 }; for (const n in e.gw) e.gw[n] += ((n === g1 ? 1 : 0) - e.gw[n]) * Math.min(1, dt * 6);
+  const still = sp < 0.25, moving = Math.min(1, sp / 1.2);
+  e.gc = ((e.gc || 0) + dt * (still ? 0 : G1.hz * (0.75 + 0.25 * Math.min(1, sp / (g1 === "walk" ? 2 : g1 === "trot" ? 7 : 14))) / k)) % 1;
+  for (let i = 0; i < 4; i++) { let hip = 0, knee = 0;
+    for (const n in GAITS) { const w = e.gw[n]; if (w < 0.01) continue; const Q = GAITS[n], a = (e.gc + Q.off[i]) * Math.PI * 2;
+      // the hoof is on the ground (pushing back) while sin falls, and swings forward (folding) while it rises
+      hip += w * Q.amp[i] * Math.sin(a); knee += w * Q.fold[i] * Math.max(0, Math.cos(a)) ** 1.5; }
+    m.legs[i].rotation.x = hip * moving; m.knees[i].rotation.x = -knee * moving * (i < 2 ? 1 : 0.7); } // fore knee and hind hock both tuck the hoof back
+  const w = e.gw, a = e.gc * Math.PI * 2;
+  e.gaitBob = moving * (w.walk * GAITS.walk.bob * Math.sin(a * 4) + w.trot * GAITS.trot.bob * Math.abs(Math.sin(a * 2)) + w.gallop * GAITS.gallop.bob * (0.5 + 0.5 * Math.sin(a - 0.6)));
+  e.gaitRock = moving * (w.walk * GAITS.walk.rock * Math.sin(a * 2) + w.trot * GAITS.trot.rock * Math.sin(a * 2) + w.gallop * GAITS.gallop.rock * Math.sin(a + 0.9));
+  e.gaitNod = moving * (w.walk * 0.06 * Math.sin(a * 2 + 1) + w.gallop * 0.16 * Math.sin(a + 2.2));
+}
+function horseBody(e, m, sp, dt) {
+  m.g.rotation.x = (e.gaitRock || 0); if (e !== P.riding) m.g.position.y += e.gaitBob || 0;
+  if (m.neck) { const nod = e.gaitNod || 0; m.neck.rotation.x += nod - (e.prevNod || 0); e.prevNod = nod; }
+  if (m.tail) m.tail.rotation.x = -0.35 - Math.min(0.75, sp * 0.055) + Math.sin(G.clock * 7 + e.gc * 6) * Math.min(0.08, sp * 0.008);
+}
+
 function animateEntity(e, dt) {
   const m = e.mesh, sp = Math.hypot(e.vel.x, e.vel.z);
   m.g.position.copy(e.pos); let dy = e.yaw - m.g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); m.g.rotation.y += dy * Math.min(1, dt * 8);
-  e.phase += dt * (2 + sp * 2.2); const sw = Math.min(0.9, sp * 0.13) * Math.sin(e.phase);
-  if (m.legs.length === 4) { m.legs[0].rotation.x = m.legs[3].rotation.x = sw; m.legs[1].rotation.x = m.legs[2].rotation.x = -sw; } else if (m.legs.length === 2) { m.legs[0].rotation.x = sw * 1.5; m.legs[1].rotation.x = -sw * 1.5; }
+  if (m.horse && m.knees) horseGait(e, m, sp, dt); else { e.phase += dt * (2 + sp * 2.2); const sw = Math.min(0.9, sp * 0.13) * Math.sin(e.phase);
+  if (m.legs.length === 4) { m.legs[0].rotation.x = m.legs[3].rotation.x = sw; m.legs[1].rotation.x = m.legs[2].rotation.x = -sw; } else if (m.legs.length === 2) { m.legs[0].rotation.x = sw * 1.5; m.legs[1].rotation.x = -sw * 1.5; } }
   if (m.segs) m.segs.forEach((s, i) => s.position.x = Math.sin(e.phase * 1.5 + i * 0.9) * 0.08 * (e.state === "tell" ? 0.3 : 1));
   if (m.rattle) m.rattle.position.y = 0.08 + (e.state === "tell" ? Math.abs(Math.sin(G.clock * 40)) * 0.18 : 0);
   if (m.neck) { const graze = !e.led && sp < 0.3 && e.state !== "tell" && Math.sin(e.phase * 0.2) > 0.3; m.neck.rotation.x += ((e.kind === "horse" ? (graze ? -1.45 : -0.45) : graze ? -0.6 : 0) - m.neck.rotation.x) * Math.min(1, dt * 3); }
   if (m.tail) m.tail.rotation.z = Math.sin(G.clock * 2 + e.phase) * 0.15;
-  m.g.rotation.x = e.state === "tell" && e.sp.tell === "rear" ? -0.6 : e.state === "tell" && e.sp.tell === "crouch" ? 0.15 : 0;
+  if (m.horse && m.knees) horseBody(e, m, sp, dt); else m.g.rotation.x = e.state === "tell" && e.sp.tell === "rear" ? -0.6 : e.state === "tell" && e.sp.tell === "crouch" ? 0.15 : 0;
   if (m.eyes) { const on = G.night && e.state !== "flee"; m.eyes[0].visible = m.eyes[1].visible = on; }
 }
 

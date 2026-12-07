@@ -49,7 +49,7 @@ function updateRodeo(dt) {
     R.pushT = RR.period[0] + Math.random() * (RR.period[1] - RR.period[0]);
     if (Math.random() < RR.snap) R.pushT *= 0.5;                                        // whips one way, snaps back the other
     if (Math.random() < RR.juke) { R.fake = 0.28; R.push *= -0.7; } }                    // head-fake: a little twitch the wrong way first
-  if (TEST.rodeo) I.strafe = clamp(-(R.b * 2.2 + R.v * 0.8 + R.push * 0.45), -1, 1);                     // ?rodeo=1 screenshot hook: an auto-rider
+  if (TEST.rodeo && TEST.rodeo !== "play") I.strafe = clamp(-(R.b * 2.2 + R.v * 0.8 + R.push * 0.45), -1, 1);                     // ?rodeo=1 screenshot hook: an auto-rider
   const lean = clamp(I.strafe, -1, 1);
   const a = R.push * RODEO_PUSH + lean * RODEO_K + R.b * RODEO_TIP;
   R.v += a * dt; R.v *= Math.exp(-RODEO_DAMP * dt); R.b += R.v * dt;
