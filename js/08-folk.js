@@ -186,7 +186,9 @@ function wagonMesh(kind) {
   if (kind === "peddler") for (const z of [-0.9, 0.1, 1.1]) g.add(boxMesh(1.82, 0.92, 0.3, 0xf2ecdc, 0, 1.66, z));                                      // stripes
   const wheels = [];
   for (const [x, z, r] of [[-0.95, -1.2, 0.5], [0.95, -1.2, 0.5], [-0.95, 1.2, 0.6], [0.95, 1.2, 0.6]]) { const w = new THREE.Group(); w.position.set(x, r, z);
-    w.add(boxMesh(0.1, r * 2, r * 2, 0x3a2a1a), boxMesh(0.12, r * 1.9, 0.1, 0xb08a5a), boxMesh(0.12, 0.1, r * 1.9, 0xb08a5a)); g.add(w); wheels.push(w); }
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(r - 0.05, 0.06, 6, 18), new THREE.MeshLambertMaterial({ color: 0x3a2a1a })); rim.rotation.y = Math.PI / 2; w.add(rim);
+    w.add(cylMesh(0.12, 0.16, 0x2a1e14, 8, 0, 0, 0)); w.children[1].rotation.z = Math.PI / 2;
+    for (let k = 0; k < 6; k++) { const sp = boxMesh(0.05, r * 1.85, 0.05, 0xb08a5a); sp.rotation.x = k * Math.PI / 6; w.add(sp); } g.add(w); wheels.push(w); }  // round rim, hub and 12 spokes
   g.add(boxMesh(0.12, 0.12, 2.2, wood, 0, 0.75, -2.7));                                                                                                   // the tongue
   const oxen = [-0.55, 0.55].map(x => { const o = buildQuadruped({ len: 1.6, ht: 0.95, legH: 0.6, col: 0x7a5a3a, col2: 0xe8dcc8, legCol: 0x4a3020, horns: "short", tail: true }); o.g.position.set(x, 0, -4.0); g.add(o.g); return o; });
   const lantern = boxMesh(0.22, 0.3, 0.22, 0xffd070, 0, 1.8, 1.75); lantern.material = new THREE.MeshBasicMaterial({ color: 0xffd070 }); g.add(lantern);
@@ -231,8 +233,8 @@ function updateTraveller(e, dt) {
     if (e.mesh.wheels) for (const w of e.mesh.wheels) w.rotation.x -= v * dt / 0.55;
     if (e.mesh.lantern) e.mesh.lantern.visible = SKY_STATE.day < 0.75;
     if (e.event === "stuck") { e.mesh.g.rotation.z = 0.12; if (Math.random() < dt * 3) burst(e.pos.x, e.pos.y + 0.3, e.pos.z, [110, 80, 50], 3, 1.5); }
-    if (e.person && e.role !== "prospector") e.person.position.y = 1.05 + Math.abs(Math.sin(e.phase)) * (v > 8 ? 0.18 : 0.06); }
-  e.mesh.g.position.copy(e.pos); e.mesh.g.rotation.y = e.yaw;
+    if (e.person && e.role !== "prospector" && !(e.mesh.horse && e.mesh.horse.knees)) e.person.position.y = 1.05 + Math.abs(Math.sin(e.phase)) * (v > 8 ? 0.18 : 0.06); }
+  e.mesh.g.position.copy(e.pos); e.mesh.g.rotation.y = e.yaw; if (!e.mesh.shadow) e.mesh.shadow = addShadow(e.mesh.g, 0.85);
   // friendly greeting as you pass
   if (!e.greeted && dP < 8) { e.greeted = true;
     const hi = e.role === "express" ? "Mail coming through! 📬 Yah!" : e.role === "peddler" ? "Whoa there! Care to trade, partner? Click my wagon!" : e.event === "gang" ? "Help! The Coyote Gang's hassling us! Rope 'em with your lasso!"

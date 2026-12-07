@@ -382,6 +382,7 @@ function animateEntity(e, dt) {
   if (m.tail) { m.tail.rotation.z = e.tailZ ?? Math.sin(G.clock * 2 + e.phase) * 0.15; if (e.tailX !== undefined) m.tail.rotation.x = e.tailX; }
   if (m.horse && m.knees) horseBody(e, m, sp, dt); else m.g.rotation.x = e.state === "tell" && e.sp.tell === "rear" ? -0.6 : e.state === "tell" && e.sp.tell === "crouch" ? 0.15 : (e.rock || 0);
   if (m.eyes) { const on = G.night && e.state !== "flee"; m.eyes[0].visible = m.eyes[1].visible = on; }
+  if (!m.shadow && !m.segs) m.shadow = addShadow(m.g, e.sp && e.sp.small ? 0.8 : 0.9); if (m.shadow) m.shadow.position.y = e.pos.y - m.g.position.y + 0.04;
 }
 
 // ---------- Interacting ----------

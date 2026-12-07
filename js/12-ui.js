@@ -21,7 +21,21 @@ function updateToasts(dt) { tipT -= dt; toastT -= dt;
 // ---------- HUD ----------
 let hudCache = "";
 function refreshHud() { hudCache = ""; }
-function updateHud() {
+// gold-trimmed bar at the top during boss fights: ranch bosses (3 hits) and Baron Ironjaw's 3-phase finale
+let bossCache = "";
+function updateBossBar() {
+  let name = "", left = 0, total = 0;
+  if (typeof FIN !== "undefined" && FIN.on && G.act4 && G.act4.fight >= 1 && G.act4.fight <= 3) { const f = G.act4.fight;
+    if (f === 1) { total = 3; left = G.act4.shields.filter(Boolean).length; name = "🎩 BARON IRONJAW — PHASE 1: ARMOUR"; }
+    else if (f === 2) { total = 1; left = 1; name = "🎩 BARON IRONJAW — PHASE 2: OVERHEATING VALVE"; }
+    else { const b = FIN.baron; total = 3; left = b ? Math.max(0, 3 - b.hits) : 3; name = "🎩 BARON IRONJAW — PHASE 3: THE BARON"; } }
+  else { const b = G.entities.find(e => e.role === "boss" && e.state !== "wait" && e.state !== "beaten" && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) < 45);
+    if (b && BOSSES[b.bossKey]) { name = "🤠 " + BOSSES[b.bossKey].name.toUpperCase(); total = 3; left = 3 - b.hits; } }
+  const k = name + left; if (k === bossCache) return; bossCache = k; const el = $("bossbar");
+  if (!name) { el.style.display = "none"; return; }
+  el.style.display = "block"; el.querySelector(".bname").textContent = name;
+  el.querySelector(".bpips").innerHTML = Array.from({ length: total }, (_, i) => `<i class="${i < left ? "" : "gone"}"></i>`).join(""); }
+function updateHud() { updateBossBar();
   const J = G.jobs.active && JOBS[G.jobs.active], st = STORY[G.story.step];
   const s = `${G.gold}|${P.hp}|${G.jobs.n}|${G.jobs.active}|${G.story.step}|${G.regionKey}|${G.buckle}|${G.qdStar}|${G.act4.marshal}`;
   if (s !== hudCache) { hudCache = s;
@@ -65,7 +79,7 @@ function openInventory() {
 // ---------- Panels ----------
 let panelCb = null;
 function openPanel(html, cb) { const p = $("panel"); p.innerHTML = html; p.style.display = "block"; panelCb = cb; G.uiOpen = true; if (document.pointerLockElement) document.exitPointerLock(); }
-function closePanel() { if (typeof DIAL !== "undefined") DIAL.open = false; $("panel").style.display = "none"; G.uiOpen = false; panelCb = null; if (!G.touch && G.started && !G.paused) lockPointer(); }
+function closePanel() { if (typeof DIAL !== "undefined") DIAL.open = false; $("panel").style.display = "none"; G.uiOpen = G.paused || $("title").style.display === "flex"; panelCb = null; if (!G.touch && G.started && !G.uiOpen) lockPointer(); }
 document.addEventListener("click", ev => { const b = ev.target.closest("[data-act]"); if (!b || b.disabled) return; const box = b.closest("#panel"); if (box && panelCb) { ev.stopPropagation(); panelCb(b.dataset.act, b.dataset.k); } });
 
 // ---------- Keyboard & mouse ----------
@@ -146,13 +160,13 @@ function padMenu(gp, dt, b, pressed, dz) {
   c.style.display = padCur.used ? "block" : "none";
   padCur.x = clamp(padCur.x + ax[0] * Math.abs(ax[0]) * 1100 * dt, 0, innerWidth - 1); padCur.y = clamp(padCur.y + ax[1] * Math.abs(ax[1]) * 1100 * dt, 0, innerHeight - 1);
   c.style.left = padCur.x + "px"; c.style.top = padCur.y + "px";
-  const scr = !G.started ? $("title") : G.paused ? $("pausebox") : $("bigmap").style.display === "block" ? null : $("panel"); if (scr) scr.scrollTop += ax[3] * 800 * dt;
+  const panelUp = $("panel").style.display === "block", scr = panelUp ? $("panel") : !G.started ? $("title") : G.paused ? $("pausebox") : $("bigmap").style.display === "block" ? null : $("panel"); if (scr) scr.scrollTop += ax[3] * 800 * dt;
   const el = padCur.used ? document.elementFromPoint(padCur.x, padCur.y) : null, t = el && el.closest("button, select, .char, [data-act]");
   if (t !== padCur.hover) { if (padCur.hover) padCur.hover.classList.remove("padHover"); padCur.hover = t; if (t) t.classList.add("padHover"); }
-  const close = () => { if (G.paused) resumeGame(); else if ($("bigmap").style.display === "block") toggleMap(); else closePanel(); };
+  const close = () => { if (panelUp) closePanel(); else if (G.paused) resumeGame(); else if ($("bigmap").style.display === "block") toggleMap(); else closePanel(); };
   if (pressed(0) || pressed(1)) { if (t && !t.disabled) { if (t.tagName === "SELECT") { t.selectedIndex = (t.selectedIndex + 1) % t.options.length; t.dispatchEvent(new Event("change", { bubbles: true })); } else t.click(); }
     else if (!G.started) $("playBtn").click(); else if (pressed(1)) close(); }
-  if (pressed(9)) { if (!G.started) $("playBtn").click(); else close(); }
+  if (pressed(9)) { if (panelUp) closePanel(); else if (!G.started) $("playBtn").click(); else close(); }
 }
 function pollPad(dt) {
   const pads = navigator.getGamepads ? navigator.getGamepads() : []; const gp = [...pads].find(p => p && p.connected); G.pad = !!gp;

@@ -157,4 +157,20 @@ function updateTumbleweeds(dt) {
       if (w.y <= gy) { w.y = gy; w.vy = 2.5 + Math.random() * 3.5 * (w.sp / 6); if (Math.random() < 0.3) burst(w.x, w.y, w.z, [200, 170, 120], 3, 1); }
       w.m.position.set(w.x, w.y + 0.5, w.z); w.m.rotation.x += vz * dt * 1.8; w.m.rotation.z -= vx * dt * 1.8; }
     else { G.scene.remove(w.m); w.m.traverse(o => { if (o.geometry) o.geometry.dispose(); }); tumbleweeds.splice(i, 1); } } }
-function updateAtmosphere(dt) { updateMotes(dt); updateTumbleweeds(dt); }
+// ---------- Red-tailed hawks circling high over the open country ----------
+const HAWKS = [];
+function makeHawk() { const g = new THREE.Group(), brown = 0x6a4a30, pale = 0xe8dcc4;
+  g.add(boxMesh(0.22, 0.18, 0.7, brown, 0, 0, 0), boxMesh(0.2, 0.06, 0.5, pale, 0, -0.09, -0.02), boxMesh(0.16, 0.15, 0.2, brown, 0, 0.03, -0.42), boxMesh(0.05, 0.05, 0.08, 0xe8c040, 0, 0.0, -0.55));
+  const tail = boxMesh(0.34, 0.04, 0.3, 0xb0502a, 0, 0, 0.48); g.add(tail);
+  const wings = []; for (const s of [-1, 1]) { const w = new THREE.Group(); w.position.set(s * 0.1, 0.04, -0.05); w.add(boxMesh(0.75, 0.04, 0.42, brown, s * 0.38, 0, 0), boxMesh(0.5, 0.04, 0.3, 0x4a3220, s * 0.98, 0, 0.04)); g.add(w); wings.push(w); }
+  G.scene.add(g); return { g, wings }; }
+function updateHawks(dt) {
+  const want = G.started && SKY_STATE.day > 0.45 && !G.uiOpen ? 3 : 0;
+  while (HAWKS.length < want) { const h = makeHawk(); h.a = Math.random() * 6.3; h.r = 14 + Math.random() * 16; h.sp = 0.22 + Math.random() * 0.12; h.cx = P.pos.x + (Math.random() - 0.5) * 90; h.cz = P.pos.z + (Math.random() - 0.5) * 90; h.h = 22 + Math.random() * 12; h.dir = Math.random() < 0.5 ? 1 : -1; HAWKS.push(h); }
+  for (let i = HAWKS.length - 1; i >= 0; i--) { const h = HAWKS[i];
+    if (i >= want || Math.hypot(h.cx - P.pos.x, h.cz - P.pos.z) > 140) { G.scene.remove(h.g); HAWKS.splice(i, 1); continue; }
+    h.a += dt * h.sp * h.dir; const x = h.cx + Math.cos(h.a) * h.r, z = h.cz + Math.sin(h.a) * h.r, y = Math.max(surfaceY(Math.floor(h.cx), Math.floor(h.cz)) + h.h, 40) + Math.sin(h.a * 2) * 1.5;
+    h.g.position.set(x, y, z); const vx = -Math.sin(h.a) * h.dir, vz = Math.cos(h.a) * h.dir; h.g.rotation.set(0, Math.atan2(-vx, -vz), 0.35 * h.dir, "YXZ"); // nose along the circle, banked into the turn
+    const flap = Math.sin(G.clock * 7 + i) > 0.85 ? Math.sin(G.clock * 18) * 0.5 : 0.12;                                        // mostly gliding, now and then a few wingbeats
+    h.wings[0].rotation.z = flap; h.wings[1].rotation.z = -flap; } }
+function updateAtmosphere(dt) { updateMotes(dt); updateTumbleweeds(dt); updateHawks(dt); }

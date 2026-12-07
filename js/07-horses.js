@@ -143,6 +143,7 @@ function updateRiding(dt) {
   P.pos.copy(h.pos); P.vel.copy(h.vel); P.speed = Math.abs(tgt);
   // hooves and bobbing
   const sp = Math.abs(tgt); h.bob = (h.gaitBob || 0) + (!h.tame ? Math.abs(Math.sin(G.clock * 9)) * 0.25 : 0); // gaitBob: from horseGait()
+  if (sp > 9 && h.onGround && Math.random() < dt * 16) { const bx = h.pos.x + Math.sin(h.yaw) * 1.1 + (Math.random() - 0.5) * 0.8, bz = h.pos.z + Math.cos(h.yaw) * 1.1 + (Math.random() - 0.5) * 0.8; burst(bx, h.pos.y + 0.15, bz, [190, 120, 86], 3, 1.2, 0.8); } // hoof dust
   if (sp > 0.8 && h.onGround) { h.hoofT = (h.hoofT || 0) - dt; if (h.hoofT <= 0) { h.hoofT = sp > 10 ? 0.11 : sp > 5 ? 0.2 : 0.32; SFX.hoof(sp > 10 ? 1.2 : 0.8); } }
   if (G.input.dismount) { G.input.dismount = false; dismount(); }
 }

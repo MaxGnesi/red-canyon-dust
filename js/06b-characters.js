@@ -21,6 +21,14 @@ function bakeGroup(g) {
     geo.setAttribute("position", new THREE.Float32BufferAttribute(b.p, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(b.n, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(b.c, 3));
     g.add(new THREE.Mesh(geo, k === "lit" ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshBasicMaterial({ vertexColors: true }))); }
   return g; }
+// a soft dark oval on the ground under a figure, sized from its footprint, so nothing looks like it floats
+let SHADOW_GEO = null, SHADOW_MAT = null;
+function addShadow(g, k = 1) {
+  if (!SHADOW_GEO) { SHADOW_GEO = new THREE.CircleGeometry(1, 18); SHADOW_MAT = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.26, depthWrite: false }); }
+  const ry = g.rotation.y, rx = g.rotation.x; g.rotation.set(0, 0, g.rotation.z); const p = g.position.clone(); g.position.set(0, 0, 0); g.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()); g.rotation.set(rx, ry, g.rotation.z); g.position.copy(p);
+  const s = new THREE.Mesh(SHADOW_GEO, SHADOW_MAT); s.rotation.x = -Math.PI / 2; s.position.set((bb.min.x + bb.max.x) / 2, 0.04, (bb.min.z + bb.max.z) / 2);
+  s.scale.set(Math.max(0.25, Math.min(sz.x, 4) * 0.5 * k), Math.max(0.3, Math.min(sz.z, 7) * 0.45 * k), 1); s.renderOrder = 1; s.userData.keep = true; g.add(s); return s; }
 function bakeRig(g, parts) { for (const p of parts) if (p) { bakeGroup(p); p.userData.keep = true; } return bakeGroup(g); }
 // Builds a figure. Origin at the feet, facing -Z (same as the camera at yaw 0).
 function buildCharacter(c) {
@@ -93,6 +101,7 @@ function setCharacter(i) {
 
 function animateHero(dt) {
   const h = G.hero; if (!h) return; const u = h.userData;
+  if (!u.shadow) u.shadow = addShadow(h, 1.1); const gy = surfaceY(Math.floor(P.pos.x), Math.floor(P.pos.z)); u.shadow.visible = !P.riding && P.pos.y - gy < 4; u.shadow.position.y = gy - P.pos.y + 0.04;
   h.visible = G.view === 3 && G.started;
   if (P.riding) { const r = P.riding; h.position.set(r.pos.x, r.pos.y + (r.br ? r.br.seat : 1.05) + (r.bob || 0), r.pos.z); h.rotation.y = r.mesh.g.rotation.y; h.rotation.z = G.rodeoLean || 0;
     u.hipL.rotation.x = u.hipR.rotation.x = -1.2; u.hipL.rotation.z = -0.35; u.hipR.rotation.z = 0.35; u.armL.rotation.x = u.armR.rotation.x = -0.7; u.body.rotation.x = 0.1; return; }

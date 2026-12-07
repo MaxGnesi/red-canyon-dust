@@ -55,7 +55,7 @@
   #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; }
   /* panels */
   #panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(720px, 94vw); max-height: 86vh; overflow-y: auto; display: none; background: #f3e2bf; color: #3a2210;
-    border: 6px solid #7a4a22; border-radius: 14px; padding: 16px 20px; box-shadow: 0 10px 40px #000a; z-index: 20; touch-action: pan-y; }
+    border: 6px solid #7a4a22; border-radius: 14px; padding: 16px 20px; box-shadow: 0 10px 40px #000a; z-index: 40; touch-action: pan-y; } /* above the title and pause screens, so How to play opened from them is readable */
   #panel h2 { margin: 0 0 8px; } #panel h3 { margin: 14px 0 6px; border-bottom: 2px dashed #b08850; }
   #panel .row { padding: 6px 0; border-bottom: 1px solid #d8c090; line-height: 1.4; } #panel .row.done { opacity: .6; }
   .small { font-size: 13px; opacity: .85; }
@@ -98,6 +98,11 @@
   .touch #hotbar .slot { width: 44px; height: 44px; flex: none; } .touch #hotbar { max-width: calc(100vw - 460px); overflow-x: auto; scrollbar-width: none; }
   @media (max-width: 900px) { .touch #hotbar .slot { width: 38px; height: 38px; } .touch #hotbar { max-width: calc(100vw - 400px); } } .touch #minimap { width: 120px; height: 120px; }
   @media (max-height: 500px) { #topleft .tag { font-size: 13px; padding: 4px 8px; } #obj { font-size: 12px; } .touch #minimap { width: 96px; height: 96px; } #bView, #bMap, #bInv, #bPause { top: 150px; } }
+  #bossbar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 20; display: none; min-width: 340px; padding: 6px 18px 8px; text-align: center; pointer-events: none;
+    background: linear-gradient(#3a1e10, #24120a); border: 2px solid #c8963e; border-radius: 10px; box-shadow: 0 0 0 2px #24120a, 0 4px 14px rgba(0,0,0,.5); color: #ffe2a8; font: 700 15px Georgia, serif; letter-spacing: .5px; }
+  #bossbar .bpips { display: flex; gap: 6px; justify-content: center; margin-top: 5px; }
+  #bossbar .bpips i { width: 46px; height: 12px; border: 1px solid #c8963e; border-radius: 3px; background: linear-gradient(#ffcf5a, #d0761e); box-shadow: inset 0 1px 0 #fff3c0; }
+  #bossbar .bpips i.gone { background: #3a2a1e; box-shadow: none; opacity: .6; }
   /* a big, clear arrow pointer (the default one is tiny and easy to lose on the parchment panels) */
   html, body, button, select, canvas, #panel, #pause, #title { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2732%27%20height%3D%2732%27%3E%3Cpath%20d%3D%27M3%202%20L3%2025%20L9%2019.5%20L13.5%2029%20L18%2027%20L13.5%2017.8%20L21.5%2017.8%20Z%27%20fill%3D%27%23fff4dc%27%20stroke%3D%27%232a1608%27%20stroke-width%3D%272.2%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E") 3 2, auto !important; }
   button:hover, .padHover { outline: 3px solid #ffd27a !important; outline-offset: 1px; filter: brightness(1.15); }
@@ -124,6 +129,7 @@
 <div class="tb" id="bAct">⛏</div><div class="tb" id="bJump">⬆️</div><div class="tb" id="bUse">✋</div><div class="tb sm" id="bDown">🐎</div><div class="tb sm" id="bWhistle">📣</div><div class="tb sm" id="bDeadEye">🎯</div>
 <div class="tb sm" id="bView">👁</div><div class="tb sm" id="bMap">🗺️</div><div class="tb sm" id="bInv">🎒</div><div class="tb sm" id="bPause">⏸</div>
 <div id="hurt"></div><div id="fade"></div>
+<div id="bossbar"><div class="bname"></div><div class="bpips"></div></div>
 <div id="panel"></div>
 <div id="padCursor"></div>
 <div id="bigmap"><canvas id="bigmapc"></canvas><div id="mapinfo" class="small"></div></div>
