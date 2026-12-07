@@ -78,6 +78,7 @@ function buildChunkMesh(c) {
     const x = x0 + lx, z = z0 + lz;
     const o = b === B.WATER || b === B.HOTSPRING ? A.w : b === B.GLASS ? A.g : GLOW[b] ? A.e : A.s;
     const tl = TILE[b];
+    if (b === B.SALOON_DOOR) continue; // drawn as swinging leaves by 11g-doors.js
     if (CROSS[b]) { // sagebrush & wildflowers: two diagonal, double-sided quads (an "X"), lit from above like grass
       const ht = BLOCK[b].cross, t = tl[2], sh = shadeAt(x, y + 1, z) * 0.95, j = (hash2(x, z, 7) - 0.5) * 0.3, cx = x + 0.5 + j, cz = z + 0.5 - j, rr = 0.48;
       for (const [ax, az] of [[1, 1], [1, -1]]) for (const flip of [0, 1]) { const base = o.p.length / 3;
