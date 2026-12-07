@@ -117,7 +117,10 @@ addEventListener("mousedown", e => {
   if (e.button === 2) secondaryAction(); });
 addEventListener("mouseup", e => { if (e.button === 0 && G.input.act) { G.input.act = false; actionUp(); } });
 addEventListener("contextmenu", e => e.preventDefault());
-addEventListener("wheel", e => { if (G.started && !G.uiOpen) selectSlot(G.slot + Math.sign(e.deltaY)); }, { passive: true });
+// mouse wheel / two-finger trackpad swipe / pinch = zoom (third person: camera distance; first person: a closer view)
+addEventListener("wheel", e => { if (!G.started || G.uiOpen) return; e.preventDefault();
+  const d = clamp(e.deltaY * (e.deltaMode ? 30 : 1) * (e.ctrlKey ? 4 : 1), -120, 120) * 0.004;
+  G.camZoom = clamp((G.camZoom || 1) * (1 + d), 0.45, 1.9); }, { passive: false });
 document.addEventListener("pointerlockchange", () => { if (typeof TEST !== "undefined" && TEST.autostart) return; if (!document.pointerLockElement && G.started && !G.uiOpen && !G.paused && !G.touch) pauseGame(); });
 
 // ---------- Touch ----------
@@ -273,7 +276,7 @@ const HELP = {
     ["🚶 Moving", [["W A S D", "walk"], ["Mouse", "look around"], ["Space", "jump (or climb a ladder)"], ["Ctrl, or double-tap W", "run"], ["V", "first / third person camera"]]],
     ["🐎 Riding", [["Left click a horse", "climb on (wild ones buck, hold on to tame them!)"], ["W + Ctrl", "gallop"], ["Shift", "get off"], ["R", "whistle for your horse"]]],
     ["✋ Doing things", [["Left click", "the smart action: use the tool in your hand, talk, open things"], ["Hold left click", "mine a block (with the pickaxe or a block in hand)"], ["Right click", "place a block / use something"], ["F", "read a sign or plaque"]]],
-    ["🎒 Menus", [["1 – 9, 0, −, =", "pick a hotbar slot (or the mouse wheel, Q)"], ["E", "saddlebag (inventory)"], ["M", "big map"], ["Esc / P", "pause & settings"], ["F1 or ?", "this help"], ["B / N", "music / all sound on or off"]]],
+    ["🎒 Menus", [["1 – 9, 0, −, =", "pick a hotbar slot (or Q)"], ["Wheel / two fingers", "zoom in and out"], ["E", "saddlebag (inventory)"], ["M", "big map"], ["Esc / P", "pause & settings"], ["F1 or ?", "this help"], ["B / N", "music / all sound on or off"]]],
     ["🤠 Rodeo & heists", [["A / D", "lean against the bucking animal"], ["Space", "grip the horn as it leaps"], ["X", "Dead Eye slow motion (needs the pop-revolver)"], ["A / D + Space", "turn the vault dial, then try the number"]]],
     ["🔫 Quick-Draw", [["Wait for DRAW!", "then snap your aim up and click"], ["X after the bell", "a short Dead Eye"]]],
     ["🚂 Train heist", [["Space while galloping beside it", "LEAP onto the train"], ["Hold Shift", "duck in tunnels"], ["Left click on the coupling", "uncouple the vault car"]]],

@@ -40,7 +40,7 @@ G.studyT = 0;
 function updateSpyglass(dt) {
   const zoom = heldItem() === "spyglass" && G.input.act && !G.uiOpen;
   const gal = P.riding && !G.rodeo ? clamp(((P.riding.speed || 0) - 9) / 4, 0, 1) : 0; // galloping widens the view a touch: speed!
-  G.camera.fov = lerp(G.camera.fov, zoom ? 24 : G.baseFov + gal * 7, Math.min(1, dt * (zoom ? 8 : 3))); G.camera.updateProjectionMatrix();
+  G.camera.fov = lerp(G.camera.fov, zoom ? 24 : (G.view === 1 ? G.baseFov * Math.min(1, 0.55 + 0.45 * (G.camZoom || 1)) : G.baseFov) + gal * 7, Math.min(1, dt * (zoom ? 8 : 3))); G.camera.updateProjectionMatrix();
   if (!zoom) { G.studyT = 0; G.studyTarget = null; return; }
   const te = targetEntity(90); const e = te && te.e;
   if (!e || !e.sp) { G.studyT = 0; return; }

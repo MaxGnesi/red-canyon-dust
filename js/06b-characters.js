@@ -126,7 +126,7 @@ function updateCamera(dt) {
       const want = eye.y + (P.riding.bob || 0) * 0.5; G.rideY = G.rideY == null || Math.abs(G.rideY - want) > 3 ? want : lerp(G.rideY, want, Math.min(1, dt * 9)); cam.position.y = G.rideY; }
     else G.rideY = null; return; }
   const back = new THREE.Vector3(Math.sin(P.yaw) * Math.cos(P.pitch), -Math.sin(P.pitch), Math.cos(P.yaw) * Math.cos(P.pitch));
-  const want = P.riding ? 6 : 4.2; let dist = want;
+  const want = (P.riding ? 6 : 4.2) * (G.camZoom || 1); let dist = want;
   _camT.copy(eye); _camT.y += 0.25;
   // over-the-shoulder: shift right so the hero never hides the crosshair (stop short of walls)
   const rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw), sh = G.rodeo ? 0 : P.riding ? 1.0 : 0.8; let so = 0;

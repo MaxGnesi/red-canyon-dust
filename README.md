@@ -22,7 +22,8 @@ Pick one of four heroes (Cody, Mateo, Rosa or Juniper), then follow the ⭐ stor
 | Map | `M` | D-pad ↑ | 🗺️ |
 | Read a plaque | `F` | D-pad ↓ | Tap the 📜 sign |
 | Camera (3rd / 1st person) | `V` | R3 | 👁 |
-| Hotbar | `1`–`9`, wheel, `Q` | L / R | Tap a slot |
+| Zoom | Wheel / two-finger swipe | — | — |
+| Hotbar | `1`–`9`, `Q` | L / R | Tap a slot |
 | Pause & settings | `Esc` | + | ⏸ |
 
 **The hotbar:** ⛏️ pickaxe · 🪢 lasso · 🎯 repeater rifle · 🔭 spyglass · ⛺ camp kit · 🥘 gold pan (once forged) · building blocks.
