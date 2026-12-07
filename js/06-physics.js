@@ -64,10 +64,16 @@ function aimRay() { const o = G.camera.position.clone(), d = new THREE.Vector3()
   const skip = G.view === 3 ? Math.max(0, o.distanceTo(eyePos()) - 0.3) : 0; return { o, d, skip }; }
 function targetBlock(reach = 6) { const { o, d, skip } = aimRay(); const h = raycastBlock(o, d, reach + skip); return h && h.t >= skip - 0.5 ? h : null; }
 function targetEntity(reach = 5) { // nearest horse / animal under the crosshair
-  const { o, d, skip } = aimRay(); let best = null, bt = reach + skip;
-  for (const e of G.entities) { if (e === P.riding || e.gone) continue; const hw = e.hw + 0.15;
-    const t = rayBox(o, d, [e.pos.x - hw, e.pos.y, e.pos.z - hw], [e.pos.x + hw, e.pos.y + e.h, e.pos.z + hw]); if (t !== null && t < bt && t >= skip - 1) { bt = t; best = e; } }
-  return best ? { e: best, t: bt - skip } : null; }
+  const { o, d, skip } = aimRay(), tp = G.view === 3 && !G.tapDir, close = reach <= 6; let best = null, bt = reach + (tp && close ? 2 : 0) + skip;
+  for (const e of G.entities) { if (e === P.riding || e.gone) continue; const hw = e.hw + (tp ? 0.45 : 0.15), top = tp ? 0.3 : 0;
+    const t = rayBox(o, d, [e.pos.x - hw, e.pos.y - top, e.pos.z - hw], [e.pos.x + hw, e.pos.y + e.h + top, e.pos.z + hw]); if (t !== null && t < bt && t >= skip - 1) { bt = t; best = e; } }
+  if (best) return { e: best, t: bt - skip };
+  if (!tp || !close) return null;
+  // third person helping hand: nothing exactly under the cross, so take the nearest one just in front of the hero
+  let bd = 4.5; for (const e of G.entities) { if (e === P.riding || e.gone || Math.abs(e.pos.y - P.pos.y) > 3) continue;
+    const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, dist = Math.hypot(dx, dz) - e.hw; if (dist >= bd) continue;
+    const ang = Math.atan2(-dx, -dz) - P.yaw; if (Math.abs(Math.atan2(Math.sin(ang), Math.cos(ang))) < 0.6) { bd = dist; best = e; } }
+  return best ? { e: best, t: bd } : null; }
 
 // ---------- Walking ----------
 function updatePlayer(dt) {

@@ -13,7 +13,7 @@ const G = {
   town: { stage: 0 },  // Santa Fe rebuild stage (0..5)
   time: 0.3,           // 0..1 day cycle (0.25 = sunrise, 0.5 = noon)
   character: 0,
-  view: 3,             // 3 = third person, 1 = first person
+  view: 1,             // 1 = first person (default, like Sakura: easiest to aim), 3 = third person (V)
   renderDist: 7,       // in chunks
   started: false, paused: true,
 };
