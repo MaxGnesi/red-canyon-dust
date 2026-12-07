@@ -9,6 +9,7 @@ const DAY_LEN = 720; // seconds for a whole day
 // ---------- Three.js ----------
 function initRenderer() {
   const r = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+  r.domElement.addEventListener("webglcontextlost", e => e.preventDefault()); r.domElement.addEventListener("webglcontextrestored", () => rebuildAllChunkMeshes());
   r.setPixelRatio(Math.min(devicePixelRatio, G.touch ? 1.5 : 2)); r.setSize(innerWidth, innerHeight); document.body.prepend(r.domElement); G.renderer = r;
   G.scene = new THREE.Scene(); G.scene.fog = new THREE.Fog(0xa9d6f6, 70, 110);
   G.camera = new THREE.PerspectiveCamera(G.baseFov, innerWidth / innerHeight, 0.05, 400); G.camera.rotation.order = "YXZ"; G.scene.add(G.camera);
@@ -149,7 +150,14 @@ function frame(now) {
   if (G.started) { updateHud(); updateToasts(dt); mmT -= dt; if (mmT <= 0) { mmT = 0.15; drawMinimap(); } musicTick(); }
   G.renderer.render(G.scene, G.camera); }
 // ---------- automated smoke test of the gameplay systems (index.html?fresh=1&autostart=1&selftest=1) ----------
-function memReport(tag) { const m = performance.memory, r = G.renderer.info, save = localStorage.getItem(SAVE_KEY) || "";
+function memBreakdown() { let chunkB = 0, otherB = 0, meshes = 0; const geos = new Set(), mats = new Set(), chunkGeos = new Set();
+  for (const c of chunks.values()) if (c.mesh) for (const k in c.mesh) chunkGeos.add(c.mesh[k].geometry);
+  G.scene.traverse(o => { if (!o.isMesh && !o.isPoints && !o.isSprite) return; meshes++; if (o.material) mats.add(o.material); if (!o.geometry || geos.has(o.geometry)) return; geos.add(o.geometry);
+    let b = 0; for (const k in o.geometry.attributes) b += o.geometry.attributes[k].array ? o.geometry.attributes[k].array.byteLength : 0; if (o.geometry.index && o.geometry.index.array) b += o.geometry.index.array.byteLength;
+    if (chunkGeos.has(o.geometry)) chunkB += b; else otherB += b; });
+  let dataB = 0; for (const c of chunks.values()) dataB += c.data.byteLength + c.top.byteLength;
+  console.log(`TEST mem breakdown: chunk meshes ${(chunkB / 1048576).toFixed(1)} MB, other meshes ${(otherB / 1048576).toFixed(1)} MB, chunk block data ${(dataB / 1048576).toFixed(1)} MB, meshes ${meshes}, unique geometries ${geos.size}, materials ${mats.size}`); }
+function memReport(tag) { if (tag !== "start") memBreakdown(); const m = performance.memory, r = G.renderer.info, save = localStorage.getItem(SAVE_KEY) || "";
   let ls = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls += k.length + (localStorage.getItem(k) || "").length; }
   console.log(`TEST mem ${tag}: heap ${m ? (m.usedJSHeapSize / 1048576).toFixed(0) : "?"} MB of ${m ? (m.jsHeapSizeLimit / 1048576).toFixed(0) : "?"} MB, geometries ${r.memory.geometries}, textures ${r.memory.textures}, draw calls ${r.render.calls}, triangles ${r.render.triangles}, chunks ${chunks.size}, entities ${G.entities.length}, save ${(save.length / 1024).toFixed(1)} KB, localStorage ${(ls * 2 / 1024).toFixed(0)} KB`); }
 function selfTest() { memReport("start");
@@ -277,6 +285,12 @@ function selfTest() { memReport("start");
     for (let i = 0; i < 300 && G.act4.fight < 4; i++) updateAct4(0.1); out.push(G.act4.fight, STORY[G.story.step].ev);
     const sp = sampleAt(S.i0); P.pos.set(sp.x, sp.y, sp.z); streamChunks(P.pos.x, P.pos.z, 3000); updateAct4(0.05); for (let i = 0; i < 3; i++) finaleAction(); out.push(G.act4.spike, G.act4.marshal, STORY[G.story.step].ev, !!travelHtml("cheyenne"));
     rideTo("santafe"); const sf2 = TOWNS.find(t => t.key === "santafe"); out.push(Math.round(Math.hypot(P.pos.x - sf2.cx, P.pos.z - sf2.cz))); updateAct4(0.05); out.push(!!G.act4.cheered.santafe); return out; });
+  step("act4 edge cases", () => { const S = finSite(), c0 = sampleAt(S.iA); G.story.step = STORY.findIndex(s => s.ev === "baron"); G.act4.fight = 1; G.act4.shields = [1, 1, 1];
+    P.pos.set(c0.x - c0.dz * 8, 0, c0.z + c0.dx * 8); P.pos.y = surfaceY(Math.floor(P.pos.x), Math.floor(P.pos.z)); updateAct4(0.05); const on = FIN.on;
+    G.kit.tnt = 0; TNTS.length = 0; updateAct4(0.05); const refill = G.kit.tnt; TR.on || startTrain(); updateTrain(0.05); const hidden = TR.cars.every(m => !m.visible);
+    G.act4.fight = 2; const g = FIN.guards[0]; g.dizzyT = 0; g.tiedT = 0; g.pos.set(P.pos.x + 3, P.pos.y, P.pos.z); g.mesh.g.position.copy(g.pos); G.view = 1; const e = eyePos(); G.camera.position.copy(e); G.camera.lookAt(g.pos.x, g.pos.y + 1, g.pos.z);
+    G.hotbar[G.slot] = "lasso"; const swallowed = finaleAction(); FIN.flee = { car: new THREE.Group(), s: 0, t: 0, onCar: true }; P.pos.x += 200; updateAct4(0.05); const kept = FIN.on;
+    FIN.flee = null; updateAct4(0.05); G.act4.fight = 4; G.act4.baron = true; return [on, refill, hidden, swallowed, kept, FIN.on]; });
   step("folk talk", () => { const e = G.entities.find(e => e.kind === "folk" && e.def && !e.gone); if (!e) return "no folk"; const out = [];
     const orig = say; for (let i = 0; i < 3; i++) { talkFolk(e); out.push(e.bubble ? "bubble" : "none"); } return [e.def.role, out.join(","), storyHint(e).slice(0, 60)]; });
   step("forge + pan", () => { G.gold += 100; G.inv[B.COAL_ORE] = 20; G.inv[B.PLANKS] = 64; forge(1); forge(2); const z = 60, x = Math.round(riverX(z)); if (P.riding) dismount();

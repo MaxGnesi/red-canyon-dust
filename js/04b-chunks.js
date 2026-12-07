@@ -111,11 +111,21 @@ function buildChunkMesh(c) {
   if (!c.mesh) { c.mesh = {}; for (const key of ["s", "g", "w", "e"]) { const m = new THREE.Mesh(new THREE.BufferGeometry(), MAT[key]); m.matrixAutoUpdate = false; G.scene.add(m); c.mesh[key] = m; }
     c.mesh.g.renderOrder = 1; c.mesh.w.renderOrder = 2; }
   for (const key of ["s", "g", "w", "e"]) { const a = A[key], geo = new THREE.BufferGeometry();
-    if (a.p.length) { geo.setAttribute("position", new THREE.Float32BufferAttribute(a.p, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(a.n, 3));
-      geo.setAttribute("uv", new THREE.Float32BufferAttribute(a.u, 2)); geo.setAttribute("color", new THREE.Float32BufferAttribute(a.c, 3)); geo.setIndex(a.i); geo.computeBoundingSphere(); }
+    if (a.p.length) { const nn = new Int8Array(a.n.length), cc = new Uint8Array(a.c.length), uu = new Uint16Array(a.u.length);
+      for (let i = 0; i < uu.length; i++) uu[i] = Math.round(a.u[i] * 65535);
+      for (let i = 0; i < nn.length; i++) nn[i] = Math.round(a.n[i] * 127);
+      for (let i = 0; i < cc.length; i++) cc[i] = Math.round(Math.min(1, Math.max(0, a.c[i])) * 255);
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(a.p, 3)); geo.setAttribute("normal", new THREE.BufferAttribute(nn, 3, true));
+      geo.setAttribute("uv", new THREE.BufferAttribute(uu, 2, true)); geo.setAttribute("color", new THREE.BufferAttribute(cc, 3, true)); geo.setIndex(a.i); geo.computeBoundingSphere();
+      for (const k in geo.attributes) geo.attributes[k].onUpload(freeArray);
+      geo.index.onUpload(freeArray); }
     c.mesh[key].geometry.dispose(); c.mesh[key].geometry = geo; c.mesh[key].visible = a.p.length > 0; }
   c.dirty = false;
 }
+// memory: terrain colours, normals and texture coordinates are stored as bytes / 16-bit (they look identical on screen), and the JS copy of every
+// terrain buffer is freed once the GPU has it. If the GPU context is lost (e.g. iPad backgrounding), the meshes are rebuilt from block data.
+function freeArray() { this.array = null; }
+function rebuildAllChunkMeshes() { for (const c of chunks.values()) dropMesh(c); }
 function dropMesh(c) { if (!c.mesh) return; for (const key of ["s", "g", "w", "e"]) { G.scene.remove(c.mesh[key]); c.mesh[key].geometry.dispose(); } c.mesh = null; c.dirty = true; }
 
 // ---------- Streaming around the player ----------

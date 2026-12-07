@@ -101,7 +101,7 @@ function updateBaronFoot(dt) { const e = FIN.baron; if (!e || e.gone) return; co
   e.pos.y = surfaceY(Math.floor(e.pos.x), Math.floor(e.pos.z)); e.mesh.g.position.copy(e.pos); e.mesh.g.rotation.y = e.yaw; }
 
 // ---------- the fight ----------
-function finStart() { const S = finSite(); FIN.on = true; FIN.s = S.iA; FIN.cyc = 0; FIN.state = "roll"; FIN.stT = 4; FIN.tug = null;
+function finStart() { const S = finSite(); FIN.on = true; P.onTrain = null; FIN.s = S.iA; FIN.cyc = 0; FIN.state = "roll"; FIN.stT = 4; FIN.tug = null;
   FIN.eng = baronEngineMesh(); G.scene.add(FIN.eng);
   FIN.eng.userData.shields.forEach((m, i) => m.visible = !!G.act4.shields[i]);
   if (G.act4.fight === 0) { G.act4.fight = 1; G.saveDirty = true; }
@@ -129,7 +129,7 @@ function finaleAction() {
   if (!FIN.on) return spikeAction();
   if (FIN.tug) return true;
   if (G.act4.fight === 2 && heldItem() === "lasso") { const { o, d } = aimRay(), v = finWorld(VALVE), r = 0.9;
-    const t = rayBox(o, d, [v.x - r, v.y - r, v.z - r], [v.x + r, v.y + r, v.z + r]); if (t === null || t > 26) { tip("🪢 Aim the lasso at the glowing pressure valve on top of the boiler!"); return true; }
+    const t = rayBox(o, d, [v.x - r, v.y - r, v.z - r], [v.x + r, v.y + r, v.z + r]); if (t === null || t > 26) { if (targetEntity(lassoReach())) return false; tip("🪢 Aim the lasso at the glowing pressure valve on top of the boiler!"); return true; }
     FIN.tug = { b: 0, v: 0, push: 0, pushT: 0.4, t: 0, RR: { green: 0.3, yellow: 0.65 } }; SFX.rope();
     FIN.rope = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xc8a060 })); G.scene.add(FIN.rope);
     tip("🪢 You roped the valve! The engine bucks like a bronco: lean against it (A/D or ← →) and hold on for 6 seconds!"); return true; }
@@ -150,10 +150,11 @@ function finaleWon() { G.act4.fight = 4; G.act4.baron = true; G.saveDirty = true
   toast("🏆 BARON IRONJAW IS BEATEN! He dropped the stolen GOLDEN SPIKE. Carry it to the Cheyenne depot (✨ on your map) and hammer it in!"); }
 function updateFinale(dt) { const S = finSite(), d = Math.hypot(P.pos.x - S.ax, P.pos.z - S.az), ev = STORY[G.story.step] && STORY[G.story.step].ev;
   const want = ev === "baron" && G.act4.fight < 4;
-  if (FIN.on && (!want || d > 110)) finStop();
+  if (FIN.on && !FIN.flee && (!want || d > 110)) finStop();
   if (!FIN.on && want && d < 45 && !P.dead) finStart();
   if (!FIN.on) return;
   const c = finPose(), u = FIN.eng.userData; FIN.stT -= dt;
+  if (G.act4.fight === 1 && G.kit.tnt === 0 && !TNTS.length) { G.kit.tnt = 2; refreshHotbar(); toast("🧨 The sheriff tossed you 2 more TNT! Wait for the engine to vent, then plant it right beside an armour plate."); }
   if (G.act4.fight === 1) { if (FIN.state === "roll") { FIN.cyc += dt; FIN.s = S.iA + Math.sin(FIN.cyc * 0.35) * 26; if (FIN.stT <= 0) { FIN.state = "hiss"; FIN.stT = 1.3; tone("sawtooth", 1800, 900, 1.2, 0.03); } }
     else if (FIN.state === "hiss") { if (Math.random() < dt * 20) { const w = toWorld((Math.random() - 0.5) * 8, (Math.random() < 0.5 ? -1 : 1) * 1.4, c); burst(w.x, c.y + 1.2, w.z, [240, 240, 240], 2, 1); } if (FIN.stT <= 0) { steamBlast(c); FIN.state = "vent"; FIN.stT = 4.5; tip("🧨 The engine is venting and standing still: plant TNT right next to an armour plate, then RUN!"); } }
     else if (FIN.state === "vent") { if (FIN.stT <= 0) { FIN.state = "roll"; FIN.stT = 5 + Math.random() * 2; } } }

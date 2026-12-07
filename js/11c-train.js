@@ -182,6 +182,7 @@ function knockOff(msg) { const c = carPose(P.onTrain ? P.onTrain.k : 0); P.onTra
 function updateTrain(dt) {
   updateRails(dt); checkGap2();
   if (!TR.on) { if (G.act3.gap2 && G.worldReady) startTrain(); return; }
+  if (typeof FIN !== "undefined" && FIN.on) { for (const m of TR.cars) m.visible = false; for (const e of TR.guards) { e.pos.y = -50; e.mesh.g.visible = false; } return; }
   const I = G.input, jDown = I.jump && !TR.jPrev; TR.jPrev = I.jump;
   const before = TR.cars.map((m, k) => carPose(k));
   const sPrev = TR.s, rPrev = TR.sRear; TR.s += TRAIN_SPEED * dt * 2; if (TR.split) { TR.vRear = Math.max(0, TR.vRear - dt * 1.8); TR.sRear += TR.vRear * dt * 2; } else TR.sRear = TR.s;
