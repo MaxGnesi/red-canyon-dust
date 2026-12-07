@@ -354,7 +354,7 @@ function buildSantaFe() {
     for (const z of [cz - 14, cz + 2]) { T.box(cx + 28, L + 8, z, cx + 32, L + 16, z + 4, B.SANDSTONE); T.box(cx + 29, L + 13, z + 1, cx + 31, L + 14, z + 3, 0); }
     for (let y = L + 1; y <= L + 17; y++) { T.set(cx + 27, y, cz - 15, B.FENCE); T.set(cx + 27, y, cz + 7, B.FENCE); if (y % 4 === 0) T.box(cx + 27, y, cz - 15, cx + 27, y, cz + 7, B.PLANKS); }
     // End of the Trail: covered wagons at the plaza's south-east corner
-    T.wagon(cx + 16, cz + 18, L, true); T.wagon(cx + 15, cz + 22, L, false);
+    // (the wagons themselves are proper covered-wagon models: see TOWN_PROPS in 11g-doors.js)
     // ranch corral (west): jobs bring horses and cows here
     T.box(cx - 58, L, cz - 8, cx - 42, L, cz + 8, B.DIRT); T.fenceRing(cx - 58, cz - 8, cx - 42, cz + 8, L + 1, (x, z) => x === cx - 42 && Math.abs(z - cz) <= 1);
     T.box(cx - 57, L + 1, cz - 7, cx - 56, L + 1, cz - 6, B.HAY);

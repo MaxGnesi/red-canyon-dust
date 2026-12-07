@@ -1,5 +1,5 @@
 "use strict";
-// 11g-doors.js — saloon half-doors that swing open when you (or your horse) push through, then flap back and forth and settle.
+// 11g-doors.js — town details: saloon half-doors that swing open when you (or your horse) push through, then flap back and forth and settle.
 // The SALOON_DOOR block itself isn't drawn by the chunk mesher; near the player each one gets a hinged leaf mesh instead.
 const SWING = new Map(); let swingScanT = 0;
 const SWING_DARK = new THREE.MeshLambertMaterial({ color: 0x4e3016 }), SWING_LIGHT = new THREE.MeshLambertMaterial({ color: 0x9a6a3a });
@@ -30,3 +30,36 @@ function updateSwingDoors(dt) {
       d.a += (want - d.a) * Math.min(1, dt * 14); d.v = 0; }
     else { d.v += (-30 * d.a - 2.4 * d.v) * dt; d.a += d.v * dt; if (Math.abs(d.a) < 0.004 && Math.abs(d.v) < 0.02) d.a = d.v = 0; }        // spring back: flap, flap... settle
     d.pushing = push; d.leaf.rotation.y = d.a; } }
+
+// ---------- Parked covered wagons and big barrels: movie set dressing tucked into town corners ----------
+// [town, kind, dx, dz, rotation, count]. Built as meshes when you get near, dropped when you ride away.
+const TOWN_PROPS = [
+  ["tombstone", "wagon", 52, -2, Math.PI / 2 + 0.15], ["tombstone", "wagon", 34, 28, 0.4],
+  ["tombstone", "barrels", 45.5, -5.5, 0, 3], ["tombstone", "barrels", -45.5, -11.5, 1, 4], ["tombstone", "barrels", 29.5, 5.5, 2, 2],
+  ["cheyenne", "wagon", 25, 26, 0.25], ["cheyenne", "wagon", -27, -45, Math.PI / 2],
+  ["cheyenne", "barrels", -20.5, 19.5, 0, 3], ["cheyenne", "barrels", 19.5, 25.5, 1, 2],
+  ["virginia", "wagon", 20, -31, 0.3], ["virginia", "barrels", -40.5, -6.5, 0, 3], ["virginia", "barrels", 14.5, -27.5, 2, 2],
+  ["santafe", "wagon", 18, 17, Math.PI / 2 + 0.1], ["santafe", "wagon", 16.5, 26, -0.25], ["santafe", "barrels", 21.5, 21.5, 1, 3],
+].map(([town, kind, dx, dz, rot, n]) => ({ town, kind, dx, dz, rot, n, m: null }));
+let propScanT = 0;
+function nearRail(x, y, z, r) { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let yy = y - 2; yy <= y + 1; yy++) { const k = get(x + a, yy, z + b); if (k === B.RAIL_X || k === B.RAIL_Z || k === B.TRACKBED) return true; } return false; }
+function barrelMesh(lying) { const g = new THREE.Group();
+  g.add(cylMesh(0.36, 0.95, 0x7a4a26, 12, 0, 0.475, 0, 0.36), cylMesh(0.4, 0.5, 0x86542c, 12, 0, 0.475, 0, 0.4));  // staves bulge in the middle
+  for (const y of [0.15, 0.8]) g.add(cylMesh(0.39, 0.06, 0x3a3a3e, 12, 0, y, 0, 0.39));                         // iron hoops
+  g.add(cylMesh(0.33, 0.02, 0x5a3418, 12, 0, 0.955, 0));                                                          // lid
+  if (lying) { g.rotation.z = Math.PI / 2; g.position.y = 0.4; } return g; }
+function buildProp(p, x, y, z) {
+  if (p.kind === "wagon") { const w = wagonMesh("settler"); for (const o of w.oxen) w.g.remove(o.g); w.g.remove(w.lantern);
+    const tongue = w.g.children.find(c => Math.abs(c.position.z + 2.7) < 0.01); if (tongue) { tongue.rotation.x = 0.28; tongue.position.y = 0.45; } // resting on the ground
+    w.g.position.set(x, y, z); w.g.rotation.y = p.rot; return w.g; }
+  const g = new THREE.Group(), R = rng(Math.round(x * 31 + z));                                                    // a little cluster of barrels, one maybe lying down
+  for (let i = 0; i < p.n; i++) { const b = barrelMesh(i === 3 || (p.n > 2 && i === p.n - 1 && R() < 0.4)); const a = i * 2.1 + R(), r = i ? 0.75 : 0;
+    b.position.x += Math.cos(a) * r; b.position.z += Math.sin(a) * r; b.rotation.y = R() * 6; g.add(b); }
+  g.position.set(x, y, z); g.rotation.y = p.rot; return g; }
+function updateTownProps(dt) {
+  if (!G.worldReady || (propScanT -= dt) > 0) return; propScanT = 1;
+  for (const p of TOWN_PROPS) { const t = TOWNS.find(t => t.key === p.town), x = t.cx + p.dx, z = t.cz + p.dz, d = Math.hypot(P.pos.x - x, P.pos.z - z);
+    if (!p.m && !p.skip && d < 110 && chunks.has(ck(Math.floor(x / CH), Math.floor(z / CH)))) { const y = surfaceY(Math.floor(x), Math.floor(z));
+      if (nearRail(Math.floor(x), y, Math.floor(z), 3)) { p.skip = true; continue; }                                // never park on the railroad
+      p.m = buildProp(p, x, y, z); G.scene.add(p.m); }
+    else if (p.m && d > 150) { G.scene.remove(p.m); p.m.traverse(o => o.geometry && o.geometry.dispose()); p.m = null; } } }
