@@ -219,13 +219,14 @@ function updateTraveller(e, dt) {
     const x = riverX(e.cz) + 3.5, z = e.cz; e.pos.set(x, surfaceY(Math.floor(x), Math.floor(z)), z); e.yaw = e.dir > 0 ? Math.PI : 0;
     const bz = z - e.dir * 2.2, bx = riverX(bz) + 3.5; e.burro.g.position.set(bx, surfaceY(Math.floor(bx), Math.floor(bz)), bz); e.burro.g.rotation.y = e.yaw;
     e.phase += dt * 6 * (v ? 1 : 0); legSwing(e.person.userData, Math.sin(e.phase) * 0.5); const sw = Math.sin(e.phase) * 0.4;
-    if (e.burro.legs.length === 4) { e.burro.legs[0].rotation.x = e.burro.legs[3].rotation.x = sw; e.burro.legs[1].rotation.x = e.burro.legs[2].rotation.x = -sw; } }
+    if (e.burro.knees) horseGait(e.bst || (e.bst = {}), e.burro, v, dt); else if (e.burro.legs.length === 4) { e.burro.legs[0].rotation.x = e.burro.legs[3].rotation.x = sw; e.burro.legs[1].rotation.x = e.burro.legs[2].rotation.x = -sw; } }
   else {
     e.ti = (e.ti + e.dir * v * dt / 0.5 + N) % N; const tp = trailPos(e);
     e.pos.set(tp.x, tp.y, tp.z); let dy = tp.yaw - e.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); e.yaw += dy * Math.min(1, dt * 4);
     e.phase += dt * (2 + v * 1.6); const sw = Math.min(0.9, v * 0.12) * Math.sin(e.phase);
     const legs = e.mesh.legs.length ? e.mesh.legs : [];
-    if (legs.length === 4) { legs[0].rotation.x = legs[3].rotation.x = sw; legs[1].rotation.x = legs[2].rotation.x = -sw; }
+    if (e.mesh.horse && e.mesh.horse.knees) { horseGait(e, e.mesh.horse, v, dt); e.mesh.horse.g.position.y = e.gaitBob || 0; e.mesh.horse.g.rotation.x = e.gaitRock || 0; if (e.person) e.person.position.y = BREEDS.mustang.seat + (e.gaitBob || 0); }
+    else if (legs.length === 4) { legs[0].rotation.x = legs[3].rotation.x = sw; legs[1].rotation.x = legs[2].rotation.x = -sw; }
     if (e.mesh.oxen) for (const o of e.mesh.oxen) { o.legs[0].rotation.x = o.legs[3].rotation.x = sw; o.legs[1].rotation.x = o.legs[2].rotation.x = -sw; }
     if (e.mesh.wheels) for (const w of e.mesh.wheels) w.rotation.x -= v * dt / 0.55;
     if (e.mesh.lantern) e.mesh.lantern.visible = SKY_STATE.day < 0.75;

@@ -254,7 +254,7 @@ function bossAI(b, dt) {
     else if (b.state === "tell") { b.person.userData.armR.rotation.set(-3, 0, 0); b.spin = (b.spin || 0) + dt * 14; showLoop(b, true);
       if (b.t <= 0) { showLoop(b, false); throwLoop(b, P.pos.x, P.pos.z); b.state = "open"; b.t = 2.3 - b.hits * 0.3; SFX.neigh(); say(b, "Whoa, whoa there, Thunder!", 2); } }
     else if (b.state === "open") { b.mesh.horse.g.rotation.x = -0.5; b.yaw = face; if (b.t <= 0) { b.mesh.horse.g.rotation.x = 0; b.state = "walk"; b.t = 1.5 + Math.random(); } }
-    const sw = Math.sin(G.clock * 14) * 0.6 * (moving ? 1 : 0); const lg = b.mesh.legs; if (lg.length === 4) { lg[0].rotation.x = lg[3].rotation.x = sw; lg[1].rotation.x = lg[2].rotation.x = -sw; } }
+    const sw = Math.sin(G.clock * 14) * 0.6 * (moving ? 1 : 0); const lg = b.mesh.legs; const hm = b.mesh.horse; if (hm && hm.knees) { horseGait(b, hm, moving ? 9 * Math.min(1, moving) : 0, dt); hm.g.position.y = b.gaitBob || 0; } else if (lg.length === 4) { lg[0].rotation.x = lg[3].rotation.x = sw; lg[1].rotation.x = lg[2].rotation.x = -sw; } }
   if (!b.mounted) { if (b.state !== "tell" && b.state !== "open" && b.state !== "beaten") { b.phase += dt * moving * 2; legSwing(u, Math.sin(b.phase) * 0.7 * Math.min(1, moving)); } }
   b.mesh.g.position.copy(b.pos); b.mesh.g.rotation.y = b.yaw; }
 function moveToward(b, tx, tz, sp, dt) { const a = Math.atan2(-(tx - b.pos.x), -(tz - b.pos.z)); b.yaw = a; if (Math.hypot(tx - b.pos.x, tz - b.pos.z) < 0.5) return;

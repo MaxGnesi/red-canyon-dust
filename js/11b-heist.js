@@ -200,7 +200,7 @@ function setHeat(n) { G.heat = clamp(n, 0, 3); HST.seenT = 0; const t = bankT();
     const x = far ? P.pos.x + Math.sin(a) * 55 : t.cx - 32 + Math.sin(a) * 4, z = far ? P.pos.z + Math.cos(a) * 55 : t.cz - 12 + Math.cos(a) * 4;
     const o = outfit({ shirt: 0x6a5a3a, vest: 0x3a2a1a, hat: 0x5a3a1a, bandana: 0x2a2a2a }, 950 + HST.posse.length), m = riderMesh(o, 1 + HST.posse.length % 3);
     m.person.userData.body.add(boxMesh(0.3, 0.3, 0.06, 0xe8c040, 0, 0.5, -0.24));                                      // a tin star
-    const e = { kind: "posse", pos: new THREE.Vector3(clamp(x, 4, WX - 4), 0, clamp(z, 4, WZ - 4)), vel: new THREE.Vector3(), yaw: 0, hw: 0.55, h: 2.6, mesh: { g: m.g }, legs: m.legs, dizzyT: 0, last: P.pos.clone(), bubbleY: 3.4 };
+    const e = { kind: "posse", pos: new THREE.Vector3(clamp(x, 4, WX - 4), 0, clamp(z, 4, WZ - 4)), vel: new THREE.Vector3(), yaw: 0, hw: 0.55, h: 2.6, mesh: { g: m.g }, legs: m.legs, horse: m.horse, person: m.person, dizzyT: 0, last: P.pos.clone(), bubbleY: 3.4 };
     e.pos.y = surfaceY(Math.floor(e.pos.x), Math.floor(e.pos.z)); m.g.position.copy(e.pos); G.scene.add(m.g); G.entities.push(e); HST.posse.push(e); SFX.neigh(); }
   refreshWanted(); }
 function playerHidden() {
@@ -219,7 +219,8 @@ function updatePosse(dt) {
       e.pos.x = clamp(e.pos.x - Math.sin(e.yaw) * sp * dt, 3, WX - 3); e.pos.z = clamp(e.pos.z - Math.cos(e.yaw) * sp * dt, 3, WZ - 3); e.pos.y = surfaceY(Math.floor(e.pos.x), Math.floor(e.pos.z));
       if (d < 1.8 && Math.abs(P.pos.y - e.pos.y) < 2.5) return caught("The posse caught up with you!");
       if (sees && Math.random() < dt * 0.25 && !e.bubble) say(e, ["Halt, in the name of the Baron!", "There goes the masked rider!", "Head 'em off at the pass!"][Math.floor(Math.random() * 3)], 2); }
-    e.legs.forEach((l, i) => l.rotation.x = Math.sin(G.clock * 14 + i * 1.6) * 0.7); e.mesh.g.position.copy(e.pos); e.mesh.g.rotation.y = e.yaw; tickBubble(e, dt); }
+    if (e.horse && e.horse.knees) { const pp = e.pp || (e.pp = e.pos.clone()), v = Math.hypot(e.pos.x - pp.x, e.pos.z - pp.z) / Math.max(dt, 1e-3); pp.copy(e.pos); horseGait(e, e.horse, Math.min(v, 16), dt); e.horse.g.position.y = e.gaitBob || 0; e.horse.g.rotation.x = e.gaitRock || 0; }
+    else e.legs.forEach((l, i) => l.rotation.x = Math.sin(G.clock * 14 + i * 1.6) * 0.7); e.mesh.g.position.copy(e.pos); e.mesh.g.rotation.y = e.yaw; tickBubble(e, dt); }
   if (G.heat > 0) { HST.seenT += dt;
     if (HST.seenT > 7) { G.heat--; HST.seenT = 0; const far = HST.posse.filter(p => !p.gone).sort((a, b) => Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z) - Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z))[0];
       if (far) { removeEntity(far); HST.posse = HST.posse.filter(p => p !== far); }
