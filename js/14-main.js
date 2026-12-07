@@ -103,6 +103,8 @@ function boot() {
     if (TEST.train) setTimeout(() => { G.act3.gap2 = true; startTrain(); const i = nearestTrackIndex(P.pos.x, P.pos.z); TR.s = i * 1 + 3 * CAR_SPACING; const c = carPose(3), w = toWorld(-1, 0, c);
       if (TEST.train === "side") { P.pos.set(c.x - c.dz * 9, 0, c.z + c.dx * 9); P.pos.y = surfaceY(Math.floor(P.pos.x), Math.floor(P.pos.z)) + 3; P.yaw = Math.atan2(P.pos.x - c.x, P.pos.z - c.z); P.pitch = -0.1; TR.s += 2; }
       else { P.pos.set(w.x, c.y + ROOF + 0.1, w.z); P.onTrain = { k: 3 }; P.yaw = Math.atan2(c.dx, c.dz); P.pitch = -0.2; } }, 300);
+    if (TEST.qd) setTimeout(() => { const S = qdSpot(); P.pos.set(S.px, S.L + 1, S.pz); streamChunks(P.pos.x, P.pos.z, 3000); G.kit.revolver = true; G.qdRound = +TEST.qd - 1; duelAction();
+      if (TEST.qdphase === "draw") setTimeout(() => { qdSteady(); QD.wait = 0.05; }, 2500); }, 300);
     if (TEST.ride) { const h = makeHorse(P.pos.x, P.pos.z, 2, true); G.myHorse = h; P.riding = h; }
     setCharacter(G.character); refreshHotbar();
     buildMapImage(() => preload()); }, 30); }
@@ -132,7 +134,7 @@ function frame(now) {
   if (G.started && !G.paused) {
     readInput(dt);
     if (!G.uiOpen) { updatePlayer(dt); updateMining(dt); }
-    const wdt = worldDt(dt); updateAnimals(wdt); updateFolk(wdt); updateBaron(wdt); updateRanches(wdt); updateHeist(wdt); updateTrain(wdt); updateAct2(dt); updateAct3(dt); updateSpawner(dt); updateGadgets(dt); updateRodeo(dt); updateStory(dt); updateGeysers(dt); updateRegion(dt);
+    const wdt = worldDt(dt); updateAnimals(wdt); updateFolk(wdt); updateBaron(wdt); updateRanches(wdt); updateHeist(wdt); updateTrain(wdt); updateAct2(dt); updateAct3(dt); updateSpawner(dt); updateGadgets(dt); updateRodeo(dt); updateQuickdraw(dt); updateStory(dt); updateGeysers(dt); updateRegion(dt);
     G.hurtT -= dt; G.fadeT -= dt;
     saveT += dt; if (saveT > 20 && G.saveDirty) { saveT = 0; saveGame(); }
     if (G.town.stage >= 5 && G.night && Math.random() < dt * 0.7) { const sf = TOWNS.find(t => t.key === "santafe"); if (Math.hypot(P.pos.x - sf.cx, P.pos.z - sf.cz) < 120) { const fx = sf.cx + (Math.random() - 0.5) * 30, fz = sf.cz + (Math.random() - 0.5) * 30, col = [[255, 90, 90], [255, 220, 90], [120, 200, 255], [200, 120, 255]][Math.floor(Math.random() * 4)]; burst(fx, sf.L + 26 + Math.random() * 8, fz, col, 40, 9); noiseBurst(0.4, 0.08, 400); } }
@@ -239,6 +241,16 @@ function selfTest() {
   step("act3 tunnel bonk + duck", () => { const c = carPose(1), w = toWorld(0, 0, c); P.pos.set(w.x, c.y + CAR_ROOF.tender[2], w.z); P.onTrain = { k: 1 }; const y = Math.floor(c.y + 5.6);
     const cells = []; for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) { const x = Math.floor(P.pos.x) + dx, z = Math.floor(P.pos.z) + dz; cells.push([x, z, get(x, y, z)]); setBlock(x, y, z, B.STONE); }
     G.input.duck = true; updateTrain(0.001); const ducked = !!P.onTrain; G.input.duck = false; updateTrain(0.001); const bonked = !P.onTrain; for (const [x, z, b] of cells) setBlock(x, y, z, b); return [ducked, bonked]; });
+  step("quickdraw", () => { if (P.riding) dismount(); P.onTrain = null; const S = qdSpot(); P.pos.set(S.px, S.L + 1, S.pz); streamChunks(P.pos.x, P.pos.z, 3000); G.kit.revolver = true; G.qdRound = 0; G.view = 1;
+    const aim = y => { const r = QD.rival.pos, e = eyePos(); G.camera.position.copy(e); G.camera.lookAt(r.x, r.y + y, r.z); };
+    const out = []; const g0 = G.gold; out.push(duelAction(), QD.k); updateQuickdraw(3); out.push(QD.phase, +P.pitch.toFixed(2));
+    qdShoot(); out.push(QD.fouls, QD.phase);
+    QD.t = QD.wait; updateQuickdraw(0.01); out.push(QD.phase); updateQuickdraw(0.3); aim(2.0); qdShoot(); out.push(QD.phase, G.qdRound, G.qdBest);
+    qdShoot(); out.push(QD.k, QD.phase); updateQuickdraw(3); QD.t = QD.wait; updateQuickdraw(0.01); for (let i = 0; i < 30; i++) updateQuickdraw(0.05); out.push(QD.phase, G.qdRound);
+    qdShoot(); updateQuickdraw(3); QD.t = QD.wait; updateQuickdraw(0.01); updateQuickdraw(0.3); aim(1.0); qdShoot(); out.push(QD.phase, G.qdRound);
+    qdShoot(); out.push(QD.k); updateQuickdraw(3); qdShoot(); qdShoot(); out.push(QD.phase, QD.losses);
+    qdShoot(); for (let b = 0; b < 2; b++) { updateQuickdraw(3); QD.t = QD.wait; updateQuickdraw(0.01); updateQuickdraw(0.05); aim(1.0); qdShoot(); const hits = QD.hits; updateQuickdraw(0.2); aim(1.0); qdShoot(); out.push(hits + ":" + QD.wins); }
+    out.push(QD.phase, G.qdStar, !!G.perks.fastgun, G.gold - g0); P.pos.x += 8; updateQuickdraw(0.05); out.push(QD === null, G.view); return out; });
   step("folk talk", () => { const e = G.entities.find(e => e.kind === "folk" && e.def && !e.gone); if (!e) return "no folk"; const out = [];
     const orig = say; for (let i = 0; i < 3; i++) { talkFolk(e); out.push(e.bubble ? "bubble" : "none"); } return [e.def.role, out.join(","), storyHint(e).slice(0, 60)]; });
   step("forge + pan", () => { G.gold += 100; G.inv[B.COAL_ORE] = 20; G.inv[B.PLANKS] = 64; forge(1); forge(2); const z = 60, x = Math.round(riverX(z)); if (P.riding) dismount();

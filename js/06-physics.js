@@ -133,6 +133,7 @@ function updateMining(dt) {
 // Called when the action button goes down. Things in front of you win over blocks.
 function actionDown() {
   if (G.uiOpen || !G.started) return; G.actHeld = 0; G.actUsed = false;
+  if (typeof duelAction === "function" && duelAction()) { G.actUsed = true; return; }
   if (typeof trainAction === "function" && trainAction()) { G.actUsed = true; return; }
   const it = heldItem();
   if (it === "rifle") { G.actUsed = true; return shootRifle(); }   // 09-gadgets.js

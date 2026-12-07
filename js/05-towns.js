@@ -281,12 +281,14 @@ function buildCheyenne() {
   info(cx, L + 6, cz + 30, "Union Pacific Depot", "Built in 1886–87 from rough-cut sandstone. Its tower clock was added in 1890.");
   info(cx - 14, L + 3, cz + 12, "Golden Spike (replica)", "The real Golden Spike was driven at Promontory Summit, Utah, on 10 May 1869. Thousands of Chinese and Irish workers built the railroad.");
   info(cx + 46, L + 3, cz, "Rodeo arena", "Cheyenne's famous rodeo, Frontier Days, began in 1897. Hold on to a bucking bronco for 8 seconds!");
+  info(cx + 3, L + 3, cz - 19, "Main Street Quick-Draw", "Stand on the sandstone X and click to call the duel. Wait for the DRAW! bell, then snap your aim up and pop the rival's hat!");
   info(cx - 20, L + 3, cz - 26, "Votes for women", "In 1869 Wyoming Territory became the first place in the U.S. to give women the right to vote.");
   mon(cx - 22, L, cz + 27, cx + 22, L + 25, cz + 42, "Union Pacific Depot", "Built in 1886–87 from rough-cut sandstone. Its tower clock was added in 1890.");
   mon(cx - 14, L + 1, cz + 12, cx - 14, L + 3, cz + 12, "Golden Spike (replica)", "The real Golden Spike was driven at Promontory Summit, Utah, on 10 May 1869.");
   addFeature(cx - 44, cz - 44, cx + 80, cz + 44, ctx => {
     const T = tb(ctx), R = rng(1867);
     T.box(cx - 5, L, cz - 40, cx + 5, L, cz + 28, B.DIRT);                                      // main street runs north from the depot
+    for (const zc of [cz - 17, cz - 35]) for (const [a, b] of [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) T.set(cx + a, L, zc + b, B.SANDSTONE);
     for (let z = cz - 38; z < cz + 18; z += 9) for (const side of [-1, 1]) {                    // red-brick blocks, 2–3 storeys, cornices
       const x0 = side < 0 ? cx - 18 : cx + 7, x1 = side < 0 ? cx - 7 : cx + 18, hh = 6 + Math.floor(R() * 2) * 3, fx = side < 0 ? x1 : x0;
       T.house(x0, z, x1, z + 7, L, hh, B.BRICK, B.BRICK, { door: [fx, z + 3], lantern: true });

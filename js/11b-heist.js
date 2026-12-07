@@ -116,10 +116,11 @@ function trickShot(e) {
   G.deadEye = Math.min(1, G.deadEye + 0.15); say(e, e.kind === "posse" ? "My hat! Whoa, horsey!" : "Huh?! My HAT!", 1.5); }
 function toggleDeadEye() {
   if (!G.kit.revolver) { tip("🎯 Dead Eye comes with the trick-shot pop-revolver (Tombstone Gunsmith)."); return; }
-  if (G.rodeo) return; if (!G.deadEyeOn && G.deadEye < 0.15) { tip("🎯 Dead Eye is still recharging. Trick shots fill it faster."); return; }
+  if (G.rodeo) return; if (QD && QD.phase !== "draw") { tip("🎯 In a duel, Dead Eye only works after the DRAW! bell."); return; }
+  if (!G.deadEyeOn && G.deadEye < 0.15) { tip("🎯 Dead Eye is still recharging. Trick shots fill it faster."); return; }
   G.deadEyeOn = !G.deadEyeOn; tone("sine", G.deadEyeOn ? 300 : 600, G.deadEyeOn ? 120 : 900, 0.3, 0.08); }
 function updateDeadEye(dt) { revT -= dt;
-  if (G.deadEyeOn) { G.deadEye -= dt * 0.3; if (G.deadEye <= 0) { G.deadEye = 0; G.deadEyeOn = false; } } else if (G.kit.revolver) G.deadEye = Math.min(1, G.deadEye + dt * 0.05);
+  if (G.deadEyeOn) { G.deadEye -= dt * 0.3; if (G.deadEye <= 0) { G.deadEye = 0; G.deadEyeOn = false; } } else if (G.kit.revolver) G.deadEye = Math.min(1, G.deadEye + dt * (G.perks.fastgun ? 0.1 : 0.05));
   const el = $("deadeye"); if (el) el.style.display = G.deadEyeOn ? "block" : "none"; }
 function worldDt(dt) { return dt * (G.deadEyeOn ? 0.35 : 1); }
 

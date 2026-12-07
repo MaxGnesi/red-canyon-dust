@@ -245,7 +245,7 @@ Reserved for later phases: `08b-train.js` (Phase 3) and heist code in `10b-ai.js
    - **Phase 3:** the Baron jumps down swinging a golden cane. Use Dead Eye and pop his top hat off with the pop-revolver; his orange hair flies out, and he flees on a handcar shouting "I'll be back!"
 3. *Golden Spike:* hammer it at Cheyenne, then a night fireworks festival. The train becomes a rideable passenger express, all four towns cheer, and free exploring continues.
 
-**Main Street Quick-Draw (skilled edition).**
+**Main Street Quick-Draw (skilled edition, built: `11d-quickdraw.js`).** Stand on the sandstone X in Cheyenne's Main Street (🔫 on the map) and click; the announcer stands beside it.
 - **Setup:** you face your rival 18 blocks apart down Cheyenne's Main Street. Townsfolk cheer from the boardwalks and a tumbleweed rolls by.
 - **No pre-aiming:** during the random 2.0–4.5 s "Steady…", your view is locked looking down at your holster. On "DRAW!" you must snap your aim up and fire.
 - **False starts:** one early shot is a foul ("Wait for the bell!"); a second forfeits the round.

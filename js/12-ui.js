@@ -23,9 +23,9 @@ let hudCache = "";
 function refreshHud() { hudCache = ""; }
 function updateHud() {
   const J = G.jobs.active && JOBS[G.jobs.active], st = STORY[G.story.step];
-  const s = `${G.gold}|${P.hp}|${G.jobs.n}|${G.jobs.active}|${G.story.step}|${G.regionKey}|${G.buckle}`;
+  const s = `${G.gold}|${P.hp}|${G.jobs.n}|${G.jobs.active}|${G.story.step}|${G.regionKey}|${G.buckle}|${G.qdStar}`;
   if (s !== hudCache) { hudCache = s;
-    $("gold").textContent = `💰 ${G.gold}${G.buckle ? " 🏆" : ""}`;
+    $("gold").textContent = `💰 ${G.gold}${G.buckle ? " 🏆" : ""}${G.qdStar ? " ⭐" : ""}`;
     $("hp").textContent = "❤".repeat(Math.ceil(P.hp / 2)) + "♡".repeat(Math.max(0, Math.ceil((P.maxHp - P.hp) / 2)));
     $("obj").innerHTML = (st ? `⭐ ${st.text}` : "") + (J ? `<br>📋 ${J.title}: ${G.jobs.n}/${J.goal}` : "");
     const R = REGIONS.find(r => r.key === G.regionKey); $("region").textContent = R ? `${R.icon} ${R.name}` : ""; }
@@ -176,7 +176,7 @@ function buildMapImage(cb) { // the whole frontier at 1 pixel = MS blocks, paint
 const MAP_MARKS = () => [...TOWNS.map(t => ({ x: t.cx, z: t.cz, icon: REGIONS.find(r => r.key === t.region).icon, name: t.name })),
   { x: HIDEOUT.x, z: HIDEOUT.z, icon: "🏕️", name: "Canyon Hideout" }, { x: LM.yellow.cx, z: LM.yellow.cz, icon: "♨️", name: "Geyser basin" }, { x: LM.hell.cx, z: LM.hell.cz, icon: "🦖", name: "Hell Creek" },
   ...RANCHES.map(r => ({ x: r.cx, z: r.cz, icon: cleared(r.key) ? "🏡" : "🏚️", name: r.name })), ...(GAP1.rails.length && !G.act2.gap1 ? [{ x: GAP1.x, z: GAP1.z, icon: "🪨", name: "Rockslide" }] : []), ...(GAP2.cells.length && !G.act3.gap2 ? [{ x: GAP2.x, z: GAP2.z, icon: "🔥", name: "Burned trestle" }] : []),
-  ...(TR.on ? [(() => { const c = carPose(0); return { x: c.x, z: c.z, icon: "🚂", name: "Gold Express" }; })()] : []),
+  { ...(() => { const S = qdSpot(); return { x: S.px, z: S.pz, icon: "🔫", name: "Quick-Draw" }; })() }, ...(TR.on ? [(() => { const c = carPose(0); return { x: c.x, z: c.z, icon: "🚂", name: "Gold Express" }; })()] : []),
   { x: bankT().cx - 29, z: bankT().cz + 16, icon: G.act2.heistDone ? "🏦" : "💰", name: "Frontier Bank" }, { x: LM.monument.cx, z: LM.monument.cz, icon: "🗿", name: "Monument buttes" }, { x: LM.tent.cx, z: LM.tent.cz, icon: "⛰️", name: "Tent Rocks" }, { x: LM.ghost.cx, z: LM.ghost.cz - 20, icon: "🏜️", name: "Striped cliffs" }];
 function drawMinimap() {
   if (!mapCanvas) return; const c = $("minimap"), g = c.getContext("2d"), S = c.width, px = P.pos.x / MS, pz = P.pos.z / MS, half = 80 / MS;
@@ -239,6 +239,7 @@ const HELP = {
     ["✋ Doing things", [["Left click", "the smart action: use the tool in your hand, talk, open things"], ["Hold left click", "mine a block (with the pickaxe or a block in hand)"], ["Right click", "place a block / use something"], ["F", "read a sign or plaque"]]],
     ["🎒 Menus", [["1 – 9, 0, −, =", "pick a hotbar slot (or the mouse wheel, Q)"], ["E", "saddlebag (inventory)"], ["M", "big map"], ["Esc / P", "pause & settings"], ["F1 or ?", "this help"], ["B / N", "music / all sound on or off"]]],
     ["🤠 Rodeo & heists", [["A / D", "lean against the bucking animal"], ["Space", "grip the horn as it leaps"], ["X", "Dead Eye slow motion (needs the pop-revolver)"], ["A / D + Space", "turn the vault dial, then try the number"]]],
+    ["🔫 Quick-Draw", [["Wait for DRAW!", "then snap your aim up and click"], ["X after the bell", "a short Dead Eye"]]],
     ["🚂 Train heist", [["Space while galloping beside it", "LEAP onto the train"], ["Hold Shift", "duck in tunnels"], ["Left click on the coupling", "uncouple the vault car"]]],
   ] },
   pad: { tab: "🎮 Controller", groups: [
@@ -247,6 +248,7 @@ const HELP = {
     ["✋ Doing things", [["ZR / RT", "smart action (hold to mine)"], ["ZL / LT", "place a block / use something"], ["D-pad ↓", "read a sign or plaque"], ["D-pad ←", "Dead Eye slow motion"]]],
     ["🎒 Menus", [["L / R (LB / RB)", "previous / next hotbar slot"], ["X", "saddlebag"], ["D-pad ↑", "big map"], ["Start / +", "pause & settings"], ["Select / −", "this help"], ["B", "close a menu"]]],
     ["🤠 Rodeo & heists", [["Left stick ← →", "lean against the bucking animal"], ["A", "grip the horn as it leaps"]]],
+    ["🔫 Quick-Draw", [["Wait for DRAW!", "then snap the right stick up and pull ZR"]]],
     ["🚂 Train heist", [["A while galloping beside it", "LEAP onto the train"], ["Hold B", "duck in tunnels"], ["ZR on the coupling", "uncouple the vault car"]]],
   ] },
   touch: { tab: "📱 Touch", groups: [
@@ -254,6 +256,7 @@ const HELP = {
     ["🐎 Riding", [["Tap a horse", "climb on"], ["🐎", "get off"], ["📣", "whistle for your horse"]]],
     ["✋ Doing things", [["⛏", "smart action (hold to mine)"], ["✋", "place a block / use something"], ["Tap a sign", "read it"], ["🎯", "Dead Eye slow motion"]]],
     ["🎒 Menus", [["Tap a hotbar slot", "pick it"], ["🎒 🗺️ ⏸", "saddlebag, map, pause"], ["❓", "this help"]]],
+    ["🔫 Quick-Draw", [["Wait for DRAW!", "then tap the rival's hat"]]],
     ["🚂 Train heist", [["⬆️ while galloping beside it", "LEAP onto the train"], ["Hold 🐎", "duck in tunnels"], ["⛏ on the coupling", "uncouple the vault car"]]],
   ] },
 };

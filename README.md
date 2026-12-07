@@ -36,6 +36,7 @@ Pick one of four heroes (Cody, Mateo, Rosa or Juniper), then follow the ⭐ stor
 - **Free the four ranches** from Baron Ironjaw's cronies. Each boss shows a clear tell before every attack, and you can only hit them in their open moment. Rewards: Silver Spurs, the Quick-Draw Belt, a Montana Fur Coat (+2 hearts) with a paint mustang, and the Grappling Lasso.
 - **Forge a gold pan** at any Town Board and pan any creek: tap in the green four times per wash. Every state has its own treasure, Montana's is the richest, and spots run dry, so keep moving along the water. Try the sluice boxes in Virginia City.
 - **Camp in the wild** with four clicks: campfire, tent, hitching post, then beans and sleep. Tie up your horse, or Coyote Pete might borrow it!
+- **Main Street Quick-Draw** in Cheyenne (🔫 on the map): stand on the X, wait for the DRAW! bell (no pre-aiming, and two false starts lose), then pop the rival's hat. Beat Tin-Can Toby, Dead-Eye Dolores and Silver-Spur Vance for the ⭐ Fastest Gun Star and faster Dead Eye.
 - **The railroad acts:** clear the Red Canyon Rockslide (Act 2), then repair the Burned Trestle to wake the Baron's **Gold Express** (Act 3). Gallop beside it, leap onto the roof, duck in tunnels, uncouple the steel vault car, crack it and outrun the posse.
 - **Explore:** a Monument Valley–style butte field, Tent Rocks, Chimney Rock, the canyon hideout behind a waterfall, an erupting geyser, a rainbow hot spring, Hell Creek fossils, and a railroad with tunnels and trestles.
 
