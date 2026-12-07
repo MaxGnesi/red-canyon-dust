@@ -101,7 +101,7 @@ function tb(ctx) {
       if (kind === "hotel") for (let x = x0 + 1; x < x1 - 2; x += 3) { T.set(x, L + 5, zb, B.RED_PAINT); T.set(x, L + 5, zb + dir, B.WHITEWASH); T.set(x, L + 1, zb + dir * 3, B.WEATHERED); }
       if (kind === "livery") { T.box(x0 + 1, L + 1, zb, x1 - 1, L + 2, zb, B.HAY); T.box(x0 + 1, L + 1, zb + dir * 3, x1 - 1, L + 1, zb + dir * 3, B.FENCE); } },
     boardwalk(x0, z0, x1, z1, L, roofY) { T.box(x0, L, z0, x1, L, z1, B.WEATHERED); if (roofY) { T.box(x0, roofY, z0, x1, roofY, z1, B.PLANKS);
-      for (let x = x0; x <= x1; x += 4) { const zz = Math.abs(z1 - z0) > 1 ? z1 : z0; T.box(x, L + 1, zz, x, roofY - 1, zz, B.FENCE); T.posts.push({ x, z: zz, y0: L + 1, y1: roofY - 1 }); } } },
+      for (let x = x0; x <= x1; x += 8) { const zz = Math.abs(z1 - z0) > 1 ? z1 : z0; T.box(x, L + 1, zz, x, roofY - 1, zz, B.FENCE); T.posts.push({ x, z: zz, y0: L + 1, y1: roofY - 1 }); } } },
     fenceRing(x0, z0, x1, z1, y, gate) { for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) if ((x === x0 || x === x1 || z === z0 || z === z1) && !(gate && gate(x, z))) T.set(x, y, z, B.FENCE); },
     cottonwood(x, z, y) { for (let k = 0; k < 5; k++) T.set(x, y + k, z, B.LOG); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let c = -1; c <= 1; c++) if (a * a + b * b + c * c * 2 <= 6) T.set(x + a, y + 6 + c, z + b, B.LEAVES); },
     wagon(x, z, y, along) { const [dx, dz] = along ? [1, 0] : [0, 1]; for (let i = 0; i < 4; i++) { T.set(x + dx * i, y + 1, z + dz * i, B.PLANKS); T.set(x + dx * i, y + 2, z + dz * i, B.WHITEWASH); T.set(x + dx * i + dz, y + 2, z + dz * i + dx, B.WHITEWASH); T.set(x + dx * i, y + 3, z + dz * i, B.WHITEWASH); T.set(x + dx * i + dz, y + 3, z + dz * i + dx, B.WHITEWASH); T.set(x + dx * i + dz, y + 1, z + dz * i + dx, B.PLANKS); } },
@@ -508,7 +508,7 @@ function buildCheyenne() {
     // covered boardwalks along both sides of Main Street, hitching posts at the curb, and a bench here and there
     for (const side of [-1, 1]) { const xw = cx + side * 6, xe = cx + side * 5, xc = cx + side * 4;
       T.box(Math.min(xw, xe), L, cz - 38, Math.max(xw, xe), L, cz + 24, B.WEATHERED); T.box(Math.min(xw, xe), L + 4, cz - 38, Math.max(xw, xe), L + 4, cz + 24, B.PLANKS);
-      for (let z = cz - 38; z < cz + 18; z += 9) for (const zz of [z, z + 7]) T.box(xe, L + 1, zz, xe, L + 3, zz, B.FENCE); T.box(xe, L + 1, cz + 24, xe, L + 3, cz + 24, B.FENCE); // posts at the shop corners, never in front of a door
+      for (let z = cz - 38; z <= cz + 26; z += 9) T.box(xe, L + 1, Math.min(z, cz + 24), xe, L + 3, Math.min(z, cz + 24), B.FENCE); // one post per alley between shops, never in front of a door
       for (let z = cz - 38; z < cz + 18; z += 9) { T.set(xc, L + 1, z + 6, B.HITCH_POST); T.set(xc, L + 1, z + 1, B.HITCH_POST); if (R() < 0.5) T.set(xw, L + 1, z + 5, B.PLANKS); } }
     // alleys between the shops: sagebrush, wildflowers and the odd hay bale, so it isn't a city grid
     for (let z = cz - 30; z < cz + 24; z += 9) for (const [x0, x1] of [[cx - 17, cx - 9], [cx + 9, cx + 17]]) for (let x = x0; x <= x1; x++) { const q = R();
