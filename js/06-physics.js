@@ -170,6 +170,7 @@ function useBlock(h) {
   if (mw && (G.monT || 0) < G.clock) { G.monT = G.clock + 2; toast(`🏛️ ${mw.title}: ${mw.text}`); return true; }
   if (h.b === B.TOWN_BOARD) { openBoard(nearestBoard(h.x, h.z)); return true; }
   if (useSluice(h)) return true;
+  const shp = SHOP_SPOTS.get(`${h.x},${h.y},${h.z}`); if (shp) { openShopCounter(shp, h); return true; }
   const sp = SALOON_SPOTS.get(`${h.x},${h.y},${h.z}`); if (sp === "bar") { openBar(h); return true; } if (sp === "piano") { playPiano(); return true; } if (sp === "rumors") { readRumors(); return true; }
   if (h.b === B.WANTED) { wantedPoster(); return true; }
   if (h.b === B.CAMPFIRE && cookAtFire()) return true;

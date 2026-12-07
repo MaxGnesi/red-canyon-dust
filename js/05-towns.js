@@ -55,7 +55,7 @@ function tb(ctx) {
     // a false-front store: tall square facade hiding a gabled roof (Tombstone / Virginia City)
     falseFront(x0, z0, x1, z1, L, facadeZ, wall, trim, R, sign, kind) { const hgt = 4 + Math.floor(R() * 2), out = facadeZ === z1 ? 1 : -1;
       T.house(x0, z0, x1, z1, L, hgt, wall, B.SHINGLE, { door: [Math.round((x0 + x1) / 2), facadeZ], windows: true, lantern: true });
-      if (kind) T.interior(kind, x0, x1, facadeZ === z1 ? z0 : z1, -out, facadeZ, L);
+      if (kind) T.interior(kind, x0, x1, facadeZ === z1 ? z0 : z1, out, facadeZ, L);
       if (kind && kind.startsWith("saloon")) T.set(Math.round((x0 + x1) / 2), L + 1, facadeZ, B.SALOON_DOOR);
       if (sign) addSign((x0 + x1 + 1) / 2, L + hgt + 2.5, facadeZ + (out > 0 ? 1 : 0), out > 0 ? "pz" : "nz", sign, x1 - x0 + 0.4, 1.3);
       T.box(x0, L + hgt + 1, facadeZ, x1, L + hgt + 3, facadeZ, wall); T.box(x0, L + hgt + 4, facadeZ, x1, L + hgt + 4, facadeZ, trim);
@@ -74,9 +74,9 @@ function tb(ctx) {
       T.box(x0, L + hgt + 1, facadeZ, x1, L + hgt + 3, facadeZ, wall); T.box(x0, L + hgt + 4, facadeZ, x1, L + hgt + 4, facadeZ, trim);
       T.gable(x0, Math.min(z0, z1), x1, Math.max(z0, z1), L + hgt + 1, B.SHINGLE); T.box(x0, L + hgt + 1, facadeZ, x1, L + hgt + 3, facadeZ, wall); T.box(x0, L + hgt + 4, facadeZ, x1, L + hgt + 4, facadeZ, trim);
       if (kind === "saloon") { T.set(dx, L + 1, facadeZ, B.SALOON_DOOR); T.set(dx, L + 2, facadeZ, 0); }
-      T.interior(kind, x0, x1, back, -out, facadeZ, L);
+      T.interior(kind, x0, x1, back, out, facadeZ, L);
       addSign((x0 + x1 + 1) / 2, L + hgt + 2.5, facadeZ + (out > 0 ? 1 : 0), out > 0 ? "pz" : "nz", sign, x1 - x0 + 0.4, 1.6); },
-    // simple interiors so walking inside feels rewarding. back: z of the back wall, dir: +1/-1 from the back toward the street
+    // simple interiors so walking inside feels rewarding. back: z of the back wall, dir: +1/-1 from the back toward the street (= "out" of the facade)
     interior(kind, x0, x1, back, dir, facadeZ, L) { const zb = back + dir;
       if (kind && kind.startsWith("saloon")) { const zc = zb + dir * 2, pz = facadeZ + (facadeZ > back ? -2 : 2);
         for (let x = x0 + 1; x <= x1 - 3; x++) saloonSpot(x, L + 1, zc, "bar"); saloonSpot(x0 + 1, L + 1, pz, "piano"); saloonSpot(x0 + 1, L + 2, pz, "piano");
@@ -89,7 +89,12 @@ function tb(ctx) {
       if (kind === "sheriff") { T.box(x0 + 1, L + 1, zb + dir * 2, x1 - 1, L + 3, zb + dir * 2, B.IRON_BARS); T.set(x0 + 2, L + 1, zb, B.HAY);   // jail cell with a straw bed
         T.set(x0 + 2, L + 1, facadeZ + (facadeZ > back ? -2 : 2), B.PLANKS); T.set(x1 - 1, L + 2, facadeZ + (facadeZ > back ? -1 : 1), B.WANTED); }
       if (kind === "bank") { T.box(x0 + 1, L + 1, zb + dir * 3, x1 - 2, L + 1, zb + dir * 3, B.WEATHERED); T.box(x0 + 1, L + 2, zb + dir * 3, x1 - 2, L + 3, zb + dir * 3, B.IRON_BARS); }
-      if (kind === "store") { T.box(x0 + 1, L + 2, zb, x1 - 1, L + 2, zb, B.PLANKS); T.set(x0 + 1, L + 1, zb, B.HAY); T.set(x1 - 1, L + 1, zb, B.LOG); T.box(x0 + 2, L + 1, zb + dir * 3, x1 - 2, L + 1, zb + dir * 3, B.WEATHERED); }
+      if (kind === "store") { T.box(x0 + 1, L + 2, zb, x1 - 1, L + 2, zb, B.PLANKS); T.set(x0 + 1, L + 1, zb, B.HAY); T.set(x1 - 1, L + 1, zb, B.LOG); T.box(x0 + 2, L + 1, zb + dir * 3, x1 - 2, L + 1, zb + dir * 3, B.WEATHERED); for (let x = x0 + 2; x <= x1 - 2; x++) shopSpot(x, L + 1, zb + dir * 3, "store"); }
+      if (kind === "barber") { T.box(x0 + 1, L + 2, zb, x1 - 1, L + 2, zb, B.GLASS); T.box(x0 + 1, L + 1, zb, x1 - 1, L + 1, zb, B.WHITEWASH);   // mirrors over a washbasin counter
+        const cxm = Math.round((x0 + x1) / 2); T.set(cxm, L + 1, zb + dir * 2, B.RED_PAINT); T.set(x0 + 1, L + 1, zb + dir * 3, B.RED_PAINT); T.set(x0 + 1, L + 2, zb + dir * 3, B.WHITEWASH); // chair + barber pole
+        shopSpot(cxm, L + 1, zb + dir * 2, "barber", "Frontier Barber"); for (let x = x0 + 1; x <= x1 - 1; x++) shopSpot(x, L + 1, zb, "barber", "Frontier Barber"); }
+      if (kind === "bakery") { T.box(x0 + 1, L + 1, zb, x1 - 1, L + 1, zb, B.BRICK); T.box(x0 + 1, L + 2, zb, x1 - 1, L + 2, zb, B.HAY); T.box(x0 + 2, L + 1, zb + dir * 3, x1 - 2, L + 1, zb + dir * 3, B.WEATHERED);
+        for (let x = x0 + 2; x <= x1 - 2; x++) shopSpot(x, L + 1, zb + dir * 3, "bakery", "Frontier Bakery"); }
       if (kind === "hotel") for (let x = x0 + 1; x < x1 - 2; x += 3) { T.set(x, L + 5, zb, B.RED_PAINT); T.set(x, L + 5, zb + dir, B.WHITEWASH); T.set(x, L + 1, zb + dir * 3, B.WEATHERED); }
       if (kind === "livery") { T.box(x0 + 1, L + 1, zb, x1 - 1, L + 2, zb, B.HAY); T.box(x0 + 1, L + 1, zb + dir * 3, x1 - 1, L + 1, zb + dir * 3, B.FENCE); } },
     boardwalk(x0, z0, x1, z1, L, roofY) { T.box(x0, L, z0, x1, L, z1, B.WEATHERED); if (roofY) { T.box(x0, roofY, z0, x1, roofY, z1, B.PLANKS);
@@ -104,6 +109,168 @@ function tb(ctx) {
 // ---------- Painted wooden signs on the false fronts (flat lit planes, made once) ----------
 // clickable saloon fittings: "x,y,z" → "bar" | "piano" | "rumors" (see openBar / playPiano in 08-folk.js)
 const SALOON_SPOTS = new Map(); const saloonSpot = (x, y, z, what) => SALOON_SPOTS.set(`${x},${y},${z}`, what);
+// clickable shop counters: "x,y,z" → { kind: store | barber | bakery | blacksmith, label } (see openShopCounter in 08-folk.js)
+const SHOP_SPOTS = new Map(); const shopSpot = (x, y, z, kind, label) => SHOP_SPOTS.set(`${x},${y},${z}`, { kind, label });
+// furnishing for Cheyenne's brick shops and Santa Fe's buildings (from Gemini's interior proposal, reviewed)
+const CHEY_KINDS = {
+  "HOTEL": "hotel", "GRAND HOTEL": "hotel",
+  "BANK": "bank", "LAND OFFICE": "bank",
+  "BARBER": "barber",
+  "BAKERY": "bakery",
+  "TELEGRAPH": "office", "NEWSPAPER": "office",
+  "OPERA HOUSE": "theatre",
+  "DRY GOODS": "store", "BOOTS & SADDLES": "store",
+  "MERCANTILE": "store", "DRUGSTORE": "store",
+};
+
+function furnishCheyenneShop(T, nm, x0, x1, z0, z1, L, hh, side) {
+  const kind = CHEY_KINDS[nm];
+  if (!kind) return;
+  const back = side < 0 ? x0 : x1;
+  const dir = side < 0 ? 1 : -1;
+  const xb = back + dir; // 1 block inside the back wall
+
+  if (kind === "store") {
+    T.box(xb, L + 1, z0 + 1, xb, L + 1, z1 - 1, B.PLANKS);         // lower shelf
+    T.box(xb, L + 2, z0 + 1, xb, L + 2, z1 - 1, B.PLANKS);         // upper shelf
+    T.set(xb, L + 1, z0 + 2, B.HAY);
+    T.set(xb, L + 1, z1 - 2, B.LOG);
+    T.box(xb + dir * 3, L + 1, z0 + 2, xb + dir * 3, L + 1, z1 - 2, B.WEATHERED); // counter
+    for (let z = z0 + 2; z <= z1 - 2; z++) shopSpot(xb + dir * 3, L + 1, z, "store", nm);
+  } else if (kind === "barber") {
+    T.box(xb, L + 2, z0 + 1, xb, L + 2, z1 - 1, B.GLASS);          // mirrors
+    T.box(xb, L + 1, z0 + 1, xb, L + 1, z1 - 1, B.WHITEWASH);      // wash counter
+    for (const cz of [z0 + 2, z1 - 2]) {
+      T.set(xb + dir * 2, L + 1, cz, B.RED_PAINT);                 // barber chairs
+      shopSpot(xb + dir * 2, L + 1, cz, "barber", "Cheyenne Barber");
+    }
+    T.set(xb + dir * 4, L + 1, z0 + 1, B.RED_PAINT);               // barber pole
+    T.set(xb + dir * 4, L + 2, z0 + 1, B.WHITEWASH);
+  } else if (kind === "bakery") {
+    T.box(xb, L + 1, z0 + 1, xb, L + 2, z1 - 1, B.BRICK);          // brick ovens
+    T.set(xb, L + 1, z0 + 3, B.LANTERN);                           // warm oven glow
+    T.box(xb + dir * 3, L + 1, z0 + 2, xb + dir * 3, L + 1, z1 - 2, B.WEATHERED);
+    T.set(xb + dir * 3, L + 2, z0 + 2, B.HAY);                     // fresh bread display
+    for (let z = z0 + 2; z <= z1 - 2; z++) shopSpot(xb + dir * 3, L + 1, z, "bakery", "Cheyenne Bakery");
+  } else if (kind === "bank") {
+    T.box(xb + dir * 3, L + 1, z0 + 1, xb + dir * 3, L + 1, z1 - 1, B.WEATHERED);
+    T.box(xb + dir * 3, L + 2, z0 + 1, xb + dir * 3, L + 3, z1 - 1, B.IRON_BARS); // teller cage
+    T.set(xb, L + 1, z0 + 3, B.VAULT_STEEL);                       // safe/strongbox (steel: no free gold to mine)
+  } else if (kind === "hotel") {
+    T.box(xb + dir * 3, L + 1, z0 + 2, xb + dir * 3, L + 1, z1 - 2, B.WEATHERED); // reception desk
+    T.set(xb + dir * 3, L + 2, z0 + 2, B.LANTERN);
+    // cozy lobby seating
+    T.set(xb, L + 1, z0 + 2, B.RED_PAINT);
+    T.set(xb, L + 1, z1 - 2, B.RED_PAINT);
+  } else if (kind === "office") {
+    T.box(xb + dir * 2, L + 1, z0 + 2, xb + dir * 2, L + 1, z1 - 2, B.PLANKS);    // desk
+    T.set(xb + dir * 2, L + 2, z0 + 2, B.LANTERN);                                // desk lamp
+    T.set(xb, L + 2, z0 + 3, B.WANTED);                                           // bulletins/press board
+  } else if (kind === "theatre") {
+    T.box(xb, L + 1, z0 + 1, xb + dir, L + 1, z1 - 1, B.PLANKS);                  // stage
+    T.box(xb, L + 2, z0 + 1, xb, L + 4, z0 + 1, B.RED_PAINT);                     // left curtain
+    T.box(xb, L + 2, z1 - 1, xb, L + 4, z1 - 1, B.RED_PAINT);                     // right curtain
+    for (const rx of [xb + dir * 4, xb + dir * 6]) {
+      T.box(rx, L + 1, z0 + 2, rx, L + 1, z1 - 2, B.WEATHERED);                   // audience benches
+    }
+  }
+}
+function furnishSantaFe(T, cx, cz, L, st) {
+  // 1. Palace of the Governors (cx-26..cx+26, cz-34..cz-24, door at cx, cz-24)
+  // Red adobe runner rug, glass museum/relic display cases, and interior lanterns
+  T.box(cx - 2, L, cz - 32, cx + 2, L, cz - 25, B.RED_PAINT);
+  for (let x = cx - 20; x <= cx + 20; x += 10) {
+    if (Math.abs(x - cx) < 4) continue;
+    T.box(x - 1, L + 1, cz - 32, x + 1, L + 1, cz - 32, B.PLANKS);
+    T.set(x, L + 2, cz - 32, x < cx ? B.TURQUOISE : B.FOSSIL);
+    T.set(x - 1, L + 2, cz - 32, B.GLASS);
+    T.set(x + 1, L + 2, cz - 32, B.GLASS);
+    T.set(x, L + 4, cz - 29, B.LANTERN);
+  }
+  // Governor's desk facing the entrance
+  T.box(cx - 2, L + 1, cz - 31, cx + 2, L + 1, cz - 31, B.WEATHERED);
+  T.set(cx, L + 2, cz - 31, B.LANTERN);
+
+  // 2. Six Plaza Adobe Homes/Shops (same coords as `homes` in buildSantaFe)
+  const homes = [
+    [-36, -14, -26, -4], [-36, 2, -26, 12], [26, 2, 36, 12],
+    [-14, 24, -4, 33], [4, 24, 14, 33], [-36, 18, -26, 26],
+  ];
+  homes.forEach(([a, b, c, d], i) => {
+    const x0 = cx + a, z0 = cz + b, x1 = cx + c, z1 = cz + d;
+    const backZ = b > 0 ? z1 - 1 : z0 + 1;
+    const midX = Math.round((x0 + x1) / 2);
+    // Warm adobe rug + wooden table + lantern
+    T.box(midX - 1, L, Math.round((z0 + z1) / 2) - 1, midX + 1, L, Math.round((z0 + z1) / 2) + 1, i % 2 ? B.BLUE_PAINT : B.RED_PAINT);
+    if (i < 2) {
+      // Two west-side plaza buildings work as adobe trading shops
+      T.box(x0 + 2, L + 1, backZ, x1 - 2, L + 1, backZ, B.PLANKS);
+      T.box(x0 + 2, L + 2, backZ, x1 - 2, L + 2, backZ, B.PLANKS);
+      const cntZ = b > 0 ? backZ - 2 : backZ + 2;
+      T.box(x0 + 2, L + 1, cntZ, x1 - 2, L + 1, cntZ, B.WEATHERED);
+      for (let x = x0 + 2; x <= x1 - 2; x++) shopSpot(x, L + 1, cntZ, "store", i === 0 ? "Santa Fe General Store" : "Adobe Curios & Trade");
+    } else {
+      // Cozy home interior: woven bed, crate, table & lantern
+      T.set(x0 + 2, L + 1, backZ, B.RED_PAINT);
+      T.set(x0 + 3, L + 1, backZ, B.WHITEWASH);
+      T.set(x1 - 2, L + 1, backZ, B.PLANKS);
+      T.set(x1 - 2, L + 2, backZ, B.LANTERN);
+      T.set(x1 - 3, L + 1, backZ, B.HAY);
+    }
+  });
+
+  // 3. San Miguel Chapel (cx+22..cx+30, cz+22..cz+40, door at cx+26, cz+22)
+  for (let z = cz + 26; z <= cz + 35; z += 3) {
+    T.box(cx + 23, L + 1, z, cx + 25, L + 1, z, B.PLANKS);         // west pews
+    T.box(cx + 27, L + 1, z, cx + 29, L + 1, z, B.PLANKS);         // east pews
+  }
+  T.box(cx + 24, L + 1, cz + 38, cx + 28, L + 1, cz + 39, B.SANDSTONE); // altar
+  T.set(cx + 26, L + 2, cz + 39, B.GOLD_BLOCK);
+  T.set(cx + 24, L + 2, cz + 38, B.LANTERN);
+  T.set(cx + 28, L + 2, cz + 38, B.LANTERN);
+
+  // 4. Loretto Chapel (cx-32..cx-24, cz+28..cz+44, door at cx-28, cz+28)
+  for (let z = cz + 32; z <= cz + 38; z += 3) {
+    T.box(cx - 31, L + 1, z, cx - 29, L + 1, z, B.PLANKS);
+    T.box(cx - 27, L + 1, z, cx - 25, L + 1, z, B.PLANKS);
+  }
+  T.box(cx - 30, L + 1, cz + 42, cx - 26, L + 1, cz + 42, B.WHITEWASH); // altar
+  // Famous spiral staircase in the south-east corner!
+  const spiral = [
+    [cx - 26, L + 1, cz + 41], [cx - 25, L + 2, cz + 41], [cx - 25, L + 3, cz + 42],
+    [cx - 26, L + 4, cz + 43], [cx - 27, L + 5, cz + 42],
+  ];
+  for (const [sx, sy, sz] of spiral) T.set(sx, sy, sz, B.PLANKS);
+
+  // 5. The "Oldest House" (cx+32..cx+37, cz+30..cz+39, door at cx+34, cz+30)
+  T.box(cx + 33, L + 1, cz + 35, cx + 36, L + 3, cz + 35, B.ADOBE); // two-room divider wall
+  T.box(cx + 34, L + 1, cz + 35, cx + 34, L + 2, cz + 35, 0);       // interior doorway
+  T.set(cx + 36, L + 1, cz + 33, B.PLANKS);
+  T.set(cx + 36, L + 2, cz + 33, B.LANTERN);
+  T.set(cx + 35, L + 1, cz + 38, B.HAY);
+
+  // 6. Cathedral of St. Francis (under construction: scaffolding + stone blocks)
+  T.box(cx + 42, L + 1, cz - 6, cx + 44, L + 2, cz - 2, B.SANDSTONE); // unfinished altar
+  T.set(cx + 35, L + 1, cz - 8, B.SANDSTONE);
+  T.set(cx + 36, L + 1, cz - 8, B.PLANKS);
+  T.set(cx + 35, L + 2, cz - 8, B.LANTERN);
+
+  // 7. Rebuilt Blacksmith (stage >= 3: cx+26..cx+34, cz+14..cz+20)
+  if (st >= 3) {
+    T.set(cx + 30, L + 1, cz + 17, B.VAULT_STEEL);                 // iron anvil
+    T.set(cx + 28, L + 1, cz + 16, B.WATER);                       // quench bucket
+    shopSpot(cx + 30, L + 1, cz + 17, "blacksmith", "Santa Fe Blacksmith");
+  }
+
+  // 8. Rebuilt Bakery (stage >= 4: cx-26..cx-18, cz-18..cz-10)
+  if (st >= 4) {
+    T.box(cx - 25, L + 1, cz - 17, cx - 19, L + 1, cz - 17, B.PLANKS); // back shelf
+    T.box(cx - 25, L + 2, cz - 17, cx - 19, L + 2, cz - 17, B.HAY);    // fresh loaves
+    T.box(cx - 24, L + 1, cz - 14, cx - 20, L + 1, cz - 14, B.WEATHERED); // counter
+    T.set(cx - 24, L + 2, cz - 14, B.LANTERN);
+    for (let x = cx - 24; x <= cx - 20; x++) shopSpot(x, L + 1, cz - 14, "bakery", "Santa Fe Bakery");
+  }
+}
 const SIGNS = new Map(), CHEY_SIGNS = ["HOTEL", "TELEGRAPH", "BANK", "UNION SALOON", "LAND OFFICE", "DRY GOODS", "BOOTS & SADDLES", "NEWSPAPER", "OPERA HOUSE", "DRUGSTORE", "GRAND HOTEL", "MERCANTILE", "BARBER", "BAKERY"];
 function addSign(x, y, z, face, text, w, h) { if (!text) return; addDecal(x, y, z, face, w, h, (g, c) => {
   g.fillStyle = "#6a4626"; g.fillRect(0, 0, c.width, c.height); for (let yy = 0; yy < c.height; yy += 12) { g.fillStyle = yy % 24 ? "#7a5430" : "#6e4a28"; g.fillRect(0, yy, c.width, 11); }
@@ -189,6 +356,7 @@ function buildSantaFe() {
     if (st >= 5) { // festival lanterns strung across the plaza
       for (let k = -18; k <= 18; k += 3) { T.set(cx + k, L + 7, cz - 18, B.LANTERN); T.set(cx + k, L + 7, cz + 18, B.LANTERN); T.set(cx - 18, L + 7, cz + k, B.LANTERN); T.set(cx + 18, L + 7, cz + k, B.LANTERN); }
       for (const [a, b] of [[-18, -18], [18, -18], [-18, 18], [18, 18]]) T.box(cx + a, L + 1, cz + b, cx + a, L + 6, cz + b, B.LOG); }
+    furnishSantaFe(T, cx, cz, L, st);
   }); }
 
 // ---------- TOMBSTONE (Arizona) ----------
@@ -209,7 +377,7 @@ function buildTombstone() {
     const T = tb(ctx), R = rng(1879);
     T.box(cx - 46, L, cz - 6, cx + 46, L, cz + 6, B.SAND);                                    // Allen Street
     T.boardwalk(cx - 44, cz - 9, cx + 44, cz - 7, L, L + 4); T.boardwalk(cx - 44, cz + 7, cx + 44, cz + 9, L, L + 4);
-    const NORTH = { [-44]: ["GENERAL STORE", "store"], [-36]: ["SHERIFF", "sheriff"], [-20]: ["BARBER"], [4]: ["ASSAY OFFICE", "bank"], [12]: ["GUNSMITH", "store"], [20]: ["DRY GOODS", "store"] };
+    const NORTH = { [-44]: ["GENERAL STORE", "store"], [-36]: ["SHERIFF", "sheriff"], [-20]: ["BARBER", "barber"], [4]: ["ASSAY OFFICE", "bank"], [12]: ["GUNSMITH", "store"], [20]: ["DRY GOODS", "store"] };
     const SOUTH = { [-44]: ["TOMBSTONE EPITAPH", "store"], [-20]: ["DRUGSTORE", "store"], [-12]: ["SALOON", "saloon"], [-4]: ["POST OFFICE", "store"], [4]: ["MERCANTILE", "store"], [28]: ["LIVERY", "livery"] };
     for (let x = cx - 44; x < cx + 40; x += 8) {                                              // false-front shops on both sides, each with a painted sign
       const walls = [B.WEATHERED, B.RED_PAINT, B.BLUE_PAINT, B.WHITEWASH, B.ADOBE, B.WEATHERED], o = x - cx, n = NORTH[o] || [], s = SOUTH[o] || [];
@@ -302,6 +470,7 @@ function buildCheyenne() {
         T.box(back + dir * 4, L + 1, z + 2, back + dir * 4, L + 1, z + 2, B.SANDSTONE); T.set(mx + dir, L + 1, z + 2, B.SANDSTONE);              // marble-top tables
         T.box(mx, L + hh - 1, z + 3, mx, L + hh, z + 3, B.FENCE); for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) T.set(mx + a, L + hh - 2, z + 3 + b, B.LANTERN); // lantern chandelier
         T.set(fx, L + 1, z + 3, B.SALOON_DOOR); }
+      else furnishCheyenneShop(T, nm, x0, x1, z, z + 7, L, hh, side);
       T.box(fx, L + hh + 1, z, fx, L + hh + 1, z + 7, B.SANDSTONE);
       for (let y = L + 4; y < L + hh; y += 3) for (let zz = z + 1; zz < z + 7; zz += 2) T.set(fx, y, zz, B.GLASS); }
     // Union Pacific Depot: sandstone hall + clock tower
