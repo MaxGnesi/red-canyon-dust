@@ -120,17 +120,19 @@ function bubbleSprite(text) {
   const c = document.createElement("canvas"), g = c.getContext("2d"); g.font = "28px Georgia, serif";
   const words = text.split(" "), lines = []; let ln = "";
   for (const w of words) { const t = ln ? ln + " " + w : w; if (g.measureText(t).width > 460 && ln) { lines.push(ln); ln = w; } else ln = t; } if (ln) lines.push(ln);
-  const W = Math.min(500, Math.max(...lines.map(l => g.measureText(l).width)) + 40), Hh = lines.length * 34 + 34; c.width = W; c.height = Hh + 18;
+  const W = Math.min(500, Math.max(...lines.map(l => g.measureText(l).width)) + 40), Hh = lines.length * 34 + 34; c.width = W * 2; c.height = (Hh + 18) * 2; g.scale(2, 2);
   g.fillStyle = "rgba(255,248,230,0.95)"; g.strokeStyle = "#7a4a1a"; g.lineWidth = 4;
   g.beginPath(); g.roundRect(3, 3, W - 6, Hh - 6, 16); g.fill(); g.stroke();
   g.beginPath(); g.moveTo(W / 2 - 12, Hh - 4); g.lineTo(W / 2, Hh + 14); g.lineTo(W / 2 + 12, Hh - 4); g.fill();
   g.fillStyle = "#3a2210"; g.font = "28px Georgia, serif"; g.textAlign = "center"; lines.forEach((l, i) => g.fillText(l, W / 2, 44 + i * 34));
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, fog: false })); s.renderOrder = 20; s.scale.set(W / 150, (Hh + 18) / 150, 1); s.center.set(0.5, 0); return s; }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, fog: false })); s.renderOrder = 20; s.scale.set(W / 150, (Hh + 18) / 150, 1); s.userData.base = [W / 150, (Hh + 18) / 150]; s.center.set(0.5, 0); return s; }
 function say(e, text, secs = 6) {
   if (e.bubble) { e.mesh.g.remove(e.bubble); e.bubble.material.map.dispose(); e.bubble.material.dispose(); }
   const b = bubbleSprite(text); b.position.y = e.bubbleY || 2.3; e.mesh.g.add(b); e.bubble = b; e.bubbleT = secs; SFX.click(); }
-function tickBubble(e, dt) { if (e.bubble && (e.bubbleT -= dt) <= 0) { e.mesh.g.remove(e.bubble); e.bubble.material.map.dispose(); e.bubble.material.dispose(); e.bubble = null; } }
+function tickBubble(e, dt) { if (e.bubble && (e.bubbleT -= dt) <= 0) { e.mesh.g.remove(e.bubble); e.bubble.material.map.dispose(); e.bubble.material.dispose(); e.bubble = null; }
+  if (e.bubble && e.bubble.userData.base) { const d = G.camera.position.distanceTo(e.mesh.g.position), k = clamp(d / 4.5, 1, 3.6) / (e.mesh.g.scale.x || 1), b = e.bubble.userData.base; // grow with distance so it stays readable
+    e.bubble.scale.set(b[0] * k, b[1] * k, 1); } }
 
 // ---------- Props held in the right hand ----------
 function personMesh(c, prop) { const g = buildCharacter(c); if (prop !== undefined) g.userData.armR.add(boxMesh(0.12, 0.42, 0.3, prop, 0, -0.7, -0.15)); return g; }
