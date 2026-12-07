@@ -2,7 +2,24 @@
 
 A sunny voxel Wild West adventure for kids and teens. Ride across a frontier inspired by four real Old West places — **Virginia City & Yellowstone (Montana)**, **Cheyenne (Wyoming)**, **Tombstone (Arizona)** and **Santa Fe (New Mexico)** — as the masked hero the Canyon Mask. Tame mustangs, rope stubborn longhorns, ride in the rodeo, fill your field journal with real animals, camp under the stars, and rebuild Santa Fe with the gold you earn.
 
-It runs in the browser with no install and no build step: open `index.html` (double-click works too), or host the folder on GitHub Pages or itch.io.
+![Riding with wild mustangs](screenshots/mustangs.jpg)
+
+## Play
+
+**▶ Play it here: https://maxgnesi.github.io/red-canyon-dust/** (also on itch.io: https://birchcorp-1234.itch.io/red-canyon-dust)
+
+**On an iPhone or iPad:** open the link in Safari, tap Share → **Add to Home Screen**. The game gets its own 🤠 icon and opens full screen like an app. **On Android:** Chrome → ⋮ → **Install app**.
+
+It runs in the browser with no install and no build step: open `index.html` (double-click works too), or host the folder on GitHub Pages or itch.io. The game saves by itself in your browser.
+
+| | |
+|---|---|
+| ![Bull riding at the rodeo](screenshots/rodeo_bull.jpg) | ![A quick-draw on Main Street](screenshots/quickdraw.jpg) |
+| ![Tombstone, Arizona](screenshots/tombstone.jpg) | ![The bank heist](screenshots/bank_heist.jpg) |
+| ![Santa Fe, New Mexico](screenshots/santafe.jpg) | ![Virginia City, Montana](screenshots/virginia_city.jpg) |
+| ![A train on the trestle at sunset](screenshots/sunset_trestle.jpg) | ![Cover](screenshots/cover.jpg) |
+
+**More of my games:** 🌸 [Sakura Ancient World](https://birchcorp-1234.itch.io/sakuraworld) · 🚀 [Spacetime Pilot](https://birchcorp-1234.itch.io/spacetime-pilot)
 
 ## How to play
 
