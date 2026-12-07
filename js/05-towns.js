@@ -44,7 +44,7 @@ function tb(ctx) {
       T.walls(x0, L + 1, z0, x1, L + hgt, z1, wall); T.box(x0, L + hgt + 1, z0, x1, L + hgt + 1, z1, roof);
       if (o.parapet) T.walls(x0, L + hgt + 2, z0, x1, L + hgt + 2, z1, wall);
       const [dx, dz] = o.door || [Math.round((x0 + x1) / 2), z1];
-      T.box(dx, L + 1, dz, dx, L + 2, dz, 0); if (o.doorColor) { /* painted door frame */ T.set(dx, L + 3, dz, o.doorColor); }
+      T.box(dx, L + 1, dz, dx, L + 3, dz, 0); if (o.doorColor && hgt >= 4) { /* painted door frame */ T.set(dx, L + 4, dz, o.doorColor); } // doors are 3 tall: people are 2+ blocks with their hats
       if (o.windows !== false) for (let x = x0 + 2; x < x1 - 1; x += 3) if (Math.abs(x - dx) > 1) { T.set(x, L + 2, z0, B.GLASS); T.set(x, L + 2, z1, o.boarded ? B.PLANKS : B.GLASS); }
       if (o.vigas) for (let x = x0 + 1; x < x1; x += 2) { T.set(x, L + hgt, z0 - 1, B.LOG); T.set(x, L + hgt, z1 + 1, B.LOG); } // roof beams poking out
       if (o.lantern) { if (dz === z0 || dz === z1) T.set(dx + 1, L + 3, dz + (dz === z1 ? 1 : -1), B.LANTERN); else T.set(dx + (dx === x1 ? 1 : -1), L + 3, dz + 1, B.LANTERN); }
@@ -244,7 +244,7 @@ function furnishSantaFe(T, cx, cz, L, st) {
 
   // 5. The "Oldest House" (cx+32..cx+37, cz+30..cz+39, door at cx+34, cz+30)
   T.box(cx + 33, L + 1, cz + 35, cx + 36, L + 3, cz + 35, B.ADOBE); // two-room divider wall
-  T.box(cx + 34, L + 1, cz + 35, cx + 34, L + 2, cz + 35, 0);       // interior doorway
+  T.box(cx + 34, L + 1, cz + 35, cx + 34, L + 3, cz + 35, 0);       // interior doorway
   T.set(cx + 36, L + 1, cz + 33, B.PLANKS);
   T.set(cx + 36, L + 2, cz + 33, B.LANTERN);
   T.set(cx + 35, L + 1, cz + 38, B.HAY);
@@ -601,7 +601,7 @@ function church(T, x0, z0, x1, z1, L, wall, roof, o) {
   T.box(mx, L + 3, back, mx, L + 5, back, B.GLASS);                                                                                                // window behind the altar
   if (o.tower) { const tw = o.towerW || 1, tz0 = front + out, tz1 = front + out * (tw * 2 + 1), th = o.tower, tc = front + out * (tw + 1);                                                                    // bell tower in front of the door
     T.walls(mx - tw, L + 1, Math.min(tz0, tz1), mx + tw, L + th, Math.max(tz0, tz1), o.towerWall || wall);
-    T.box(mx, L + 1, tz0, mx, L + 2, tz1, 0); T.box(mx, L + 1, front, mx, L + 2, front, 0);                                                     // walk-through door
+    T.box(mx, L + 1, tz0, mx, L + 3, tz1, 0); T.box(mx, L + 1, front, mx, L + 3, front, 0);                                                     // walk-through door
     T.box(mx - tw, L + th - 2, tz0, mx + tw, L + th - 1, tz1, 0); for (const [a, b] of [[-tw, tz0], [tw, tz0], [-tw, tz1], [tw, tz1]]) T.box(mx + a, L + th - 2, b, mx + a, L + th - 1, b, o.towerWall || wall);
     if (tw > 1) T.box(mx, L + th - 7, tz1, mx, L + th - 5, tz1, B.GLASS);                                                                            // tall window in the tower face // open belfry, corner posts
     T.set(mx, L + th - 1, tc, B.GOLD_BLOCK);                                                                                           // the bell
