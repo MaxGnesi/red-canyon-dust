@@ -40,6 +40,11 @@ const TRAPS = {
     foes: t => [["Rooftop Rufus", 0, t.cx - 16.5, t.cz - 10.5, t.cz - 10], ["Shingle Sam", 1, t.cx + 7.5, t.cz - 10.5, t.cz - 10], ["Gutter Gert", 2, t.cx - 0.5, t.cz + 11.5, t.cz + 10]],
     thanks: "🎉 You cleared the rooftops! The deputy tips his hat and the townsfolk chip in 6 gold. \"Allen Street's safe again, partner!\"" },
 };
+// Sakura-style defeat: the enemy falls over, then bursts into a shower of blocky bits (no blood). Bosses get fireworks too.
+function defeatBurst(x, y, z, boss) { const C = [[255, 213, 74], [255, 90, 168], [90, 208, 255], [240, 240, 240]];
+  burst(x, y + 1, z, [200, 160, 110], 18, 4, 1); burst(x, y + 1, z, [240, 240, 240], 14, 3, 1); SFX.poof();
+  if (boss) { SFX.fanfare(); for (let i = 0; i < 5; i++) setTimeout(() => burst(x, y + 2, z, C[i % 3], 24, 5, 1), i * 200); } }
+function fallOver(e, k) { e.mesh.g.rotation.z = Math.min(1, k) * 1.5; } // tip over sideways
 let SHOP = null; const EGGS = [], SHOP_CD = {}, SHOP_WARNED = {};
 function trapTown(k) { const T = TRAPS[k]; return TOWNS.find(t => t.key === (T && T.town || k)); }
 function shopDiscount(town) { return G.shops[town] ? 0.75 : 1; }
@@ -154,7 +159,7 @@ function updateShops(dt) {
     return; }
   const S = SHOP, t = S.town, wdt = worldDt(dt); S.t += dt; updateEggs(wdt);
   for (const e of [...S.foes, S.hostage]) if (e && !e.gone) tickBubble(e, dt);
-  if (S.phase === "won") { for (const e of S.foes) if (!e.gone && (e.leaveT -= dt) <= 0) { removeEntity(e); burst(e.pos.x, e.pos.y + 1, e.pos.z, [230, 230, 230], 14, 2); }
+  if (S.phase === "won") { for (const e of S.foes) if (!e.gone && (e.leaveT -= dt) <= 0) { defeatBurst(e.pos.x, e.mesh.g.position.y, e.pos.z, false); removeEntity(e); }
     if (S.t > 4) { if (S.hostage && !S.hostage.gone) removeEntity(S.hostage); if (S.horse) G.scene.remove(S.horse.g); SHOP = null; } return; }
   const [dx, dz] = S.T.door(t);
   if (S.phase !== "chase" && Math.hypot(P.pos.x - dx, P.pos.z - dz) > (S.T.leash || 30)) { endShopTrap(false, S.T.raid ? "🏃 You rode away and the rooftop gang scattered. They'll be back!" : "🏃 You slipped away from the trouble. The outlaws are still in there: come back when you're ready!"); return; }
@@ -163,6 +168,8 @@ function updateShops(dt) {
   // outlaws
   for (const e of S.foes) { if (e.gone) continue; const u = e.mesh.g.userData; e.t -= wdt;
     const ddx = P.pos.x - e.pos.x, ddz = P.pos.z - e.pos.z, dist = Math.hypot(ddx, ddz), smoke = inSmoke(e.pos.x, e.pos.y + 1, e.pos.z) || inSmoke(P.pos.x, P.pos.y + 1, P.pos.z);
+    if ((e.state === "tied" || e.state === "gaveup") && (e.downT = (e.downT || 0) + dt) > 1.2) { fallOver(e, (e.downT - 1.2) * 3);
+      if (e.downT > 1.8) { defeatBurst(e.pos.x, e.mesh.g.position.y, e.pos.z, false); addGold(2, e.pos.x, e.mesh.g.position.y + 1, e.pos.z); removeEntity(e); } continue; }
     if (e.state === "tied") { e.mesh.g.position.y = e.pos.y + Math.abs(Math.sin(G.clock * 6)) * 0.15; legSwing(u, 0); u.armL.rotation.x = u.armR.rotation.x = 0; continue; }
     if (e.state === "gaveup") { u.armL.rotation.set(3.0, 0, 0.3); u.armR.rotation.set(3.0, 0, -0.3); legSwing(u, 0); u.armL.rotation.x = u.armR.rotation.x = 3.0; e.mesh.g.position.copy(e.pos); continue; }
     if (e.state === "hidden") continue;

@@ -2,7 +2,7 @@
 // 11e-finale.js — Act 4: Frontier Days → Baron Ironjaw's armoured engine (3 phases) → the Golden Spike, fireworks and free train travel.
 // Phase 1: blow the 3 armour plates off with TNT (plant it while the engine vents after a steam blast); smoke hides you from steam and brass-hat guards.
 // Phase 2: the engine overheats. Lasso the glowing pressure valve and win the rodeo-style tug to blow the hatch.
-// Phase 3: the Baron jumps down swinging a golden cane. Dead Eye + pop-revolver: monocle, cane, then his top hat. He flees on a handcar.
+// Phase 3: the Baron jumps down swinging a golden cane. Dead Eye + pop-revolver: monocle, cane, then his top hat. He topples and bursts, Sakura-style.
 
 G.act4 = { fight: 0, shields: [1, 1, 1], baron: false, spike: false, hammer: 0, marshal: false, cheered: {} };
 const FIN = { on: false, eng: null, guards: [], baron: null, cyc: 0, state: "roll", stT: 0, tug: null, rope: null, flee: null, s: 0, spikeMesh: null, fest: 0 };
@@ -68,18 +68,20 @@ function spawnBaronFoot() { const c = finPose(), g = FIN.eng.userData.baron; FIN
   say(e, "ENOUGH! Nobody wrecks MY engine! Have a taste of my golden cane!", 3); G.deadEye = 1; refreshHud();
   tip("🎩 The Baron jumped down! He blocks normal shots with his cane. Press X for Dead Eye, then pop him with the revolver (3 hits)!"); }
 function baronShot(e) {
-  if (e.stagger > 0 || FIN.flee) return;
+  if (e.stagger > 0 || FIN.flee || e.down !== undefined) return;
   if (!G.deadEyeOn) { say(e, ["Ha! Too slow! I block bullets with my CANE!", "Missed me! Tremendous reflexes, believe me!"][e.hits % 2], 1.6); SFX.twang(); if (!FIN.toldDE) { FIN.toldDE = true; tip("🎯 Press X (🎯 on touch) for Dead Eye first: he's too quick for normal shots!"); } return; }
   e.hits++; e.stagger = 1.4; e.state = "chase"; G.deadEye = Math.min(1, G.deadEye + 0.25); const u = e.mesh.g.userData;
   if (e.hits === 1) { burst(e.pos.x, e.pos.y + 3, e.pos.z, [255, 214, 70], 14, 3); say(e, "My MONOCLE! That was solid gold!", 2); }
   if (e.hits === 2) { if (u.cane) { u.armR.remove(u.cane); u.cane = null; } burst(e.pos.x, e.pos.y + 1.8, e.pos.z, [255, 214, 70], 20, 4); say(e, "My CANE! Fine... I'll flatten you with my BELLY!", 2.2); }
   if (e.hits >= 3) { u.hat.visible = false; tossHat(e.pos.x, e.pos.y + 3.4, e.pos.z, 0x18181c); for (let i = 0; i < 3; i++) burst(e.pos.x, e.pos.y + 3.1, e.pos.z, [240, 122, 30], 30, 4, 2);
-    u.head.scale.set(1.12, 1.2, 1.12); SFX.cheer(); say(e, "MY HAT! My beautiful HAIR! This is a DISASTER!", 3); startFlee(); } }
+    u.head.scale.set(1.12, 1.2, 1.12); SFX.cheer(); say(e, "MY HAT! My beautiful HAIR! This is a DISASTER! Nooo...!", 3); e.down = 0; } }
 function startFlee() { const N = TRACK.samples.length, c = sampleAt(FIN.s - 30), car = new THREE.Group();
   car.add(boxMesh(2.2, 0.2, 2.2, 0x5a4026, 0, 0.6, 0), boxMesh(0.2, 1.0, 0.2, 0x1e1e22, 0, 1.2, 0), boxMesh(1.6, 0.1, 0.12, 0x1e1e22, 0, 1.7, 0));
   for (const z of [-0.7, 0.7]) car.add(axleMesh(0.3, z, 0x2a2a2e, 0x55585e));
   car.position.set(c.x, c.y, c.z); G.scene.add(car); FIN.flee = { car, s: (FIN.s - 30 + N) % N, t: 0, onCar: false }; }
 function updateBaronFoot(dt) { const e = FIN.baron; if (!e || e.gone) return; const u = e.mesh.g.userData; tickBubble(e, dt); e.stagger -= dt;
+  if (e.down !== undefined) { e.down += dt; legSwing(u, 0); e.mesh.g.rotation.z = Math.min(1.5, Math.max(0, e.down - 1) * 2.5); // he wobbles, topples, then bursts like a Sakura boss
+    if (e.down > 2) { defeatBurst(e.pos.x, e.pos.y, e.pos.z, true); addGold(25, e.pos.x, e.pos.y + 1, e.pos.z); removeEntity(e); FIN.baron = null; finaleWon(); } return; }
   if (FIN.flee) { const F = FIN.flee, c = sampleAt(F.s);
     if (!F.onCar) { const dx = c.x - e.pos.x, dz = c.z - e.pos.z, d = Math.hypot(dx, dz); e.yaw = Math.atan2(-dx, -dz); legSwing(u, Math.sin(G.clock * 14) * 0.8);
       if (d > 0.6) { e.pos.x += dx / d * 6 * dt; e.pos.z += dz / d * 6 * dt; e.pos.y = Math.max(surfaceY(Math.floor(e.pos.x), Math.floor(e.pos.z)), d < 3 ? c.y + 0.7 : 0); }

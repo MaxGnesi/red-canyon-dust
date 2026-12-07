@@ -179,7 +179,7 @@ function ranchShot(e) {
   bossHit(e); }
 function bossHit(b) {
   b.hits++; SFX.rope(); burst(b.pos.x, b.pos.y + 1.5, b.pos.z, [255, 220, 120], 14, 3);
-  if (b.hits >= 3) { b.state = "beaten"; b.t = 3.2; say(b, BOSSES[b.bossKey].lose, 4); return; }
+  if (b.hits >= 3) { b.state = "beaten"; b.t = 2.2; say(b, BOSSES[b.bossKey].lose, 4); return; }
   b.state = "recover"; b.t = 1.2; say(b, ["Ow! Lucky shot! Now I'm MAD!", "Hey! That's two! No more Mr. Nice Bandit!"][b.hits - 1] || "Ow!", 2);
   if (b.bossKey === "vance") b.lapDir = -(b.lapDir || 1);
   const ramp = { pete: ["⚡ Pete's riled up: he throws TWO ropes now!", "⚡ Pete spins faster: get moving the moment he starts!"], dan: ["⚡ Dan lobs two barrels at once now!", "⚡ Three barrels at once! Find the gap between the red rings!"],
@@ -220,7 +220,7 @@ function bossAI(b, dt) {
   const r = RF.r, B0 = BOSSES[b.bossKey], dx = P.pos.x - b.pos.x, dz = P.pos.z - b.pos.z, d = Math.hypot(dx, dz), u = b.person.userData, face = Math.atan2(-dx, -dz);
   b.t -= dt; let moving = 0;
   if (b.state === "wait") { b.yaw = face; if (RF.cronies.every(c => c.gone)) { b.state = "walk"; b.t = 2; say(b, B0.intro, 4); toast(`🤠 ${B0.name}: showdown! 💡 ${B0.hint}`); } }
-  else if (b.state === "beaten") { b.pos.y = r.L + 1 + Math.abs(Math.sin(G.clock * 8)) * 0.5; b.yaw += dt * 3; if (b.t <= 0) { burst(b.pos.x, b.pos.y + 1, b.pos.z, [240, 240, 240], 30, 3); SFX.poof(); winRanch(); endRanchFight(); return; } }
+  else if (b.state === "beaten") { b.person.rotation.z = Math.min(1.5, (2.2 - b.t) * 1.2); if (b.t <= 0) { defeatBurst(b.pos.x, b.pos.y, b.pos.z, true); winRanch(); endRanchFight(); return; } } // falls over, then bursts like a Sakura boss
   else if (b.bossKey === "pete") { // lasso spin (tell) → loop flies at where you were standing → reels in (open)
     if (b.state === "walk" || b.state === "recover") { const a = Math.atan2(b.pos.x - P.pos.x, b.pos.z - P.pos.z) + dt * 0.6, R = 8; const tx = P.pos.x + Math.sin(a) * R, tz = P.pos.z + Math.cos(a) * R;
       moveToward(b, tx, tz, 4 + b.hits, dt); moving = 4; if (b.t <= 0) { b.state = "tell"; b.t = b.hits >= 2 ? 0.95 : 1.4; SFX.lasso(); } }
