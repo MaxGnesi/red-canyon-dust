@@ -29,7 +29,7 @@ Pick one of four heroes (Cody, Mateo, Rosa or Juniper), then follow the ⭐ stor
 
 **Things to do**
 - **Tame a horse.** Climb onto a wild mustang or burro and hold on while it bucks. Buy a quarter horse in Santa Fe once the stable is rebuilt.
-- **Frontier Jobs** from any 📋 Town Board: Mustang Roundup, the Great Cow Roundup, the three-round Cheyenne Rodeo (balance meter: bronco → stallion → El Diablo the bull), the Naturalists' Society, *That's Not a Cow Bone!*, Varmint Trouble, Silver for the Town, Count the Herd.
+- **Frontier Jobs** from any 📋 Town Board: Mustang Roundup, the Great Cow Roundup, the Act 2 bank heist in Tombstone (guards, vault dial, posse), the three-round Cheyenne Rodeo (balance meter: bronco → stallion → El Diablo the bull), the Naturalists' Society, *That's Not a Cow Bone!*, Varmint Trouble, Silver for the Town, Count the Herd.
 - **The Trading Post** on each Town Board: sell pelts, hides, antlers, fossils and turquoise, and buy building blocks.
 - **Rebuild Santa Fe** in five stages: water tower, stable, blacksmith, bakery, then the plaza festival with fireworks.
 - **Meet the folk.** Click townsfolk, cowboys, Pony Express riders, prospectors and wagon drivers for history facts and rumours. The travelling peddler buys and sells on the trail. A ❗ on the minimap means a wagon needs a hero.

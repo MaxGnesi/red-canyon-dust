@@ -6,7 +6,8 @@
 G.input = { fwd: 0, strafe: 0, jump: false, run: false, act: false, dismount: false };
 G.uiOpen = false; G.autoJump = false; G.actHeld = 0;
 const keys = {};
-const TOOLS = { pick: { icon: "⛏️", name: "Pickaxe" }, lasso: { icon: "🪢", name: "Lasso" }, rifle: { icon: "🎯", name: "Repeater rifle" }, spyglass: { icon: "🔭", name: "Spyglass" }, camp: { icon: "⛺", name: "Camp kit" }, pan: { icon: "🥘", name: "Gold pan" } };
+const TOOLS = { pick: { icon: "⛏️", name: "Pickaxe" }, lasso: { icon: "🪢", name: "Lasso" }, rifle: { icon: "🎯", name: "Repeater rifle" }, spyglass: { icon: "🔭", name: "Spyglass" }, camp: { icon: "⛺", name: "Camp kit" }, pan: { icon: "🥘", name: "Gold pan" },
+  revolver: { icon: "🔫", name: "Pop-revolver (X: Dead Eye)" }, tnt: { icon: "🧨", name: "Cartoon TNT" }, smoke: { icon: "💨", name: "Smoke bomb" } };
 function heldItem() { const it = G.hotbar[G.slot]; return it === undefined ? null : it; }
 
 // ---------- Toasts & tips ----------
@@ -45,7 +46,7 @@ function refreshHotbar() {
   const el = $("hotbar"); el.innerHTML = "";
   G.hotbar.forEach((it, i) => { const d = document.createElement("div"); d.className = "slot" + (i === G.slot ? " sel" : "");
     if (typeof it === "number") { d.innerHTML = `<img src="${blockIcon(it, 32)}"><b>${G.inv[it] || 0}</b>`; d.title = BLOCK[it].name; }
-    else if (it && TOOLS[it]) { d.innerHTML = `<span>${TOOLS[it].icon}</span>`; d.title = TOOLS[it].name; }
+    else if (it && TOOLS[it]) { d.innerHTML = `<span>${TOOLS[it].icon}</span>${typeof G.kit?.[it] === "number" ? `<b>${G.kit[it]}</b>` : ""}`; d.title = TOOLS[it].name; }
     d.onpointerdown = ev => { ev.stopPropagation(); selectSlot(i); }; el.appendChild(d); });
   const it = heldItem(); $("held").textContent = typeof it === "number" ? BLOCK[it].name : it ? TOOLS[it].name : ""; }
 function selectSlot(i) { G.slot = (i + G.hotbar.length) % G.hotbar.length; refreshHotbar(); SFX.click();
@@ -77,7 +78,8 @@ addEventListener("keydown", e => {
   if (e.code === "Escape" || e.code === "KeyP" || e.code === "KeyH") { pauseGame(); return; }
   keys[e.code] = true;
   if (e.code === "KeyW" && !e.repeat) { const t = performance.now(); if (t - lastW < 280) G.runToggle = true; lastW = t; }
-  if (e.code.startsWith("Digit")) { const n = +e.code.slice(5); if (n >= 1 && n <= G.hotbar.length) selectSlot(n - 1); }
+  if (e.code.startsWith("Digit") || e.code === "Minus" || e.code === "Equal") { const n = e.code === "Minus" ? 11 : e.code === "Equal" ? 12 : +e.code.slice(5) || 10; if (n >= 1 && n <= G.hotbar.length) selectSlot(n - 1); }
+  if (e.code === "KeyX") toggleDeadEye();
   if (e.code === "ShiftLeft" || e.code === "ShiftRight") { if (P.riding) G.input.dismount = true; }
   if (e.code === "KeyE") openInventory();
   if (e.code === "KeyM") toggleMap();
@@ -123,9 +125,9 @@ function setupTouch() {
   btn("bJump", () => G.input.tjump = true, () => G.input.tjump = false);
   btn("bUse", () => secondaryAction());
   btn("bDown", () => { if (P.riding) G.input.dismount = true; });
-  btn("bWhistle", () => whistle());
+  btn("bWhistle", () => whistle()); btn("bDeadEye", () => toggleDeadEye());
   btn("bView", () => { G.view = G.view === 3 ? 1 : 3; });
-  btn("bMap", () => toggleMap()); btn("bInv", () => openInventory()); btn("bPause", () => pauseGame());
+  btn("bMap", () => toggleMap()); $("helpBtn").addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); openHelp(); }, { passive: false }); btn("bInv", () => openInventory()); btn("bPause", () => pauseGame());
   $("prompt").addEventListener("touchstart", e => { e.preventDefault(); readInfo(); }, { passive: false });
 }
 function tapAt(cx, cy) { // aim the camera ray at the tapped point for one smart action
@@ -145,7 +147,7 @@ function pollPad(dt) {
   if (pressed(7)) { G.input.act = true; actionDown(); } if (!b(7) && padPrev[7]) { G.input.act = false; actionUp(); }
   if (pressed(6)) secondaryAction(); if (pressed(1) && P.riding) G.input.dismount = true; if (pressed(3)) whistle(); if (pressed(2)) openInventory();
   if (pressed(4)) selectSlot(G.slot - 1); if (pressed(5)) selectSlot(G.slot + 1); if (pressed(9)) pauseGame(); if (pressed(12)) toggleMap(); if (pressed(13)) readInfo();
-  if (pressed(11)) G.view = G.view === 3 ? 1 : 3; if (pressed(10)) G.padRun = !G.padRun;
+  if (pressed(11)) G.view = G.view === 3 ? 1 : 3; if (pressed(10)) G.padRun = !G.padRun; if (pressed(14)) toggleDeadEye(); if (pressed(8)) openHelp("pad");
   const out = { fwd: -dz(gp.axes[1] || 0), strafe: dz(gp.axes[0] || 0), jump: b(0) };
   if (Math.hypot(out.fwd, out.strafe) < 0.2) G.padRun = false;
   for (let i = 0; i < 17; i++) padPrev[i] = b(i); return out; }
@@ -173,7 +175,8 @@ function buildMapImage(cb) { // the whole frontier at 1 pixel = MS blocks, paint
   step(); }
 const MAP_MARKS = () => [...TOWNS.map(t => ({ x: t.cx, z: t.cz, icon: REGIONS.find(r => r.key === t.region).icon, name: t.name })),
   { x: HIDEOUT.x, z: HIDEOUT.z, icon: "🏕️", name: "Canyon Hideout" }, { x: LM.yellow.cx, z: LM.yellow.cz, icon: "♨️", name: "Geyser basin" }, { x: LM.hell.cx, z: LM.hell.cz, icon: "🦖", name: "Hell Creek" },
-  ...RANCHES.map(r => ({ x: r.cx, z: r.cz, icon: cleared(r.key) ? "🏡" : "🏚️", name: r.name })), { x: LM.monument.cx, z: LM.monument.cz, icon: "🗿", name: "Monument buttes" }, { x: LM.tent.cx, z: LM.tent.cz, icon: "⛰️", name: "Tent Rocks" }, { x: LM.ghost.cx, z: LM.ghost.cz - 20, icon: "🏜️", name: "Striped cliffs" }];
+  ...RANCHES.map(r => ({ x: r.cx, z: r.cz, icon: cleared(r.key) ? "🏡" : "🏚️", name: r.name })), ...(GAP1.rails.length && !G.act2.gap1 ? [{ x: GAP1.x, z: GAP1.z, icon: "🪨", name: "Rockslide" }] : []),
+  { x: bankT().cx - 29, z: bankT().cz + 16, icon: G.act2.heistDone ? "🏦" : "💰", name: "Frontier Bank" }, { x: LM.monument.cx, z: LM.monument.cz, icon: "🗿", name: "Monument buttes" }, { x: LM.tent.cx, z: LM.tent.cz, icon: "⛰️", name: "Tent Rocks" }, { x: LM.ghost.cx, z: LM.ghost.cz - 20, icon: "🏜️", name: "Striped cliffs" }];
 function drawMinimap() {
   if (!mapCanvas) return; const c = $("minimap"), g = c.getContext("2d"), S = c.width, px = P.pos.x / MS, pz = P.pos.z / MS, half = 80 / MS;
   g.imageSmoothingEnabled = false; g.clearRect(0, 0, S, S); g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 2, 0, 6.29); g.clip();
@@ -210,11 +213,9 @@ function renderPause() {
       ${opt("autoJump", "Auto-jump", [[false, "Off"], [true, "On"]])}
       ${opt("sens", "Look speed", [[0.6, "Slow"], [1, "Normal"], [1.5, "Fast"]])}
     </div>
-    <div class="row2"><button id="bExport">💾 Back up my game</button><button id="bImport">📂 Load a backup</button><button id="bChar">🤠 Change hero</button><button id="bReset">🗑 Start over</button></div>
-    <div class="small controls">${G.touch ? "Left thumb: ride/walk (push far to gallop) · Right: look · tap things to use them · ⛏ hold to mine" :
-      "WASD move · double-tap W (or Ctrl) run/gallop · Space jump · Mouse look · Left click: smart action (hold to mine) · Right click: place/use · Shift: get off horse · R whistle · E saddlebag · M map · F read plaque · V camera · 1–9 hotbar · B music"}
-      <br>🎮 Left stick move (click to gallop) · Right stick look · A jump · B get off · ZR action · ZL place/use · Y whistle · X saddlebag · L/R hotbar · D-pad ↑ map ↓ read · R3 camera</div>`;
-  $("resume").onclick = resumeGame;
+    <div class="row2"><button id="bHelp">❓ How to play</button><button id="bExport">💾 Back up my game</button><button id="bImport">📂 Load a backup</button><button id="bChar">🤠 Change hero</button><button id="bReset">🗑 Start over</button></div>
+    <div class="small controls">All the controls for keyboard, controller and touch: <b>❓ How to play</b> (F1, or Select on a controller).</div>`;
+  $("resume").onclick = resumeGame; $("bHelp").onclick = () => { resumeGame(); openHelp(); };
   for (const s of $("pausebox").querySelectorAll("select")) s.onchange = () => { const k = s.dataset.set, v = s.value; G[k] = v === "true" ? true : v === "false" ? false : isNaN(+v) ? v : +v; G.saveDirty = true; if (k === "renderDist") applyRenderDist(); };
   $("bExport").onclick = exportSave; $("bImport").onclick = () => $("importFile").click();
   $("bChar").onclick = () => { $("pause").style.display = "none"; showTitle(true); };
@@ -228,3 +229,35 @@ function showTitle(changing) {
   $("playBtn").textContent = changing ? "✔ Ride on" : G.hasSave ? "▶ Continue the adventure" : "▶ Start the adventure";
   $("playBtn").onclick = () => { audioInit(); $("title").style.display = "none"; setCharacter(G.character); G.saveDirty = true;
     if (changing) { G.paused = false; G.uiOpen = false; if (!G.touch) lockPointer(); return; } startGame(); }; }
+
+// ---------- ❓ How to play: keyboard & mouse · controller · touch ----------
+const HELP = {
+  pc: { tab: "🖱️ Keyboard & mouse", groups: [
+    ["🚶 Moving", [["W A S D", "walk"], ["Mouse", "look around"], ["Space", "jump (or climb a ladder)"], ["Ctrl, or double-tap W", "run"], ["V", "first / third person camera"]]],
+    ["🐎 Riding", [["Left click a horse", "climb on (wild ones buck, hold on to tame them!)"], ["W + Ctrl", "gallop"], ["Shift", "get off"], ["R", "whistle for your horse"]]],
+    ["✋ Doing things", [["Left click", "the smart action: use the tool in your hand, talk, open things"], ["Hold left click", "mine a block (with the pickaxe or a block in hand)"], ["Right click", "place a block / use something"], ["F", "read a sign or plaque"]]],
+    ["🎒 Menus", [["1 – 9, 0, −, =", "pick a hotbar slot (or the mouse wheel, Q)"], ["E", "saddlebag (inventory)"], ["M", "big map"], ["Esc / P", "pause & settings"], ["F1 or ?", "this help"], ["B / N", "music / all sound on or off"]]],
+    ["🤠 Rodeo & heists", [["A / D", "lean against the bucking animal"], ["Space", "grip the horn as it leaps"], ["X", "Dead Eye slow motion (needs the pop-revolver)"], ["A / D + Space", "turn the vault dial, then try the number"]]],
+  ] },
+  pad: { tab: "🎮 Controller", groups: [
+    ["🚶 Moving", [["Left stick", "walk (click it to run / gallop)"], ["Right stick", "look around"], ["A", "jump (or climb a ladder)"], ["R3 (click right stick)", "first / third person camera"]]],
+    ["🐎 Riding", [["ZR / RT at a horse", "climb on"], ["B", "get off"], ["Y", "whistle for your horse"]]],
+    ["✋ Doing things", [["ZR / RT", "smart action (hold to mine)"], ["ZL / LT", "place a block / use something"], ["D-pad ↓", "read a sign or plaque"], ["D-pad ←", "Dead Eye slow motion"]]],
+    ["🎒 Menus", [["L / R (LB / RB)", "previous / next hotbar slot"], ["X", "saddlebag"], ["D-pad ↑", "big map"], ["Start / +", "pause & settings"], ["Select / −", "this help"], ["B", "close a menu"]]],
+    ["🤠 Rodeo & heists", [["Left stick ← →", "lean against the bucking animal"], ["A", "grip the horn as it leaps"]]],
+  ] },
+  touch: { tab: "📱 Touch", groups: [
+    ["🚶 Moving", [["Left thumb", "walk (push far to run / gallop)"], ["Right thumb", "look around"], ["⬆️", "jump"], ["👁", "camera"]]],
+    ["🐎 Riding", [["Tap a horse", "climb on"], ["🐎", "get off"], ["📣", "whistle for your horse"]]],
+    ["✋ Doing things", [["⛏", "smart action (hold to mine)"], ["✋", "place a block / use something"], ["Tap a sign", "read it"], ["🎯", "Dead Eye slow motion"]]],
+    ["🎒 Menus", [["Tap a hotbar slot", "pick it"], ["🎒 🗺️ ⏸", "saddlebag, map, pause"], ["❓", "this help"]]],
+  ] },
+};
+const HELP_TIPS = ["⭐ The yellow line at the top left always tells you what to do next.", "🧠 One smart button does the right thing: talk, open, tame, lasso, shoot, mine...", "🗺️ The map shows towns, ranches (🏚️ = Baron's gang), the rockslide 🪨 and the bank 💰.", "💾 The game saves by itself. Back it up from the pause menu."];
+function openHelp(which) {
+  const k = which || (G.pad ? "pad" : G.touch ? "touch" : "pc"), d = HELP[k];
+  let h = `<h2>❓ How to play</h2><div class="row2">${Object.entries(HELP).map(([key, v]) => `<button data-act="tab" data-k="${key}" ${key === k ? 'style="outline:3px solid #ffd36a"' : ""}>${v.tab}</button>`).join("")}</div>`;
+  h += `<div class="helpgrid">${d.groups.map(([title, rows]) => `<div><h3>${title}</h3>${rows.map(([key, what]) => `<div class="hrow"><kbd>${key}</kbd> ${what}</div>`).join("")}</div>`).join("")}</div>`;
+  h += `<h3>💡 Good to know</h3>${HELP_TIPS.map(t => `<div class="small">${t}</div>`).join("")}<button class="close" data-act="close">Got it! (Esc)</button>`;
+  openPanel(h, (act, key) => { if (act === "tab") openHelp(key); else closePanel(); }); }
+addEventListener("keydown", e => { if ((e.code === "F1" || e.code === "Slash") && G.started) { e.preventDefault(); if (G.uiOpen && $("panel").innerHTML.includes("How to play")) closePanel(); else if (!G.uiOpen) openHelp(); } });

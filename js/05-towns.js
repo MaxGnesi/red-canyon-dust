@@ -202,7 +202,8 @@ function buildTombstone() {
   info(cx - 30, L + 4, cz + 12, "Frontier Bank", "Baron Ironjaw keeps the town's stolen deeds in this vault... for now.");
   mon(cx + 30, L, cz - 28, cx + 44, L + 8, cz - 10, "Bird Cage Theatre", "Opened in 1881: a music hall where travelling performers sang and danced.");
   mon(cx - 36, L, cz - 40, cx - 26, L + 10, cz - 33, "O.K. Corral stable", "A livery stable, where people fed, rented and kept their horses.");
-  mon(cx - 36, L, cz + 10, cx - 22, L + 7, cz + 22, "Frontier Bank", "Baron Ironjaw's bank. Its walls are too strong to break... except, maybe, a cracked spot or the skylight?", [B.CRACKED_BRICK, B.GLASS]);
+  mon(cx - 36, L, cz + 10, cx - 22, L + 7, cz + 22, "Frontier Bank", "Baron Ironjaw's bank. Its walls are too strong to break... except, maybe, a cracked spot or the skylight?", [B.CRACKED_BRICK, B.GLASS, B.WEATHERED]);
+  info(cx - 3, L - 1, cz + 38, "Old boarded-up tunnel", "Miners say this old tunnel once ran west under the street... and caved in. Where did it go?");
   mon(cx - 2, L + 1, cz + 30, cx + 2, L + 10, cz + 34, "Mine headframe", "A tall wooden frame over a mine shaft, with a wheel to lift ore carts.");
   addFeature(cx - 50, cz - 40, cx + 50, cz + 60, ctx => {
     const T = tb(ctx), R = rng(1879);
@@ -219,10 +220,18 @@ function buildTombstone() {
     T.bigFront(cx + 12, cz + 10, cx + 26, cz + 22, L, cz + 10, B.WHITEWASH, B.BLUE_PAINT, "COSMOPOLITAN HOTEL", "hotel");
     // Frontier Bank (Phase 2 heist): brick, a cracked back wall, a glass skylight, solid floor over the mine
     T.house(cx - 36, cz + 10, cx - 22, cz + 22, L, 5, B.BRICK, B.BRICK, { door: [cx - 29, cz + 10], lantern: true }); addSign(cx - 28.5, L + 4.5, cz + 10, "nz", "FRONTIER BANK", 12, 1.1);
-    T.box(cx - 35, L + 1, cz + 14, cx - 25, L + 1, cz + 14, B.WEATHERED); T.box(cx - 35, L + 2, cz + 14, cx - 25, L + 3, cz + 14, B.IRON_BARS);       // teller cage (gap at the east end)
-    T.box(cx - 32, L + 6, cz + 14, cx - 26, L + 6, cz + 18, B.GLASS);                                                                      // the skylight (a heist weak spot)
-    T.walls(cx - 35, L + 1, cz + 17, cx - 29, L + 4, cz + 21, B.VAULT_STEEL); T.set(cx - 32, L + 2, cz + 17, B.VAULT_DOOR); T.set(cx - 32, L + 1, cz + 17, B.VAULT_STEEL);
-    T.box(cx - 33, L + 1, cz + 22, cx - 31, L + 3, cz + 22, B.CRACKED_BRICK); T.box(cx - 34, L + 1, cz + 18, cx - 30, L + 1, cz + 20, B.GOLD_BLOCK);
+    T.box(cx - 35, L + 1, cz + 14, cx - 25, L + 1, cz + 14, B.PLANKS); T.box(cx - 35, L + 2, cz + 14, cx - 25, L + 3, cz + 14, B.IRON_BARS);       // teller cage (gap at the east end)
+    T.box(cx - 28, L + 6, cz + 15, cx - 24, L + 6, cz + 19, B.GLASS);                                                                      // the skylight (a heist weak spot)
+    T.walls(cx - 35, L + 1, cz + 16, cx - 29, L + 4, cz + 21, B.VAULT_STEEL); T.box(cx - 35, L + 5, cz + 16, cx - 29, L + 5, cz + 21, B.VAULT_STEEL);   // the vault
+    T.set(cx - 32, L + 1, cz + 16, B.VAULT_DOOR); T.set(cx - 32, L + 2, cz + 16, B.VAULT_DOOR);                                                      // dial door (Act 2)
+    T.box(cx - 33, L + 1, cz + 21, cx - 31, L + 3, cz + 22, B.CRACKED_BRICK);                                                                         // cracked back wall: TNT goes through both layers
+    T.box(cx - 34, L + 1, cz + 17, cx - 34, L + 2, cz + 20, B.GOLD_BLOCK); T.box(cx - 30, L + 1, cz + 19, cx - 30, L + 1, cz + 20, B.GOLD_BLOCK);
+    T.set(cx - 32, L, cz + 18, B.WEATHERED);                                                                                                         // loose floorboard over the old tunnel
+    // the old collapsed mine tunnel: from the silver mine, west under the street, then north to a ladder under the vault
+    for (let x = cx - 32; x <= cx - 2; x++) { T.box(x, L - 4, cz + 38, x, L - 4, cz + 38, B.PLANKS); T.box(x, L - 3, cz + 38, x, L - 2, cz + 38, x <= cx - 18 && x >= cx - 24 ? (x % 2 ? B.GRAVEL : B.SAND) : 0); T.set(x, L - 1, cz + 38, x % 4 === 0 ? B.LOG : B.SANDSTONE); }
+    T.box(cx - 2, L - 3, cz + 38, cx - 2, L - 2, cz + 38, B.WEATHERED);                                                                             // boarded up on the mine side
+    for (let z = cz + 19; z <= cz + 37; z++) { T.set(cx - 32, L - 4, z, B.PLANKS); T.box(cx - 32, L - 3, z, cx - 32, L - 2, z, 0); T.set(cx - 32, L - 1, z, z % 4 === 0 ? B.LOG : B.SANDSTONE); }
+    T.set(cx - 32, L - 4, cz + 18, B.PLANKS); T.box(cx - 32, L - 3, cz + 18, cx - 32, L - 1, cz + 18, B.LADDER);
     T.set(cx - 22, L + 2, cz + 9, B.WANTED); T.set(cx - 22, L + 1, cz + 9, B.FENCE);
     // O.K. Corral: fenced yard with a barn
     T.box(cx - 36, L, cz - 36, cx - 12, L, cz - 26, B.DIRT); T.fenceRing(cx - 36, cz - 36, cx - 12, cz - 26, L + 1, (x, z) => z === cz - 26 && x >= cx - 24 && x <= cx - 22);
@@ -372,4 +381,4 @@ function buildLandmarks() {
   info(LM.dragoon.cx, terrain(LM.dragoon.cx, LM.dragoon.cz + 40).h + 2, LM.dragoon.cz + 40, "Dragoon Mountains", "Granite boulders piled into knobs. These mountains are the homeland of the Chiricahua Apache.");
 }
 
-function initTownsAndLandmarks() { buildSantaFe(); buildTombstone(); buildVirginia(); buildCheyenne(); buildHideout(); buildLandmarks(); buildRanches(); }
+function initTownsAndLandmarks() { buildSantaFe(); buildTombstone(); buildVirginia(); buildCheyenne(); buildHideout(); buildLandmarks(); buildRanches(); buildRockslide(); }

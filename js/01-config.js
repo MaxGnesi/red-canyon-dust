@@ -33,9 +33,9 @@ const B = {
   GOLD_ORE: 27, SILVER_ORE: 28, COAL_ORE: 29, TURQUOISE: 30, LEAVES: 31, FLOWER: 32, HAY: 33, FENCE: 34,
   TOWN_BOARD: 35, LANTERN: 36, FOSSIL: 37, GOLD_BLOCK: 38, CRACKED_BRICK: 39, SANDSTONE: 40, SHINGLE: 41,
   WHITEWASH: 42, CLOCK: 43, RED_PAINT: 44, BLUE_PAINT: 45, VENT: 46, JUNIPER: 47, MAT_YELLOW: 48, MAT_ORANGE: 49, CAMPFIRE: 50, CANVAS: 51,
-  GOLD_GRAVEL: 52, WEATHERED: 53, TIN_ROOF: 54, VAULT_STEEL: 55, VAULT_DOOR: 56, TNT: 57, SALOON_DOOR: 58, HITCH_POST: 59, WANTED: 60, IRON_BARS: 61,
+  GOLD_GRAVEL: 52, WEATHERED: 53, TIN_ROOF: 54, VAULT_STEEL: 55, VAULT_DOOR: 56, TNT: 57, SALOON_DOOR: 58, HITCH_POST: 59, WANTED: 60, IRON_BARS: 61, LADDER: 62,
 };
-const NBLOCKS = 62;
+const NBLOCKS = 63;
 
 // name, hardness (seconds by hand; pickaxe is 3x faster), flags
 // solid: you bump into it. opaque: hides faces behind it and casts shade. glow: lit at night.
@@ -81,7 +81,7 @@ defBlock(B.TOWN_BOARD, "Town Board", { hard: Infinity });
 defBlock(B.LANTERN, "Lantern", { opaque: false, glow: true, hard: 0.3, shape: [0.3, 0, 0.3, 0.7, 0.6, 0.7] });
 defBlock(B.FOSSIL, "Dinosaur fossil", { hard: 1.6 });
 defBlock(B.GOLD_BLOCK, "Gold block", { hard: 2.0 });
-defBlock(B.CRACKED_BRICK, "Cracked brick", { hard: 2.0 });
+defBlock(B.CRACKED_BRICK, "Cracked brick", { hard: Infinity });
 defBlock(B.SANDSTONE, "Pale sandstone", { hard: 1.6 });
 defBlock(B.SHINGLE, "Roof shingles", { hard: 0.9 });
 defBlock(B.WHITEWASH, "Whitewash plaster", { hard: 1.0 });
@@ -104,6 +104,7 @@ defBlock(B.SALOON_DOOR, "Saloon doors", { solid: false, opaque: false, hard: 0.6
 defBlock(B.HITCH_POST, "Hitching post", { opaque: false, hard: 0.8, shape: [0.375, 0, 0.375, 0.625, 1, 0.625] });
 defBlock(B.WANTED, "Wanted board", { hard: Infinity });
 defBlock(B.IRON_BARS, "Iron bars", { opaque: false, hard: 2.5 });
+defBlock(B.LADDER, "Ladder", { opaque: false, solid: false, hard: 0.5 });
 
 // fast flag lookups for the mesher and physics
 const SOLID = new Uint8Array(256), OPAQUE = new Uint8Array(256), GLOW = new Uint8Array(256), LIQUID = new Uint8Array(256), SHAPED = new Uint8Array(256), CROSS = new Uint8Array(256);

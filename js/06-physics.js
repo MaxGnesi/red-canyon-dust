@@ -79,6 +79,7 @@ function updatePlayer(dt) {
   const speed = wet ? 3 : I.run ? 7.6 : 4.6, acc = P.onGround ? 14 : wet ? 6 : 4;
   P.vel.x += (wx * speed - P.vel.x) * Math.min(1, dt * acc); P.vel.z += (wz * speed - P.vel.z) * Math.min(1, dt * acc);
   if (wet) { P.vel.y = Math.max(-3, P.vel.y - 9 * dt); if (I.jump) P.vel.y = Math.min(4, P.vel.y + 22 * dt); }
+  else if ([P.pos.y - 1.2, P.pos.y - 0.2, P.pos.y + 0.5].some(yy => get(Math.floor(P.pos.x), Math.floor(yy), Math.floor(P.pos.z)) === B.LADDER)) P.vel.y = I.jump || I.fwd > 0.2 ? 3.2 : Math.max(P.vel.y - GRAV * dt, -2);
   else { P.vel.y -= GRAV * dt; if (I.jump && P.onGround) { P.vel.y = JUMP; } }
   // little auto-jump for touch and controller players walking into a 1-block step
   const before = P.pos.clone();
@@ -114,12 +115,13 @@ function placeBlock(hit, id) {
   if (SOLID[id]) { const hitsBox = (e) => x + 1 > e.pos.x - e.hw && x < e.pos.x + e.hw && z + 1 > e.pos.z - e.hw && z < e.pos.z + e.hw && y + 1 > e.pos.y && y < e.pos.y + e.h;
     if (hitsBox(P) || G.entities.some(e => !e.gone && hitsBox(e))) return false; }
   if ((G.inv[id] || 0) <= 0) { toast(`You're out of ${BLOCK[id].name}. Mine some, or buy more at a Town Board.`); return false; }
-  setBlock(x, y, z, id); G.inv[id]--; SFX.place(); refreshHotbar(); return true; }
+  setBlock(x, y, z, id === B.RAIL_X || id === B.RAIL_Z ? railFor(x, z) : id); G.inv[id]--; SFX.place(); refreshHotbar(); return true; }
 function updateMining(dt) {
   if (!G.input.act || G.uiOpen) { G.mine = null; return; }
   const it = heldItem(); if (it !== "pick" && typeof it !== "number" && it !== null) { G.mine = null; return; }
   if (typeof it === "number" && G.actHeld < 0.25) return; // a quick click with a block places it; holding breaks
   const h = targetBlock(); if (!h) { G.mine = null; return; }
+  if (h.b === B.CRACKED_BRICK) { tip("🧱 Cracked brick: too tough for a pickaxe... but a bit of cartoon TNT would crumble it."); G.mine = null; return; }
   if (!G.mine || G.mine.x !== h.x || G.mine.y !== h.y || G.mine.z !== h.z) G.mine = { x: h.x, y: h.y, z: h.z, t: 0, need: hardness(h.b) };
   const mw = magicWall(h.x, h.y, h.z, h.b);
   if (mw) { tip(`🏛️ ${mw.title} is a protected landmark: it can't be broken. ${mw.text}`); G.mine = null; return; }
@@ -136,6 +138,9 @@ function actionDown() {
   if (it === "lasso") { G.actUsed = true; return throwLasso(); }
   if (it === "camp") { G.actUsed = true; return campClick(); }
   if (it === "pan") { G.actUsed = true; return panClick(); }
+  if (it === "revolver") { G.actUsed = true; return shootRevolver(); }
+  if (it === "tnt") { G.actUsed = true; return useTNT(); }
+  if (it === "smoke") { G.actUsed = true; return useSmoke(); }
   const te = targetEntity(5); if (te) { G.actUsed = true; return interactEntity(te.e); }
   const h = targetBlock(5.5); if (h && useBlock(h)) { G.actUsed = true; return; }
 }
@@ -149,6 +154,7 @@ function secondaryAction() { // right click / ZL / ✋: use, or place
   const h = targetBlock(); if (!h) return; if (useBlock(h)) return;
   const it = heldItem(); if (typeof it === "number") placeBlock(h, it); }
 function useBlock(h) {
+  if (h.b === B.VAULT_DOOR) { openDial(); return true; }
   const mw = typeof heldItem() !== "number" && magicWall(h.x, h.y, h.z, h.b);
   if (mw && (G.monT || 0) < G.clock) { G.monT = G.clock + 2; toast(`🏛️ ${mw.title}: ${mw.text}`); return true; }
   if (h.b === B.TOWN_BOARD) { openBoard(nearestBoard(h.x, h.z)); return true; }

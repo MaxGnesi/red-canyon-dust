@@ -86,9 +86,9 @@ function spawnAnimal(sp, x, z, tame = false) {
   e.mesh = buildQuadruped(sp); G.scene.add(e.mesh.g); G.entities.push(e); return e; }
 function updateSpawner(dt) {
   spawnT -= dt; if (spawnT > 0) return; spawnT = 1.5;
-  const near = G.entities.filter(e => !e.gone && e.kind !== "folk" && e.kind !== "boss" && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) < 110).length;
+  const near = G.entities.filter(e => !e.gone && !NPC_KIND.has(e.kind) && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) < 110).length;
   // despawn wild animals that are far away (tame / penned / led / quest animals stay)
-  for (const e of G.entities) if (!e.gone && e.kind !== "folk" && e.kind !== "boss" && !e.tame && !e.led && !e.penned && !e.keep && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) > 160) removeEntity(e);
+  for (const e of G.entities) if (!e.gone && !NPC_KIND.has(e.kind) && !e.tame && !e.led && !e.penned && !e.keep && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) > 160) removeEntity(e);
   if (near >= 22) return;
   const a = Math.random() * Math.PI * 2, r = 50 + Math.random() * 45, x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r;
   if (x < 4 || z < 4 || x > WX - 4 || z > WZ - 4 || nearTown(x, z, 6)) return;
@@ -100,6 +100,7 @@ function updateSpawner(dt) {
   for (let i = 0; i < n; i++) spawnAnimal(sp, x + (Math.random() - 0.5) * 8, z + (Math.random() - 0.5) * 8);
   if (sp.legendary) toast(`✨ Something rare is nearby... a ${sp.name}? Get out your spyglass!`);
 }
+const NPC_KIND = new Set(["folk", "boss", "guard", "posse"]);
 function removeEntity(e) { e.gone = true; G.scene.remove(e.mesh.g); e.mesh.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
 
 // ---------- Behaviour ----------
@@ -108,7 +109,7 @@ function nearLight(p) { return scaryLights.some(l => Math.hypot(l[0] - p.x, l[2]
 function updateAnimals(dt) {
   lightScanT -= dt; if (lightScanT <= 0) { lightScanT = 2; scaryLights.length = 0; const c = findNear(P.pos, 10, b => b === B.CAMPFIRE || b === B.LANTERN); if (c) scaryLights.push(c); }
   for (const e of G.entities) {
-    if (e.gone || e.kind === "bandit" || e.kind === "folk" || e.kind === "boss") continue;
+    if (e.gone || e.kind === "bandit" || NPC_KIND.has(e.kind)) continue;
     if (e === P.riding) { animateEntity(e, dt); e.mesh.g.position.y += e.bob || 0; continue; }
     const sp = e.sp, dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz), rider = P.riding ? P.riding.speed || 0 : P.speed || 0;
     if (d > 140) continue; // too far to bother
@@ -193,6 +194,8 @@ function interactEntity(e) {
   if (e.kind === "horse") { if (e.led) releaseLasso(); return mount(e); }
   if (e.kind === "bandit") return; // handled by the lasso
   if (e.kind === "folk") return talkFolk(e);
+  if (e.kind === "guard") return tip("🤫 One of the Baron's guards. Stay out of his vision cone, or use smoke, your lasso or a trick shot.");
+  if (e.kind === "posse") return tip("🏇 A posse rider! Outride him, hide, or rope him off his horse.");
   if (e.kind === "boss") { if (e.role === "crony") return tip("🪢 Rope the crony with your lasso to chase him off!"); return tip("💡 " + BOSSES[e.bossKey].hint); }
   if (e.sp.danger) { tip(`⚠️ Keep your distance from the ${e.sp.name.toLowerCase()}! Use the spyglass to study it from far away.`); return; }
   toast(`${e.sp.name}: ${e.sp.fact || "A creature of the frontier."}`); }

@@ -155,7 +155,7 @@ function endRanchFight(remove = true) {
   if (RF.boss.loop) G.scene.remove(RF.boss.loop); for (const f of RFX) { G.scene.remove(f.m); if (f.ring) G.scene.remove(f.ring); } RFX.length = 0; RF = null; }
 function winRanch() {
   const r = RF.r, rw = RANCH_REWARD[r.key]; G.ranches[r.key] = { cleared: true }; G.perks[rw.perk] = true; applyPerks();
-  addGold(rw.gold, P.pos.x, P.pos.y + 1, P.pos.z); celebrate(r.cx, r.cz, ["Yee-haw! Hero of the frontier!", "Hats off to you, partner!", "Three cheers!"][Math.floor(Math.random() * 3)]);
+  addGold(rw.gold, P.pos.x, P.pos.y + 1, P.pos.z); storyEvent("ranch_" + r.key); celebrate(r.cx, r.cz, ["Yee-haw! Hero of the frontier!", "Hats off to you, partner!", "Three cheers!"][Math.floor(Math.random() * 3)]);
   if (r.key === "windmill") addInv(B.SILVER_ORE, 8);
   if (r.key === "bigsky") { const h = makeHorse(r.cx - 6, r.cz + 7, 5, true, "mustang"); h.name = "Patches"; h.home = [h.pos.x, h.pos.z]; for (let i = 0; i < 3; i++) { const c = spawnAnimal(SPECIES.longhorn, r.cx - 8 + i * 2, r.cz + 8); c.keep = true; c.penned = CORRALS.find(c => c.name === "Big Sky corral"); } }
   toast(`🏆 ${r.name} is free! +${rw.gold} gold. ${rw.text} Friendly ranchers are moving back in: it's a safe stop now.`);

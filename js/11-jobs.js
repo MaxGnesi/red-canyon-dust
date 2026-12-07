@@ -16,7 +16,11 @@ const STORY = [
   { text: "Finish a Frontier Job from any Town Board", ev: "jobdone" },
   { text: "Find your Canyon Hideout behind the waterfall (it's on your map)", ev: "hideout" },
   { text: "Rebuild Santa Fe's Stable", ev: "stage2" },
-  { text: "Act 1 complete! Act 2 — Under the Vault (Tombstone) arrives in the next update. Keep exploring!", ev: null },
+  { text: "Act 2 — Under the Vault! A rockslide buried the railroad between Santa Fe and Tombstone (🪨 on your map). Clear the boulders and lay rails in the gap", ev: "gap1" },
+  { text: "Ride to Tombstone and buy a heist kit from the Gunsmith on the Town Board", ev: "kit" },
+  { text: "Clear Windmill Silver Ranch (north of Tombstone) of the Baron's gang", ev: "ranch_windmill" },
+  { text: "Frontier Bank heist: get into the vault (old mine tunnel, the skylight, or TNT the cracked back wall), grab the deeds, then shake off the posse", ev: "heist" },
+  { text: "Act 2 complete! Act 3 — the Gold Express — arrives in the next update. Keep exploring!", ev: null },
 ];
 function storyEvent(ev) { const s = STORY[G.story.step]; if (s && s.ev === ev) { G.story.step++; SFX.fanfare(); toast(`⭐ Story: done! Next: ${STORY[G.story.step].text}`); G.saveDirty = true; refreshHud(); } }
 
@@ -57,7 +61,7 @@ function setupCows() {
 function nearestBoard(x, z) { let best = BOARDS[0], bd = 1e9; for (const b of BOARDS) { const d = Math.hypot(b.x - x, b.z - z); if (d < bd) { bd = d; best = b; } } return best; }
 const BUY = [
   { label: "16 adobe bricks", id: B.ADOBE, n: 16, cost: 2 }, { label: "16 planks", id: B.PLANKS, n: 16, cost: 2 }, { label: "16 weathered planks", id: B.WEATHERED, n: 16, cost: 2 },
-  { label: "16 red bricks", id: B.BRICK, n: 16, cost: 3 }, { label: "8 glass", id: B.GLASS, n: 8, cost: 3 }, { label: "8 fence posts", id: B.FENCE, n: 8, cost: 2 },
+  { label: "16 red bricks", id: B.BRICK, n: 16, cost: 3 }, { label: "8 glass", id: B.GLASS, n: 8, cost: 3 }, { label: "8 fence posts", id: B.FENCE, n: 8, cost: 2 }, { label: "4 rails", id: B.RAIL_X, n: 4, cost: 2 },
   { label: "4 lanterns", id: B.LANTERN, n: 4, cost: 3 }, { label: "2 hitching posts", id: B.HITCH_POST, n: 2, cost: 2 }, { label: "8 hay bales", id: B.HAY, n: 8, cost: 2 },
   { label: "8 turquoise blocks", id: B.TURQUOISE, n: 8, cost: 5 }, { label: "8 tin roof", id: B.TIN_ROOF, n: 8, cost: 3 }, { label: "4 saloon doors", id: B.SALOON_DOOR, n: 4, cost: 3 },
 ];
@@ -81,7 +85,7 @@ function openBoard(b) {
     : `<div class="row small">🐎 Quarter horses will be for sale once Santa Fe's Stable is rebuilt.</div>`;
   h += `<div class="grid">${BUY.map((o, i) => `<button data-act="buy" data-k="${i}" ${G.gold < o.cost ? "disabled" : ""}><img src="${blockIcon(o.id, 24)}"> ${o.label}<br><small>${o.cost} gold</small></button>`).join("")}</div>`;
   h += forgeHtml();
-  h += `<p class="small">Coming in Phase 2 at the gunsmith: trick-shot pop-revolver, smoke bombs, cartoon TNT, Dead Eye, spurs and saddlebags.</p>`;
+  h += kitHtml(b.town);
   h += `<button class="close" data-act="close">Close (Esc)</button>`;
   openPanel(h, (act2, k) => {
     if (act2 === "close") return closeBoard();
@@ -89,6 +93,7 @@ function openBoard(b) {
       regenArea(t.cx - 64, t.cz - 44, t.cx + 50, t.cz + 50); SFX.fanfare(); SFX.cheer(); toast(`🏗️ Santa Fe built its ${s.name}! ${s.text}`); storyEvent("stage" + G.town.stage); G.saveDirty = true; }
     if (act2 === "job") return startJob(k);
     if (act2 === "forge") forge(+k);
+    if (act2 === "kit") buyKit(k);
     if (act2 === "quit") { G.jobs.active = null; }
     if (act2 === "sell") { const c = G.items[k]; G.items[k] = 0; addGold(PRICES[k] * c); }
     if (act2 === "qh") { if (G.gold < 25) return; G.gold -= 25; const co = CORRALS[0], q = makeHorse((co.x0 + co.x1) / 2, (co.z0 + co.z1) / 2, -1, true, "quarter"); q.home = [q.pos.x, q.pos.z]; G.myHorse = q; SFX.neigh(); toast(`🐎 You bought ${q.name} the quarter horse! It's waiting in the ranch corral. ${BREEDS.quarter.fact}`); }

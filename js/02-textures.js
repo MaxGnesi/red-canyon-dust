@@ -24,7 +24,7 @@ for (const k of ["GRASS_TOP", "GRASS_SIDE", "DIRT", "STONE", "SAND", "REDROCK", 
   "SNOW_TOP", "SNOW_SIDE", "GRANITE", "BADLANDS", "TRAVERTINE", "WATER", "HOTSPRING", "LOG_SIDE", "LOG_TOP", "PINE_LEAVES", "CACTUS_SIDE",
   "CACTUS_TOP", "SAGE", "PLANKS", "BRICK", "GLASS", "RAIL_X", "RAIL_Z", "GRAVEL", "BEDROCK", "GOLD_ORE", "SILVER_ORE", "COAL_ORE", "TURQUOISE",
   "LEAVES", "FLOWER", "HAY_SIDE", "HAY_TOP", "FENCE", "BOARD", "LANTERN", "FOSSIL", "GOLD_BLOCK", "CRACKED_BRICK", "SANDSTONE", "SANDSTONE_TOP",
-  "SHINGLE", "WHITEWASH", "CLOCK", "RED_PAINT", "BLUE_PAINT", "VENT", "JUNIPER", "MAT_YELLOW", "MAT_ORANGE", "WHITE", "CAMPFIRE", "CANVAS", "GOLD_GRAVEL", "WEATHERED", "TIN_ROOF", "VAULT_STEEL", "VAULT_DOOR", "TNT_SIDE", "TNT_TOP", "SALOON_DOOR", "HITCH", "WANTED", "IRON_BARS"]) T[k] = _t++;
+  "SHINGLE", "WHITEWASH", "CLOCK", "RED_PAINT", "BLUE_PAINT", "VENT", "JUNIPER", "MAT_YELLOW", "MAT_ORANGE", "WHITE", "CAMPFIRE", "CANVAS", "GOLD_GRAVEL", "WEATHERED", "TIN_ROOF", "VAULT_STEEL", "VAULT_DOOR", "TNT_SIDE", "TNT_TOP", "SALOON_DOOR", "HITCH", "WANTED", "IRON_BARS", "LADDER"]) T[k] = _t++;
 
 const leafy = (cols, hole) => (x, y, R) => R() < hole ? [0, 0, 0, 0] : jit(R, cols[Math.floor(R() * cols.length)], 26);
 const plank = (base, line) => (x, y, R) => y % 4 === 0 ? line : jit(R, ((x + (y >> 2) * 5) % 9 === 0) ? line : base, 12);
@@ -112,6 +112,7 @@ paint(T.HITCH, (x, y, R) => (y > 2 && y < 5 && x > 5 && x < 10) ? [180, 180, 190
 paint(T.WANTED, (x, y, R) => { if (x < 1 || x > 14 || y < 1 || y > 14) return [80, 56, 36]; if (x > 4 && x < 11 && y > 3 && y < 10) return Math.hypot(x - 7.5, y - 6) < 2.2 ? [60, 44, 30] : [220, 200, 160];
   if (y === 2 || y === 12) return (x > 2 && x < 13) ? [60, 44, 30] : [236, 220, 180]; return jit(R, [236, 220, 180], 8); }, 69);
 paint(T.IRON_BARS, (x, y, R) => (x % 5 === 1 || x % 5 === 2 || y === 1 || y === 14) ? jit(R, x % 5 === 1 ? [70, 72, 78] : [104, 106, 112], 8) : [0, 0, 0, 0], 70);
+paint(T.LADDER, (x, y, R) => (x === 2 || x === 3 || x === 12 || x === 13) ? jit(R, x % 2 ? [120, 84, 48] : [150, 106, 62], 10) : (y % 4 === 1) ? jit(R, [160, 116, 70], 10) : [0, 0, 0, 0], 71);
 // which tile each face of a block uses. face: 0 -x, 1 +x, 2 -y (bottom), 3 +y (top), 4 -z, 5 +z
 const TILE = [];
 function tiles(id, side, top = side, bottom = top) { TILE[id] = [side, side, bottom, top, side, side]; }
@@ -128,7 +129,7 @@ tiles(B.CRACKED_BRICK, T.CRACKED_BRICK); tiles(B.SANDSTONE, T.SANDSTONE, T.SANDS
 tiles(B.CLOCK, T.CLOCK, T.BRICK); tiles(B.RED_PAINT, T.RED_PAINT); tiles(B.BLUE_PAINT, T.BLUE_PAINT); tiles(B.VENT, T.TRAVERTINE, T.VENT);
 tiles(B.JUNIPER, T.JUNIPER); tiles(B.CAMPFIRE, T.CAMPFIRE); tiles(B.CANVAS, T.CANVAS);
 tiles(B.GOLD_GRAVEL, T.GOLD_GRAVEL); tiles(B.WEATHERED, T.WEATHERED); tiles(B.TIN_ROOF, T.TIN_ROOF); tiles(B.VAULT_STEEL, T.VAULT_STEEL);
-tiles(B.VAULT_DOOR, T.VAULT_DOOR, T.VAULT_STEEL); tiles(B.TNT, T.TNT_SIDE, T.TNT_TOP); tiles(B.SALOON_DOOR, T.SALOON_DOOR); tiles(B.HITCH_POST, T.HITCH, T.FENCE); tiles(B.WANTED, T.WANTED, T.PLANKS); tiles(B.IRON_BARS, T.IRON_BARS); tiles(B.MAT_YELLOW, T.MAT_YELLOW); tiles(B.MAT_ORANGE, T.MAT_ORANGE);
+tiles(B.VAULT_DOOR, T.VAULT_DOOR, T.VAULT_STEEL); tiles(B.TNT, T.TNT_SIDE, T.TNT_TOP); tiles(B.SALOON_DOOR, T.SALOON_DOOR); tiles(B.HITCH_POST, T.HITCH, T.FENCE); tiles(B.WANTED, T.WANTED, T.PLANKS); tiles(B.IRON_BARS, T.IRON_BARS); tiles(B.LADDER, T.LADDER); tiles(B.MAT_YELLOW, T.MAT_YELLOW); tiles(B.MAT_ORANGE, T.MAT_ORANGE);
 
 // a small swatch of a block's side, for hotbar / inventory icons
 function blockIcon(id, size = 32) {

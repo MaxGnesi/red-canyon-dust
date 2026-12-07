@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Red Canyon Dust — a voxel Wild West adventure</title>
-<link rel="icon" type="image/png" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2a1610"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="theme-color" content="#2a1610"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Red Canyon Dust">
@@ -42,7 +42,12 @@
   #pan .panzone { position: absolute; top: 0; bottom: 0; background: #5cbf4a; }
   #pan .panneedle { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 6px #000; }
   #rodeo { position: absolute; left: 50%; top: 32%; transform: translateX(-50%); display: none; font-size: 34px; font-weight: bold; text-align: center; }
-  .rbar { width: 260px; height: 12px; background: #3a2010; border-radius: 6px; margin: 8px auto; overflow: hidden; } .rbar i { display: block; height: 100%; background: var(--gold); } .rflash { font-size: 40px; color: #ffe27a; text-shadow: 0 3px 0 #5a2a10; }
+  .rbar { width: 260px; height: 12px; background: #3a2010; border-radius: 6px; margin: 8px auto; overflow: hidden; } .rbar i { display: block; height: 100%; background: var(--gold); } #wanted { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); display: none; font-size: 22px; font-weight: bold; color: #ffe27a; background: #6a1a10; border: 2px solid #e8b830; padding: 4px 14px; }
+  #deadeye { position: absolute; inset: 0; display: none; pointer-events: none; background: radial-gradient(ellipse at center, rgba(255,200,120,0) 40%, rgba(120,60,10,0.55) 100%); mix-blend-mode: multiply; }
+  .helpgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 4px 18px; } .hrow { margin: 3px 0; font-size: 15px; }
+  kbd { display: inline-block; min-width: 22px; padding: 1px 7px; margin-right: 4px; border: 2px solid #c8963e; border-bottom-width: 4px; border-radius: 6px; background: #3a2414; color: #ffe8b0; font: bold 13px sans-serif; text-align: center; }
+  #helpBtn { cursor: pointer; pointer-events: auto; font-size: 14px; }
+  .rflash { font-size: 40px; color: #ffe27a; text-shadow: 0 3px 0 #5a2a10; }
   #hurt { position: fixed; inset: 0; background: radial-gradient(circle, transparent 50%, rgba(200,0,0,.6)); opacity: 0; pointer-events: none; transition: opacity .2s; }
   #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; }
   /* panels */
@@ -97,15 +102,16 @@
 <div id="hud">
   <div id="cross"></div><div id="dot"></div>
   <div id="topleft"><div class="tag"><span id="gold">💰 0</span> &nbsp; <span id="hp"></span></div><div class="tag" id="obj"></div><div class="tag" id="region"></div></div>
-  <div id="topright"><canvas id="minimap" width="150" height="150"></canvas><div class="tag" id="compass">N</div></div>
+  <div id="topright"><canvas id="minimap" width="150" height="150"></canvas><div class="tag" id="compass">N</div><div class="tag" id="helpBtn" onclick="openHelp()">❓ Help</div></div>
   <div class="tag" id="toast"></div>
   <div id="held"></div>
   <div class="tag" id="prompt"></div>
   <div class="tag" id="rodeo"></div>
+  <div class="tag" id="wanted"></div><div id="deadeye"></div>
   <div class="tag" id="pan"></div>
   <div id="hotbar"></div>
 </div>
-<div class="tb" id="bAct">⛏</div><div class="tb" id="bJump">⬆️</div><div class="tb" id="bUse">✋</div><div class="tb sm" id="bDown">🐎</div><div class="tb sm" id="bWhistle">📣</div>
+<div class="tb" id="bAct">⛏</div><div class="tb" id="bJump">⬆️</div><div class="tb" id="bUse">✋</div><div class="tb sm" id="bDown">🐎</div><div class="tb sm" id="bWhistle">📣</div><div class="tb sm" id="bDeadEye">🎯</div>
 <div class="tb sm" id="bView">👁</div><div class="tb sm" id="bMap">🗺️</div><div class="tb sm" id="bInv">🎒</div><div class="tb sm" id="bPause">⏸</div>
 <div id="hurt"></div><div id="fade"></div>
 <div id="panel"></div>
@@ -113,7 +119,7 @@
 <div id="pause"><div id="pausebox"></div></div>
 <input type="file" id="importFile" accept="application/json,.json" style="display:none">
 <div id="loading"><h1 class="logo">RED CANYON DUST</h1><div class="sub">A voxel Wild West adventure</div><div id="loadtxt">Saddling up…</div></div>
-<div id="title"><h1 class="logo">RED CANYON DUST</h1><div class="sub">Ride the frontier as the Canyon Mask. Choose your hero:</div><div id="chars"></div><button id="playBtn">▶ Start the adventure</button>
+<div id="title"><h1 class="logo">RED CANYON DUST</h1><div class="sub">Ride the frontier as the Canyon Mask. Choose your hero:</div><div id="chars"></div><button id="playBtn">▶ Start the adventure</button> <button id="titleHelp" onclick="openHelp()">❓ How to play</button>
   <div class="small" style="margin-top:14px">Keyboard & mouse · touch · controller. Sound on! 🎵</div></div>
 
 <script src="three.min.js"></script>
@@ -135,6 +141,7 @@
 <script src="js/10-sky.js"></script>
 <script src="js/11-jobs.js"></script>
 <script src="js/11a-rodeo.js"></script>
+<script src="js/11b-heist.js"></script>
 <script src="js/12-ui.js"></script>
 <script src="js/13-save.js"></script>
 <script src="js/14-main.js"></script>

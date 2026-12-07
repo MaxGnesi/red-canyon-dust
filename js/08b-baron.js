@@ -11,7 +11,8 @@ function baronMesh() {
   body.add(part(11, 12, 7, SUIT, 0, 6, 0));                                                  // a big navy frock coat
   for (let i = 0; i < 4; i++) body.add(part(4.4, 2, 0.6, i % 2 ? 0x7a2a2a : 0xc89a30, 0, 1.6 + i * 2, -3.6)); // striped waistcoat
   body.add(part(4.4, 2.4, 0.6, SHIRT, 0, 10.6, -3.6), part(1.8, 8, 0.5, TIE, 0, 6.4, -4.0));    // shirt collar and the long red tie
-  body.add(part(4, 0.5, 0.4, GOLD, -2.6, 4.2, -4.1), part(1.6, 1.6, 0.5, GOLD, -4.4, 4.0, -4.1)); // giant gold watch and chain
+  for (const [x, y] of [[-0.6, 5.2], [-1.2, 4.7], [-1.8, 4.5], [-2.4, 4.7]]) body.add(part(0.7, 0.35, 0.3, GOLD, x, y, -3.95));        // watch chain, sagging
+  body.add(part(1.4, 1.4, 0.35, GOLD, -2.9, 4.0, -3.85), part(0.8, 0.8, 0.2, 0xfff4d0, -2.9, 4.0, -4.05));      // the gold watch peeking from a pocket
   body.add(part(3, 3, 0.5, SUIT, -4.2, 9, -3.7), part(3, 3, 0.5, SUIT, 4.2, 9, -3.7));          // lapels
   const armL = new THREE.Group(), armR = new THREE.Group(); armL.position.set(-7 * s, 22 * s, 0); armR.position.set(7 * s, 22 * s, 0);
   for (const a of [armL, armR]) a.add(part(3.6, 10, 3.6, SUIT, 0, -5, 0), part(3.8, 1.2, 3.8, SHIRT, 0, -10.4, 0), part(3.2, 2.6, 3.2, SKIN, 0, -12.2, 0));

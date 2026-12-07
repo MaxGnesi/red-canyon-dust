@@ -108,7 +108,7 @@ function preload() { // stream the first ring of chunks before the title screen 
     if (n > all * 0.15) { requestAnimationFrame(step); return; }
     P.pos.y = Math.max(P.pos.y, surfaceY(Math.floor(P.pos.x), Math.floor(P.pos.z)));
     $("loading").style.display = "none"; showTitle(false); requestAnimationFrame(frame);
-    if (TEST.autostart) { $("playBtn").click(); closePanel(); if (TEST.view) G.view = +TEST.view; if (TEST.selftest) setTimeout(selfTest, 500); } };
+    if (TEST.autostart) { $("playBtn").click(); closePanel(); if (TEST.view) G.view = +TEST.view; if (TEST.help) setTimeout(() => openHelp(TEST.help), 300); if (TEST.selftest) setTimeout(selfTest, 500); } };
   step(); }
 function startGame() {
   G.started = true; G.paused = false; G.uiOpen = false; if (!G.touch) lockPointer();
@@ -116,7 +116,8 @@ function startGame() {
     openPanel(`<h2>🤠 Act 1 — The Masked Rider</h2><p>Santa Fe, New Mexico Territory. Baron Ironjaw, the greedy railroad tycoon, has taxed the frontier towns dry and hoarded their gold and land deeds.</p>
       <p>By day you are <b>${c.name}</b>. By night, you are <b>the Canyon Mask</b>: you'll win back what was taken and help every town rebuild.</p>
       <p>First things first: a hero needs a horse. Wild mustangs are grazing just east of the plaza. Walk up slowly and climb on!</p>
-      <button class="close" data-act="close">Let's ride! 🐎</button>`, () => closePanel()); }
+      <p class="small">New here? <b>❓ How to play</b> shows every button for keyboard, controller and touch (F1 any time).</p>
+      <button data-act="help">❓ How to play</button> <button class="close" data-act="close">Let's ride! 🐎</button>`, act => act === "help" ? openHelp() : closePanel()); }
   else toast(`Welcome back, ${CHARACTERS[G.character].name}! ⭐ ${STORY[G.story.step] ? STORY[G.story.step].text : ""}`); }
 
 // ---------- The loop ----------
@@ -127,7 +128,7 @@ function frame(now) {
   if (G.started && !G.paused) {
     readInput(dt);
     if (!G.uiOpen) { updatePlayer(dt); updateMining(dt); }
-    updateAnimals(dt); updateFolk(dt); updateBaron(dt); updateRanches(dt); updateSpawner(dt); updateGadgets(dt); updateRodeo(dt); updateStory(dt); updateGeysers(dt); updateRegion(dt);
+    const wdt = worldDt(dt); updateAnimals(wdt); updateFolk(wdt); updateBaron(wdt); updateRanches(wdt); updateHeist(wdt); updateAct2(dt); updateSpawner(dt); updateGadgets(dt); updateRodeo(dt); updateStory(dt); updateGeysers(dt); updateRegion(dt);
     G.hurtT -= dt; G.fadeT -= dt;
     saveT += dt; if (saveT > 20 && G.saveDirty) { saveT = 0; saveGame(); }
     if (G.town.stage >= 5 && G.night && Math.random() < dt * 0.7) { const sf = TOWNS.find(t => t.key === "santafe"); if (Math.hypot(P.pos.x - sf.cx, P.pos.z - sf.cz) < 120) { const fx = sf.cx + (Math.random() - 0.5) * 30, fz = sf.cz + (Math.random() - 0.5) * 30, col = [[255, 90, 90], [255, 220, 90], [120, 200, 255], [200, 120, 255]][Math.floor(Math.random() * 4)]; burst(fx, sf.L + 26 + Math.random() * 8, fz, col, 40, 9); noiseBurst(0.4, 0.08, 400); } }
@@ -191,6 +192,25 @@ function selfTest() {
       endRanchFight(); G.ranches[rk] = { cleared: true }; }
     P.hp = P.maxHp; return out; });
   step("baron cameo", () => { const ch = TOWNS.find(t => t.key === "cheyenne"); if (P.riding) dismount(); P.pos.set(ch.cx + 6.5, ch.L + 1, ch.cz + 20); for (let i = 0; i < 25; i++) updateBaron(0.1); return [!!BARON, !!(BARON && BARON.bubble)]; });
+  step("act2 rockslide", () => { if (P.riding) dismount(); G.story.step = STORY.findIndex(s => s.ev === "gap1"); updateAct2(1); const n0 = G.inv[B.RAIL_X];
+    P.pos.set(GAP1.x + 6, GAP1.y + 8, GAP1.z + 6); streamChunks(P.pos.x, P.pos.z, 3000); const left0 = gapLeft(), prot = monumentAt(Math.floor(GAP1.x), GAP1.y + 1, Math.floor(GAP1.z));
+    explode(GAP1.x, GAP1.y + 1, GAP1.z); const left1 = gapLeft();
+    for (const c of [...GAP1.rails, ...GAP1.bed]) for (let y = c.y + 1; y <= c.y + 3; y++) setBlock(c.x, y, c.z, 0);
+    for (const c of GAP1.rails) { setBlock(c.x, c.y, c.z, 0); placeBlock({ x: c.x, y: c.y - 1, z: c.z, n: [0, 1, 0] }, B.RAIL_X); }
+    const ok = GAP1.rails.every(c => get(c.x, c.y, c.z) === (c.axisX ? B.RAIL_X : B.RAIL_Z)); P.pos.set(GAP1.x, GAP1.y + 1, GAP1.z); act2T = 0; updateAct2(0.1);
+    return [GAP1.rails.length, n0, left0, left1, !!prot, ok, G.act2.gap1, STORY[G.story.step].ev]; });
+  step("act2 kit", () => { G.gold += 100; buyKit("revolver"); buyKit("tnt"); buyKit("smoke"); toggleDeadEye(); const on = G.deadEyeOn; toggleDeadEye(); return [G.hotbar.filter(x => typeof x === "string").join(","), G.kit, on, STORY[G.story.step].ev]; });
+  step("act2 guards", () => { const t = bankT(); P.pos.set(t.cx - 26, t.L + 1, t.cz + 4); streamChunks(P.pos.x, P.pos.z, 3000); updateHeist(0.1);
+    const g = HST.guards[0]; g.pos.set(t.cx - 34.5, t.L + 1, t.cz + 15.5); g.wait = 9; g.yaw = -Math.PI / 2; P.pos.set(t.cx - 30.5, t.L + 1, t.cz + 15.5); const s0 = guardSees(g).toFixed(2);
+    let st = ""; for (let i = 0; i < 20; i++) { updateHeist(0.1); if (!st.endsWith(g.state[0])) st += g.state[0]; } const r = [HST.guards.length, s0, st, HST.alarm, G.heat, HST.posse.length]; G.gold = 40; caught("test"); return [...r, G.gold, G.heat, HST.posse.length]; });
+  step("act2 smoke + trick shot", () => { const t = bankT(), g = HST.guards[0]; g.pos.set(t.cx - 34.5, t.L + 1, t.cz + 15.5); g.yaw = -Math.PI / 2; g.wait = 9; P.pos.set(t.cx - 30.5, t.L + 1, t.cz + 15.5);
+    SMOKES.push({ x: t.cx - 32.5, y: t.L + 1, z: t.cz + 15.5, t: 5, puffs: [] }); const blind = guardSees(g); SMOKES.length = 0; trickShot(g); const dz = g.dizzyT; g.dizzyT = 0; g.sus = 0; g.state = "patrol"; return [blind, dz]; });
+  step("act2 dial", () => { openDial(); const c = G.act2.combo; for (const n of c) { DIAL.v = n; tryDial(); } const t = bankT(); closePanel(); return [c, G.act2.vaultOpen, get(t.cx - 32, t.L + 1, t.cz + 16), get(t.cx - 32, t.L + 2, t.cz + 16)]; });
+  step("act2 TNT wall + ladder", () => { const t = bankT(); explode(t.cx - 31.5, t.L + 1.5, t.cz + 23.5); const wall = [get(t.cx - 32, t.L + 2, t.cz + 21), get(t.cx - 32, t.L + 2, t.cz + 22), get(t.cx - 35, t.L + 2, t.cz + 22) === B.BRICK];
+    P.pos.set(t.cx - 31.5, t.L - 3, t.cz + 18.5); P.vel.set(0, 0, 0); G.input.jump = true; for (let i = 0; i < 20; i++) updatePlayer(0.05); G.input.jump = false; return [...wall, +(P.pos.y - t.L).toFixed(1)]; });
+  step("act2 loot + escape", () => { const t = bankT(); for (const g of HST.guards) g.dizzyT = 99; P.pos.set(t.cx - 32.5, t.L + 1, t.cz + 18.5); updateHeist(0.1); const loot = HST.loot;
+    P.pos.set(t.cx + 180, t.L + 1, t.cz - 150); for (let i = 0; i < 90 && !G.act2.heistDone; i++) updateHeist(0.25); const g0 = G.gold;
+    return [loot, G.act2.heistDone, G.heat, STORY[G.story.step].ev, HST.guards.length]; });
   step("forge + pan", () => { G.gold += 100; G.inv[B.COAL_ORE] = 20; G.inv[B.PLANKS] = 64; forge(1); forge(2); const z = 60, x = Math.round(riverX(z)); if (P.riding) dismount();
     P.pos.set(x + 0.5, 0, z + 0.5); streamChunks(x, z, 3000); P.pos.y = surfaceY(x, z); G.slot = G.hotbar.indexOf("pan"); const g0 = G.gold, w = waterNear(); panClick(); if (!PAN) return ["no pan", w];
     const reg = PAN.reg; for (let i = 0; i < 4; i++) { PAN.zone = [0, 1]; panTap(); } return [G.perks.pan, w, reg, G.gold - g0, JSON.stringify(G.items).slice(0, 80), spotLeft()]; });
