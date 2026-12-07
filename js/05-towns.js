@@ -271,6 +271,9 @@ function furnishSantaFe(T, cx, cz, L, st) {
     for (let x = cx - 24; x <= cx - 20; x++) shopSpot(x, L + 1, cz - 14, "bakery", "Santa Fe Bakery");
   }
 }
+// Cheyenne's walls: red brick only for the grand buildings, so they stand out; the rest are sandstone, whitewash and timber
+const CHEY_WALL = { "HOTEL": B.SANDSTONE, "TELEGRAPH": B.WHITEWASH, "LAND OFFICE": B.SANDSTONE, "DRY GOODS": B.WEATHERED, "BOOTS & SADDLES": B.WEATHERED,
+  "NEWSPAPER": B.WHITEWASH, "DRUGSTORE": B.WHITEWASH, "MERCANTILE": B.PLANKS, "BARBER": B.WEATHERED, "BAKERY": B.SANDSTONE }; // BANK, UNION SALOON, OPERA HOUSE, GRAND HOTEL stay brick
 const SIGNS = new Map(), CHEY_SIGNS = ["HOTEL", "TELEGRAPH", "BANK", "UNION SALOON", "LAND OFFICE", "DRY GOODS", "BOOTS & SADDLES", "NEWSPAPER", "OPERA HOUSE", "DRUGSTORE", "GRAND HOTEL", "MERCANTILE", "BARBER", "BAKERY"];
 function addSign(x, y, z, face, text, w, h) { if (!text) return; addDecal(x, y, z, face, w, h, (g, c) => {
   g.fillStyle = "#6a4626"; g.fillRect(0, 0, c.width, c.height); for (let yy = 0; yy < c.height; yy += 12) { g.fillStyle = yy % 24 ? "#7a5430" : "#6e4a28"; g.fillRect(0, yy, c.width, 11); }
@@ -348,8 +351,8 @@ function buildSantaFe() {
     if (st >= 2) { // stable with hay, next to the corral
       T.house(cx - 58, cz - 22, cx - 44, cz - 12, L, 4, B.PLANKS, B.SHINGLE, { door: [cx - 51, cz - 12] }); T.gable(cx - 58, cz - 22, cx - 44, cz - 12, L + 5, B.SHINGLE);
       T.box(cx - 57, L + 1, cz - 21, cx - 55, L + 2, cz - 20, B.HAY); }
-    if (st >= 3) { // blacksmith: brick with a glowing forge
-      T.house(cx + 26, cz + 14, cx + 34, cz + 20, L, 4, B.BRICK, B.SHINGLE, { door: [cx + 30, cz + 14] }); T.box(cx + 32, L + 1, cz + 18, cx + 33, L + 1, cz + 19, B.LANTERN); T.set(cx + 28, L + 1, cz + 18, B.STONE); }
+    if (st >= 3) { // blacksmith: adobe like the rest of the plaza, with a glowing forge
+      T.house(cx + 26, cz + 14, cx + 34, cz + 20, L, 4, B.ADOBE, B.ADOBE, { door: [cx + 30, cz + 14], vigas: true }); T.box(cx + 32, L + 1, cz + 18, cx + 33, L + 1, cz + 19, B.LANTERN); T.set(cx + 28, L + 1, cz + 18, B.STONE); }
     if (st >= 4) { // bakery with a beehive horno oven
       T.house(cx - 26, cz - 18, cx - 18, cz - 10, L, 3, B.ADOBE, B.ADOBE, { door: [cx - 22, cz - 10], vigas: true });
       for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let c = 0; c <= 2; c++) if (a * a + b * b + c * c * 1.6 <= 5) T.set(cx - 22 + a, L + 1 + c, cz - 6 + b, B.ADOBE); T.set(cx - 22, L + 1, cz - 8, 0); }
@@ -459,8 +462,8 @@ function buildCheyenne() {
     for (const zc of [cz - 17, cz - 35]) for (const [a, b] of [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) T.set(cx + a, L, zc + b, B.SANDSTONE);
     for (let z = cz - 38; z < cz + 18; z += 9) for (const side of [-1, 1]) {                    // red-brick blocks, 2–3 storeys, cornices
       const x0 = side < 0 ? cx - 18 : cx + 7, x1 = side < 0 ? cx - 7 : cx + 18, hh = 6 + Math.floor(R() * 2) * 3, fx = side < 0 ? x1 : x0;
-      T.house(x0, z, x1, z + 7, L, hh, B.BRICK, B.BRICK, { door: [fx, z + 3], lantern: true });
-      const nm = CHEY_SIGNS[(((z - cz + 38) / 9) * 2 + (side > 0 ? 1 : 0)) % CHEY_SIGNS.length]; addSign(fx + (side < 0 ? 1 : 0), L + 3.5, z + 4, side < 0 ? "px" : "nx", nm, 6.6, 0.85);
+      const nm = CHEY_SIGNS[(((z - cz + 38) / 9) * 2 + (side > 0 ? 1 : 0)) % CHEY_SIGNS.length], wall = CHEY_WALL[nm] || B.BRICK;
+      T.house(x0, z, x1, z + 7, L, hh, wall, wall === B.WEATHERED || wall === B.PLANKS ? B.PLANKS : wall, { door: [fx, z + 3], lantern: true }); addSign(fx + (side < 0 ? 1 : 0), L + 3.5, z + 4, side < 0 ? "px" : "nx", nm, 6.6, 0.85);
       if (nm === "UNION SALOON") { const back = side < 0 ? x0 : x1, dir = side < 0 ? 1 : -1, mx = Math.round((x0 + x1) / 2);         // fancy brick-and-sandstone saloon
         for (let x = x0 + 1; x <= x1 - 1; x++) for (let zz = z + 1; zz <= z + 6; zz++) T.set(x, L, zz, (x + zz) % 2 ? B.WHITEWASH : B.STONE); // checkered floor
         T.box(back + dir, L + 1, z + 1, back + dir * 2, L + 1, z + 6, B.PLANKS); for (const zz of [z + 1, z + 6]) T.box(back + dir, L + 2, zz, back + dir, L + 4, zz, B.RED_PAINT); // little stage + curtains
