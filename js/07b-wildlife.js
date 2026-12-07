@@ -381,7 +381,7 @@ function animateEntity(e, dt) {
   if (m.rattle) m.rattle.position.y = 0.08 + (e.state === "tell" ? Math.abs(Math.sin(G.clock * 40)) * 0.18 : 0);
   if (m.neck) { const graze = !e.led && e !== P.riding && sp < 0.3 && e.state !== "tell" && (e.grazing ? Math.sin(G.clock * 0.45 + (e.gseed ??= Math.random() * 6.3)) > -0.7 : e.kind === "horse" && Math.sin(G.clock * 0.3 + (e.gseed ??= Math.random() * 6.3)) > 0.4); // head down most of the time, looking up now and then 
     if (m.horse && m.knees) { // horses: head stretches lower as the gait speeds up (lowest at a gallop), plus a smooth sine nod on top
-      const w = e.gw || {}, tgt = graze ? -1.45 : -0.45 - 0.3 * (w.trot || 0) - 0.32 * (w.gallop || 0);
+      const w = e.gw || {}, tgt = (graze ? -1.45 : -0.45 - 0.3 * (w.trot || 0) - 0.32 * (w.gallop || 0)) - (e === P.riding && G.view === 1 ? 0.25 : 0); // from the saddle the neck sits low in your view
       e.neckBase = (e.neckBase ?? tgt) + (tgt - (e.neckBase ?? tgt)) * Math.min(1, dt * 2.5); m.neck.rotation.x = e.neckBase + (e.gaitNod || 0); }
     else m.neck.rotation.x += ((e.kind === "horse" ? (graze ? -1.45 : -0.45) : graze ? -0.6 : -0.45 * (e.headDown || 0)) - m.neck.rotation.x) * Math.min(1, dt * 3); }
   if (m.tail) { m.tail.rotation.z = e.tailZ ?? Math.sin(G.clock * 2 + e.phase) * 0.15; if (e.tailX !== undefined) m.tail.rotation.x = e.tailX; }
