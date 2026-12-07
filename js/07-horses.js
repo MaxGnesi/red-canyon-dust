@@ -128,7 +128,7 @@ function updateRiding(dt) {
   }
   const wet = liquidAt(h.pos.x, h.pos.y + 0.6, h.pos.z);
   // the horse turns to where you look; forward = the camera's direction
-  let tgt = h.speed || 0; const want = I.fwd > 0.2 ? (I.run ? h.br.gallop * (G.perks.spurs ? 1.15 : 1) : h.br.trot) * Math.min(1, I.fwd * 1.2) : I.fwd < -0.2 ? -2.5 : 0;
+  let tgt = h.speed || 0; const want = I.fwd > 0.2 ? (I.run ? h.br.gallop * (G.perks.spurs ? 1.15 : 1) * (G.perks.horseshoes ? 1.1 : 1) : h.br.trot) * Math.min(1, I.fwd * 1.2) : I.fwd < -0.2 ? -2.5 : 0;
   if (!h.tame) tgt = lerp(tgt, want * 0.6, Math.min(1, dt * 2)); else tgt = lerp(tgt, want, Math.min(1, dt * (want > tgt ? 1.6 : 3)));
   if (wet) tgt = Math.min(tgt, 3.5); if (G.rodeo) tgt = 0; h.speed = tgt;
   let dyaw = P.yaw - h.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw)); const turn = (Math.abs(I.fwd) > 0.2 ? 3.2 : 1.6) - Math.min(1.5, tgt * 0.08);
@@ -140,7 +140,7 @@ function updateRiding(dt) {
   const fx = -Math.sin(h.yaw), fz = -Math.cos(h.yaw);
   h.vel.x = fx * tgt; h.vel.z = fz * tgt;
   if (wet) h.vel.y = Math.min(3, h.vel.y + 18 * dt); else h.vel.y -= GRAV * dt;
-  if (I.jump && h.onGround && !wet && !G.rodeo) { h.vel.y = h.br.jump + (G.perks.spurs ? 1.5 : 0); h.breed === "burro" ? SFX.bray() : SFX.neigh(); }
+  if (I.jump && h.onGround && !wet && !G.rodeo) { h.vel.y = h.br.jump + (G.perks.spurs ? 1.5 : 0) + (G.perks.horseshoes ? 1.2 : 0); h.breed === "burro" ? SFX.bray() : SFX.neigh(); }
   moveEntity(h, dt, true);
   if (h.hitWall && h.onGround && tgt > 2) h.vel.y = 8; // hop small obstacles
   P.pos.copy(h.pos); P.vel.copy(h.vel); P.speed = Math.abs(tgt);

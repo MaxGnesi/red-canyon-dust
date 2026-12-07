@@ -102,7 +102,7 @@ function updatePlayer(dt) {
 
 // ---------- Mining & building ----------
 G.mine = null; // { x, y, z, t, need }
-function hardness(b) { const it = heldItem(); const h = BLOCK[b].hard; return it === "pick" ? h / 3 : h; }
+function hardness(b) { const it = heldItem(); const h = BLOCK[b].hard; return it === "pick" ? h / (G.perks.steelpick ? 6 : 3) : h; } // the forged steel pickaxe is twice as fast
 function breakBlock(x, y, z) {
   const b = get(x, y, z); if (!b) return;
   setBlock(x, y, z, 0); SFX.breakBlock(); burst(x + 0.5, y + 0.5, z + 0.5, TOPCOL[b], 10, 3);
@@ -172,7 +172,7 @@ function useBlock(h) {
   const mw = typeof heldItem() !== "number" && magicWall(h.x, h.y, h.z, h.b);
   if (mw && (G.monT || 0) < G.clock) { G.monT = G.clock + 2; toast(`🏛️ ${mw.title}: ${mw.text}`); return true; }
   if (h.b === B.TOWN_BOARD) { openBoard(nearestBoard(h.x, h.z)); return true; }
-  if (h.b === B.ANVIL) { openAnvil(); return true; }
+  if (h.b === B.FORGE) { openForge(); return true; }
   if (useSluice(h)) return true;
   const shp = SHOP_SPOTS.get(`${h.x},${h.y},${h.z}`); if (shp) { openShopCounter(shp, h); return true; }
   const sp = SALOON_SPOTS.get(`${h.x},${h.y},${h.z}`); if (sp === "bar") { openBar(h); return true; } if (sp === "piano") { playPiano(); return true; } if (sp === "rumors") { readRumors(); return true; }

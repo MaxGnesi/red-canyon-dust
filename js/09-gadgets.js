@@ -43,13 +43,13 @@ G.studyT = 0;
 function updateSpyglass(dt) {
   const zoom = heldItem() === "spyglass" && G.input.act && !G.uiOpen;
   const gal = P.riding && !G.rodeo ? clamp(((P.riding.speed || 0) - 9) / 4, 0, 1) : 0; // galloping widens the view a touch: speed!
-  G.camera.fov = lerp(G.camera.fov, zoom ? 24 : (G.view === 1 ? G.baseFov * Math.min(1, 0.55 + 0.45 * (G.camZoom || 1)) : G.baseFov) + gal * 7, Math.min(1, dt * (zoom ? 8 : 3))); G.camera.updateProjectionMatrix();
+  G.camera.fov = lerp(G.camera.fov, zoom ? (G.perks.brassglass ? 13 : 24) : (G.view === 1 ? G.baseFov * Math.min(1, 0.55 + 0.45 * (G.camZoom || 1)) : G.baseFov) + gal * 7, Math.min(1, dt * (zoom ? 8 : 3))); G.camera.updateProjectionMatrix();
   if (!zoom) { G.studyT = 0; G.studyTarget = null; return; }
   const te = targetEntity(90); const e = te && te.e;
   if (!e || !e.sp) { G.studyT = 0; return; }
   if (G.studyTarget !== e) { G.studyTarget = e; G.studyT = 0; }
   G.studyT += dt; const key = e.sp.key;
-  if (G.studyT >= 1.5) { G.studyT = -99;
+  if (G.studyT >= (G.perks.brassglass ? 0.75 : 1.5)) { G.studyT = -99;
     if (!G.journal[key]) { G.journal[key] = true; const pay = e.sp.legendary ? 15 : 2; addGold(pay); SFX.fanfare();
       toast(`📔 New journal entry: ${e.sp.name}! ${e.sp.fact || ""} (+${pay} gold from the Naturalists' Society)`); jobEvent("study", e); }
     else toast(`📔 ${e.sp.name}: already in your journal (${Object.keys(G.journal).length}/${Object.keys(SPECIES).length}).`); } }

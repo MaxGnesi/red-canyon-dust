@@ -369,7 +369,7 @@ function buildSantaFe() {
       T.house(cx - 58, cz - 22, cx - 44, cz - 12, L, 4, B.PLANKS, B.SHINGLE, { door: [cx - 51, cz - 12] }); T.gable(cx - 58, cz - 22, cx - 44, cz - 12, L + 5, B.SHINGLE);
       T.box(cx - 57, L + 1, cz - 21, cx - 55, L + 2, cz - 20, B.HAY); }
     if (st >= 3) { // blacksmith: adobe like the rest of the plaza, with a glowing forge
-      T.house(cx + 26, cz + 14, cx + 34, cz + 20, L, 4, B.ADOBE, B.ADOBE, { door: [cx + 30, cz + 14], vigas: true }); T.box(cx + 32, L + 1, cz + 18, cx + 33, L + 1, cz + 19, B.LANTERN); T.set(cx + 28, L + 1, cz + 18, B.STONE); }
+      T.house(cx + 26, cz + 14, cx + 34, cz + 20, L, 4, B.ADOBE, B.ADOBE, { door: [cx + 30, cz + 14], vigas: true }); T.box(cx + 32, L + 1, cz + 18, cx + 33, L + 1, cz + 19, B.LANTERN); T.set(cx + 28, L + 1, cz + 18, B.FORGE); }
     if (st >= 4) { // bakery with a beehive horno oven
       T.house(cx - 26, cz - 18, cx - 18, cz - 10, L, 3, B.ADOBE, B.ADOBE, { door: [cx - 22, cz - 10], vigas: true });
       for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let c = 0; c <= 2; c++) if (a * a + b * b + c * c * 1.6 <= 5) T.set(cx - 22 + a, L + 1 + c, cz - 6 + b, B.ADOBE); T.set(cx - 22, L + 1, cz - 8, 0); }
@@ -543,6 +543,7 @@ function buildHideout() {
     for (const [a, b] of [[-6, -15], [6, -15], [-6, -4], [6, -4]]) T.set(hx + a, L + 3, fz + b, B.LANTERN);
     T.box(hx + 4, L + 1, fz - 15, hx + 6, L + 1, fz - 14, B.HAY); T.box(hx - 6, L + 1, fz - 15, hx - 4, L + 1, fz - 15, B.PLANKS); // bedroll & table
     T.box(hx - 6, L + 1, fz - 9, hx - 6, L + 2, fz - 9, B.GOLD_BLOCK);
+    T.set(hx + 6, L + 1, fz - 9, B.FORGE);                                                                                 // your own forge: click it to forge gear
   }); }
 
 // ---------- Landmarks ----------

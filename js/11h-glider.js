@@ -15,11 +15,46 @@ function forgeGlider() {
   G.perks.glider = true; SFX.fanfare(); refreshHotbar(); refreshHud(); G.saveDirty = true;
   toast(`🔨 Clang, clang! You forged a CANYON GLIDER! Jump off a cliff, roof or tower, then press ${G.touch ? "the jump button" : G.pad ? "A" : "Space"} again in mid-air to open the wings.`); }
 
-// ---------- Your own anvil: buy one at a Trading Post / Town Board, put it at your camp or hideout, click it to forge ----------
-function openAnvil() {
-  const h = forgeHtml() + gliderForgeHtml() + `<p class="small">⚒️ Your own anvil: the same forge as on every Town Board, right where you put it.</p><button class="close" data-act="close">Close (Esc)</button>`;
-  openPanel(h, (act, k) => { if (act === "close") return closePanel(); if (act === "forge") forge(+k); if (act === "glider") forgeGlider(); openAnvil(); });
-  tone("square", 880, 860, 0.08, 0.04); }                                                                  // ting!
+// ---------- More blacksmith upgrades (one each, kept forever) ----------
+const UPGRADES = [
+  { key: "steelpick", icon: "⛏️", name: "Steel pickaxe", cost: { gold: 25, [B.COAL_ORE]: 8 }, text: "A tempered steel head: your pickaxe breaks rock, ore and fossils twice as fast." },
+  { key: "horseshoes", icon: "🧲", name: "Lucky horseshoes", cost: { gold: 20, [B.SILVER_ORE]: 3, [B.COAL_ORE]: 4 }, text: "Silver-nailed shoes: your horse gallops a bit faster and jumps higher over fences and gaps." },
+  { key: "brassglass", icon: "🔭", name: "Brass spyglass", cost: { gold: 22, [B.GLASS]: 3, [B.COAL_ORE]: 2 }, text: "Polished brass and better lenses: zooms in further and studies wildlife twice as fast." },
+  { key: "brasslantern", icon: "🏮", name: "Miner's brass lantern", cost: { gold: 18, [B.COAL_ORE]: 4, [B.GLASS]: 2 }, text: "Hangs on your belt and glows warmly around you at night, in mines and in tunnels." },
+];
+const costText = c => Object.entries(c).map(([k, v]) => k === "gold" ? `${v} gold` : `${v} ${BLOCK[k].name.toLowerCase()}`).join(" + ");
+function upgradesHtml() {
+  return UPGRADES.map(u => `<div class="row ${G.perks[u.key] ? "done" : ""}">${u.icon} <b>${u.name}</b> <span class="small">${u.text}</span> ${G.perks[u.key] ? "✅" : `<button data-act="upgrade" data-k="${u.key}" ${canForge(u) ? "" : "disabled"}>Forge: ${costText(u.cost)}</button>`}</div>`).join(""); }
+function forgeUpgrade(key) {
+  const u = UPGRADES.find(u => u.key === key); if (!u || G.perks[key] || !canForge(u)) return;
+  for (const [k, v] of Object.entries(u.cost)) { if (k === "gold") G.gold -= v; else G.inv[k] -= v; }
+  G.perks[key] = true; SFX.fanfare(); refreshHotbar(); refreshHud(); G.saveDirty = true; toast(`🔨 Clang, clang! You forged the ${u.name.toLowerCase()}! ${u.text}`); }
+// consumables: forge as many as you like whenever you run low
+const MAKE = [
+  { k: "tnt", icon: "🧨", name: "Cartoon TNT ×2", n: 2, cost: { [B.COAL_ORE]: 3, [B.PLANKS]: 2 }, text: "Packed in a little plank crate. Blasts boulders and cracked brick." },
+  { k: "smoke", icon: "💨", name: "Smoke bombs ×2", n: 2, cost: { [B.COAL_ORE]: 2, [B.PLANKS]: 1 }, text: "Coal-dust puffballs: a thick cloud guards can't see through." },
+];
+function makeHtml() { return `<p class="small">🧨 Running low? You have ${G.kit.tnt} TNT and ${G.kit.smoke} smoke bombs.</p>` +
+  MAKE.map(m => `<div class="row">${m.icon} <b>${m.name}</b> <span class="small">${m.text}</span> <button data-act="make" data-k="${m.k}" ${canForge(m) ? "" : "disabled"}>Forge: ${costText(m.cost)}</button></div>`).join(""); }
+function forgeMake(k) { const m = MAKE.find(m => m.k === k); if (!m || !canForge(m)) return;
+  for (const [id, v] of Object.entries(m.cost)) G.inv[id] -= v; G.kit[k] += m.n; addTool(k); SFX.coin(); refreshHotbar(); G.saveDirty = true;
+  toast(`🔨 Clang! +${m.n} ${k === "tnt" ? "cartoon TNT" : "smoke bombs"} (you have ${G.kit[k]}).`); }
+function forgeExtrasHtml() { return gliderForgeHtml() + upgradesHtml() + makeHtml(); }
+function forgeAct(act, k) { if (act === "glider") forgeGlider(); else if (act === "upgrade") forgeUpgrade(k); else if (act === "make") forgeMake(k); else return false; return true; }
+
+// ---------- Forge blocks: in the Santa Fe smithy, in your Canyon Hideout, or one you buy and place yourself ----------
+function openForge() {
+  const h = forgeHtml() + forgeExtrasHtml() + `<p class="small">🔥 The same forge as on every Town Board, right here.</p><button class="close" data-act="close">Close (Esc)</button>`;
+  openPanel(h, (act, k) => { if (act === "close") return closePanel(); if (act === "forge") forge(+k); else forgeAct(act, k); openForge(); });
+  tone("square", 880, 860, 0.08, 0.04); }
+
+// ---------- The brass lantern's glow ----------
+let beltLight = null;
+function updateBeltLantern(dt) {
+  if (!G.perks.brasslantern) return;
+  if (!beltLight) { beltLight = new THREE.PointLight(0xffc070, 0, 16, 1); G.scene.add(beltLight); }
+  const dark = G.night || surfaceY(Math.floor(P.pos.x), Math.floor(P.pos.z)) > P.pos.y + 3;     // at night, or under rock (mines, tunnels, caves)
+  beltLight.intensity = lerp(beltLight.intensity, dark ? 3.2 : 0, Math.min(1, dt * 3)); beltLight.position.set(P.pos.x, P.pos.y + 1.4, P.pos.z); }
 
 // ---------- Flying (called from updatePlayer instead of normal gravity) ----------
 function thermalLift() { let lift = 0;

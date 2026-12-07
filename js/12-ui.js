@@ -294,7 +294,7 @@ function updateHud() { updateBossBar();
     $("obj").innerHTML = (st ? `⭐ ${st.text}` : "") + (J ? `<br>📋 ${J.title}: ${G.jobs.n}/${J.goal}` : "");
     const R = REGIONS.find(r => r.key === G.regionKey); $("region").textContent = R ? `${R.icon} ${R.name}` : ""; }
   // crosshair progress (mining / spyglass study)
-  const prog = G.mine ? G.mine.t / G.mine.need : G.studyT > 0 ? G.studyT / 1.5 : 0;
+  const prog = G.mine ? G.mine.t / G.mine.need : G.studyT > 0 ? G.studyT / (G.perks.brassglass ? 0.75 : 1.5) : 0;
   $("cross").style.background = prog > 0 ? `conic-gradient(#ffd34a ${prog * 360}deg, transparent 0)` : "none";
   const te = G.started && !G.uiOpen ? targetEntity({ rifle: 70, spyglass: 90, lasso: lassoReach() }[heldItem()] || 5) : null; // something clickable under the cross: gold cross + a label
   const lab = te ? aimLabel(te.e, heldItem()) : "";
