@@ -102,7 +102,7 @@ function boot() {
     if (TEST.trestle) { P.pos.set(GAP2.x - GAP2.dzS * 14, 0, GAP2.z + GAP2.dxS * 14); P.pos.y = surfaceY(Math.floor(P.pos.x), Math.floor(P.pos.z)) + 4; P.yaw = Math.atan2(P.pos.x - GAP2.x, P.pos.z - GAP2.z); P.pitch = -0.25; }
     if (TEST.train) setTimeout(() => { G.act3.gap2 = true; startTrain(); const i = nearestTrackIndex(P.pos.x, P.pos.z); TR.s = i * 1 + 3 * CAR_SPACING; const c = carPose(3), w = toWorld(-1, 0, c);
       if (TEST.train === "side") { P.pos.set(c.x - c.dz * 9, 0, c.z + c.dx * 9); P.pos.y = surfaceY(Math.floor(P.pos.x), Math.floor(P.pos.z)) + 3; P.yaw = Math.atan2(P.pos.x - c.x, P.pos.z - c.z); P.pitch = -0.1; TR.s += 2; }
-      else { P.pos.set(w.x, c.y + ROOF + 0.1, w.z); P.onTrain = { k: 3 }; P.yaw = Math.atan2(c.dx, c.dz); P.pitch = -0.2; } }, 300);
+      else { P.pos.set(w.x, c.y + CAR_ROOF.vault[2], w.z); P.onTrain = { k: 3 }; P.yaw = Math.atan2(c.dx, c.dz); P.pitch = -0.2; } }, 300);
     if (TEST.qd) setTimeout(() => { const S = qdSpot(); P.pos.set(S.px, S.L + 1, S.pz); streamChunks(P.pos.x, P.pos.z, 3000); G.kit.revolver = true; G.qdRound = +TEST.qd - 1; duelAction();
       if (TEST.qdphase === "draw") setTimeout(() => { qdSteady(); QD.wait = 0.05; }, 2500); }, 300);
     if (TEST.ride) { const h = makeHorse(P.pos.x, P.pos.z, 2, true); G.myHorse = h; P.riding = h; }
@@ -203,7 +203,7 @@ function selfTest() {
     explode(GAP1.x, GAP1.y + 1, GAP1.z); const left1 = gapLeft();
     for (const c of [...GAP1.rails, ...GAP1.bed]) for (let y = c.y + 1; y <= c.y + 3; y++) setBlock(c.x, y, c.z, 0);
     for (const c of GAP1.rails) { setBlock(c.x, c.y, c.z, 0); placeBlock({ x: c.x, y: c.y - 1, z: c.z, n: [0, 1, 0] }, B.RAIL_X); }
-    const ok = GAP1.rails.every(c => get(c.x, c.y, c.z) === (c.axisX ? B.RAIL_X : B.RAIL_Z)); P.pos.set(GAP1.x, GAP1.y + 1, GAP1.z); act2T = 0; updateAct2(0.1);
+    const ok = GAP1.rails.every(c => isRail(get(c.x, c.y, c.z))); P.pos.set(GAP1.x, GAP1.y + 1, GAP1.z); act2T = 0; updateAct2(0.1);
     return [GAP1.rails.length, n0, left0, left1, !!prot, ok, G.act2.gap1, STORY[G.story.step].ev]; });
   step("act2 kit", () => { G.gold += 100; buyKit("revolver"); buyKit("tnt"); buyKit("smoke"); toggleDeadEye(); const on = G.deadEyeOn; toggleDeadEye(); return [G.hotbar.filter(x => typeof x === "string").join(","), G.kit, on, STORY[G.story.step].ev]; });
   step("act2 guards", () => { const t = bankT(); P.pos.set(t.cx - 26, t.L + 1, t.cz + 4); streamChunks(P.pos.x, P.pos.z, 3000); updateHeist(0.1);
@@ -232,7 +232,7 @@ function selfTest() {
     G.input.jump = true; TR.jPrev = false; updateTrain(0.05); G.input.jump = false; const leapt = P.onTrain && P.onTrain.k; const y0 = P.pos.y - carPose(leapt).y;
     for (let i = 0; i < 20; i++) { updatePlayer(0.05); updateTrain(0.05); } const c2 = carPose(P.onTrain ? P.onTrain.k : 0), l = toLocal(P.pos, c2);
     return [leapt, +y0.toFixed(1), !!P.onTrain, +l.s.toFixed(2), +(P.pos.y - c2.y).toFixed(2)]; });
-  step("act3 uncouple", () => { const c = carPose(3), w = toWorld(-3, 0, c); P.pos.set(w.x, c.y + ROOF + 0.1, w.z); P.vel.set(0, 0, 0); P.onTrain = { k: 3 }; updateTrain(0.05); const hint = TR.hint; const did = trainAction();
+  step("act3 uncouple", () => { const c = carPose(3), w = toWorld(-3, 0, c); P.pos.set(w.x, c.y + CAR_ROOF.vault[2], w.z); P.vel.set(0, 0, 0); P.onTrain = { k: 3 }; updateTrain(0.05); const hint = TR.hint; const did = trainAction();
     for (let i = 0; i < 160; i++) { updatePlayer(0.05); updateTrain(0.05); } return [hint, did, TR.split, +TR.vRear.toFixed(2), Math.round(TR.s - TR.sRear), !!P.onTrain]; });
   step("act3 vault + loot", () => { const v = carPose(3); P.onTrain = null; P.pos.set(v.x - v.dz * 2, v.y, v.z + v.dx * 2); updateTrain(0.05); const h1 = TR.hint; openDial("train"); for (const n of G.act3.combo) { DIAL.v = n; tryDial(); } closePanel();
     updateTrain(0.05); const h2 = TR.hint; trainAction(); return [h1, h2, TR.vaultOpen, TR.looted, HST.loot, HST.job, G.heat]; });

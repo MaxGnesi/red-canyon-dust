@@ -125,7 +125,7 @@ function updateMining(dt) {
   if (!G.mine || G.mine.x !== h.x || G.mine.y !== h.y || G.mine.z !== h.z) G.mine = { x: h.x, y: h.y, z: h.z, t: 0, need: hardness(h.b) };
   const mw = magicWall(h.x, h.y, h.z, h.b);
   if (mw) { tip(`🏛️ ${mw.title} is a protected landmark: it can't be broken. ${mw.text}`); G.mine = null; return; }
-  if (!isFinite(G.mine.need)) { tip(h.b === B.RAIL_X || h.b === B.RAIL_Z ? "🚂 The railroad tracks can't be broken: the train needs them!" : `${BLOCK[h.b].name} can't be broken.`); G.mine = null; return; }
+  if (!isFinite(G.mine.need)) { tip(isRail(h.b) ? "🚂 The railroad tracks can't be broken: the train needs them!" : `${BLOCK[h.b].name} can't be broken.`); G.mine = null; return; }
   G.mine.t += dt; G.digT = (G.digT || 0) - dt; if (G.digT <= 0) { G.digT = 0.22; SFX.dig(); }
   if (G.mine.t >= G.mine.need) { breakBlock(h.x, h.y, h.z); G.mine = null; } }
 

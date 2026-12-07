@@ -29,14 +29,14 @@ function buildRockslide() {
       for (let y = base; y <= top; y++) ctx.set(x, y, z, hash3(x, y, z, 33) < 0.25 ? B.SANDSTONE : B.REDROCK); }
     for (const c of GAP1.rails) ctx.set(c.x, c.y, c.z, B.REDROCK); }); }                        // the rails are buried (and broken)
 function gapLeft() { let left = 0;
-  for (const c of GAP1.rails) { const b = get(c.x, c.y, c.z); if (b !== B.RAIL_X && b !== B.RAIL_Z) left++; if (SOLID[get(c.x, c.y + 1, c.z)] || SOLID[get(c.x, c.y + 2, c.z)]) left++; }
+  for (const c of GAP1.rails) { const b = get(c.x, c.y, c.z); if (!isRail(b)) left++; if (SOLID[get(c.x, c.y + 1, c.z)] || SOLID[get(c.x, c.y + 2, c.z)]) left++; }
   for (const c of GAP1.bed) if (SOLID[get(c.x, c.y + 1, c.z)] || SOLID[get(c.x, c.y + 2, c.z)]) left++;
   return left; }
 function checkGap1() {
   if (G.act2.gap1 || !GAP1.rails.length || Math.hypot(P.pos.x - GAP1.x, P.pos.z - GAP1.z) > 30) return;
   if (gapLeft() === 0) { G.act2.gap1 = true; SFX.trainWhistle(); celebrate(GAP1.x, GAP1.z, "The line's open!"); G.saveDirty = true;
     toast("🚂 Railroad Gap #1 repaired! The line between Santa Fe and Tombstone is open again."); storyEvent("gap1"); } }
-function railFor(x, z) { const tc = TRACK.cells.get(x + z * WX); if (tc && tc.kind === 2) return tc.axisX ? B.RAIL_X : B.RAIL_Z; return Math.abs(Math.sin(P.yaw)) > Math.abs(Math.cos(P.yaw)) ? B.RAIL_X : B.RAIL_Z; }
+function railFor(x, z) { const tc = TRACK.cells.get(x + z * WX); if (tc && tc.kind === 2) return B.TRACKBED; return Math.abs(Math.sin(P.yaw)) > Math.abs(Math.cos(P.yaw)) ? B.RAIL_X : B.RAIL_Z; }
 
 // ---------- The heist kit (Tombstone Gunsmith, on the Town Board) ----------
 const KIT = [
@@ -73,7 +73,7 @@ function explode(x, y, z) {
   const r = 2.6;
   for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 3; dy++) for (let dz = -3; dz <= 3; dz++) { if (dx * dx + dy * dy + dz * dz > r * r) continue;
     const bx = Math.floor(x) + dx, by = Math.floor(y) + dy, bz = Math.floor(z) + dz, b = get(bx, by, bz);
-    if (!b || LIQUID[b] || b === B.BEDROCK || b === B.RAIL_X || b === B.RAIL_Z || b === B.VAULT_STEEL || b === B.VAULT_DOOR || b === B.TOWN_BOARD) continue;
+    if (!b || LIQUID[b] || b === B.BEDROCK || isRail(b) || b === B.VAULT_STEEL || b === B.VAULT_DOOR || b === B.TOWN_BOARD) continue;
     if (BLOCK[b].hard === Infinity && b !== B.CRACKED_BRICK) continue;
     const m = monumentAt(bx, by, bz); if (m && !m.allow.has(b)) continue;
     setBlock(bx, by, bz, 0); }

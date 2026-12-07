@@ -67,7 +67,7 @@ const rail = (x, y, R, along) => { const a = along ? x : y, c = along ? y : x;
   return jit(R, [120, 116, 110], 26); };                           // ballast
 paint(T.RAIL_Z, (x, y, R) => rail(x, y, R, true), 28);
 paint(T.RAIL_X, (x, y, R) => rail(x, y, R, false), 29);
-paint(T.GRAVEL, (x, y, R) => jit(R, R() < 0.4 ? [96, 92, 88] : [132, 126, 118], 26), 30);
+paint(T.GRAVEL, (x, y, R) => jit(R, R() < 0.4 ? [138, 112, 90] : [178, 150, 120], 22), 30);
 paint(T.BEDROCK, (x, y, R) => jit(R, R() < 0.5 ? [40, 40, 44] : [70, 70, 74], 20), 31);
 paint(T.GOLD_ORE, ore([244, 200, 60]), 32);
 paint(T.SILVER_ORE, ore([224, 230, 240]), 33);
@@ -130,7 +130,7 @@ tiles(B.CRACKED_BRICK, T.CRACKED_BRICK); tiles(B.SANDSTONE, T.SANDSTONE, T.SANDS
 tiles(B.CLOCK, T.CLOCK, T.BRICK); tiles(B.RED_PAINT, T.RED_PAINT); tiles(B.BLUE_PAINT, T.BLUE_PAINT); tiles(B.VENT, T.TRAVERTINE, T.VENT);
 tiles(B.JUNIPER, T.JUNIPER); tiles(B.CAMPFIRE, T.CAMPFIRE); tiles(B.CANVAS, T.CANVAS);
 tiles(B.GOLD_GRAVEL, T.GOLD_GRAVEL); tiles(B.WEATHERED, T.WEATHERED); tiles(B.TIN_ROOF, T.TIN_ROOF); tiles(B.VAULT_STEEL, T.VAULT_STEEL);
-tiles(B.VAULT_DOOR, T.VAULT_DOOR, T.VAULT_STEEL); tiles(B.TNT, T.TNT_SIDE, T.TNT_TOP); tiles(B.SALOON_DOOR, T.SALOON_DOOR); tiles(B.HITCH_POST, T.HITCH, T.FENCE); tiles(B.WANTED, T.WANTED, T.PLANKS); tiles(B.IRON_BARS, T.IRON_BARS); tiles(B.LADDER, T.LADDER); tiles(B.CHARRED, T.CHARRED); tiles(B.MAT_YELLOW, T.MAT_YELLOW); tiles(B.MAT_ORANGE, T.MAT_ORANGE);
+tiles(B.VAULT_DOOR, T.VAULT_DOOR, T.VAULT_STEEL); tiles(B.TNT, T.TNT_SIDE, T.TNT_TOP); tiles(B.SALOON_DOOR, T.SALOON_DOOR); tiles(B.HITCH_POST, T.HITCH, T.FENCE); tiles(B.WANTED, T.WANTED, T.PLANKS); tiles(B.IRON_BARS, T.IRON_BARS); tiles(B.LADDER, T.LADDER); tiles(B.CHARRED, T.CHARRED); tiles(B.TRACKBED, T.GRAVEL); tiles(B.MAT_YELLOW, T.MAT_YELLOW); tiles(B.MAT_ORANGE, T.MAT_ORANGE);
 
 // a small swatch of a block's side, for hotbar / inventory icons
 function blockIcon(id, size = 32) {

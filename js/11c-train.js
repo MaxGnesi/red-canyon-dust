@@ -25,7 +25,7 @@ function buildTrestleGap() {
       for (let y = c.y - 1; y >= c.y - 3; y--) if (ctx.get(c.x, y, c.z) === B.LOG) ctx.set(c.x, y, c.z, B.CHARRED); } }); }
 function gap2Left() { let left = 0;
   for (const c of GAP2.cells) { const b = get(c.x, c.y, c.z);
-    if (c.kind === 2 ? (b !== B.RAIL_X && b !== B.RAIL_Z) : (!SOLID[b] || b === B.CHARRED)) left++; }
+    if (c.kind === 2 ? !isRail(b) : (!SOLID[b] || b === B.CHARRED)) left++; }
   return left; }
 function checkGap2() {
   if (G.act3.gap2 || !GAP2.cells.length || Math.hypot(P.pos.x - GAP2.x, P.pos.z - GAP2.z) > 34) return;
@@ -34,30 +34,138 @@ function checkGap2() {
 
 // ---------- The Gold Express ----------
 const CAR_SPACING = 16;                                         // samples (0.5 block each): 8 blocks per car
-const ROOF = 3.4, TRAIN_SPEED = 9;
+const ROOF = 3.4, TRAIN_SPEED = 9, RAIL_TOP = 0.22;
 const CARS = ["engine", "tender", "guard", "vault", "box", "caboose"];
 const TR = { on: false, s: 0, sRear: 0, vRear: TRAIN_SPEED, split: false, cars: [], guards: [], lastWhistle: 0, chugT: 0, vaultOpen: false, looted: false, prevPose: null };
+
+// ---------- mesh helpers: cylinders, glowing parts, and baking many parts into one mesh (few draw calls) ----------
+function cylMesh(r, h, col, seg = 10, x = 0, y = 0, z = 0, rTop) { const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop ?? r, r, h, seg), new THREE.MeshLambertMaterial({ color: col })); m.position.set(x, y, z); return m; }
+function glowBox(w, h, d, col, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: col })); m.position.set(x, y, z); return m; }
+function bakeGroup(g) {
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), BK = { lit: { p: [], n: [], c: [] }, glow: { p: [], n: [], c: [] } }, gone = [], v = new THREE.Vector3();
+  const walk = o => { if (o !== g && o.userData.keep) return; for (const ch of o.children) walk(ch); if (!o.isMesh) return;
+    const m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), nm = new THREE.Matrix3().getNormalMatrix(m), geo = o.geometry, pos = geo.attributes.position, nor = geo.attributes.normal, idx = geo.index;
+    const col = o.material.color, b = o.material.isMeshBasicMaterial ? BK.glow : BK.lit, n = idx ? idx.count : pos.count;
+    for (let i = 0; i < n; i++) { const j = idx ? idx.getX(i) : i; v.fromBufferAttribute(pos, j).applyMatrix4(m); b.p.push(v.x, v.y, v.z); v.fromBufferAttribute(nor, j).applyMatrix3(nm).normalize(); b.n.push(v.x, v.y, v.z); b.c.push(col.r, col.g, col.b); }
+    gone.push(o); };
+  walk(g);
+  for (const o of gone) { o.parent.remove(o); o.geometry.dispose(); o.material.dispose(); }
+  for (const k of ["lit", "glow"]) { const b = BK[k]; if (!b.p.length) continue; const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(b.p, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(b.n, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(b.c, 3));
+    g.add(new THREE.Mesh(geo, k === "lit" ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshBasicMaterial({ vertexColors: true }))); }
+  return g; }
+// one axle: two spoked wheels with hubs; it spins as the train rolls
+function axleMesh(r, z, rim, spoke, y = r) { const a = new THREE.Group(); a.position.set(0, y, z); a.userData.r = r;
+  const bar = cylMesh(0.06, 2.1, 0x222222, 6); bar.rotation.z = Math.PI / 2; a.add(bar);
+  for (const x of [-1, 1]) { const w = cylMesh(r, 0.14, rim, 14); w.rotation.z = Math.PI / 2; w.position.x = x; a.add(w);
+    const hub = cylMesh(r * 0.28, 0.2, 0xb8a060, 6); hub.rotation.z = Math.PI / 2; hub.position.x = x * 1.02; a.add(hub);
+    for (const ang of [0, Math.PI / 4, Math.PI / 2, Math.PI * 3 / 4]) { const s = boxMesh(0.05, r * 1.8, 0.07, spoke, x * 1.075, 0, 0); s.rotation.x = ang; a.add(s); } }
+  bakeGroup(a); a.userData.keep = true; return a; }
+function plaqueMesh(text, w, h) { const c = document.createElement("canvas"); c.width = 128; c.height = 64; const g = c.getContext("2d");
+  g.fillStyle = "#2a1a0a"; g.fillRect(0, 0, 128, 64); g.strokeStyle = "#e8b830"; g.lineWidth = 6; g.strokeRect(4, 4, 120, 56);
+  g.fillStyle = "#ffd040"; g.font = "bold 34px Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 64, 34);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex })); m.userData.keep = true; return m; }
+
+// ---------- the cars ----------
 function carMesh(kind) {
-  const g = new THREE.Group(), b = (w, h, d, c, x, y, z) => g.add(boxMesh(w, h, d, c, x, y, z));
-  for (const z of [-2.4, -1.4, 1.4, 2.4]) for (const x of [-1.05, 1.05]) b(0.25, 0.7, 0.7, 0x1a1a1a, x, 0.35, z);                    // wheels
-  b(2.2, 0.3, 6.8, 0x2a2420, 0, 0.75, 0);                                                                                        // frame
+  const g = new THREE.Group(), axles = [], b = (w, h, d, c, x, y, z) => { const m = boxMesh(w, h, d, c, x, y, z); g.add(m); return m; }, gl = (w, h, d, c, x, y, z) => g.add(glowBox(w, h, d, c, x, y, z));
+  const IRON = 0x1e1e22, WOOD = 0x3a2a1a, BRASS = 0xe8b830;
+  const bogie = (z, r = 0.34) => { for (const dz of [-0.55, 0.55]) { const a = axleMesh(r, z + dz, 0x2a2a2e, 0x55585e); g.add(a); axles.push(a); }
+    for (const x of [-1.2, 1.2]) { b(0.1, 0.28, 1.8, IRON, x, 0.42, z); b(0.12, 0.12, 0.12, 0x9a9ea6, x * 1.02, 0.42, z); }
+    b(2.3, 0.18, 0.4, IRON, 0, 0.72, z); };
+  const couplers = () => { for (const s of [-1, 1]) { b(0.22, 0.22, 0.7, IRON, 0, 0.72, s * 3.7); b(0.36, 0.3, 0.22, 0x2e2e34, 0, 0.72, s * 4.0); } };
+  const catwalk = (y, len = 6.2) => { b(0.62, 0.08, len, 0x5a4026, 0, y + 0.04, 0); for (let z = -len / 2 + 0.25; z < len / 2; z += 0.5) b(0.64, 0.02, 0.05, 0x3a2414, 0, y + 0.09, z); };
+  const brakeWheel = (y, z) => { g.add(cylMesh(0.04, 0.5, IRON, 6, 0, y + 0.25, z)); g.add(cylMesh(0.26, 0.05, IRON, 10, 0, y + 0.5, z)); };
+  const ladder = (x, z) => { for (const dz of [-0.16, 0.16]) b(0.05, 2.3, 0.05, IRON, x, 2.1, z + dz); for (let y = 1.2; y < 3.3; y += 0.38) b(0.05, 0.05, 0.36, IRON, x, y, z); };
   if (kind === "engine") {
-    b(1.7, 1.7, 4.2, 0x1e1e22, 0, 1.95, -1.1); for (const z of [-2.6, -1.4, -0.2]) b(1.76, 0.18, 0.2, 0xe8b830, 0, 1.95, z);     // boiler with brass bands
-    b(0.6, 1.4, 0.6, 0x1e1e22, 0, 3.4, -2.4); b(0.9, 0.3, 0.9, 0xe8b830, 0, 4.15, -2.4); b(0.6, 0.6, 0.6, 0xe8b830, 0, 3.0, -0.8);  // stack, dome
-    b(2.3, 2.4, 2.2, 0x6a1a12, 0, 2.0, 2.2); b(2.5, 0.25, 2.5, 0x1e1e22, 0, 3.3, 2.2); b(0.5, 0.5, 0.2, 0xfff0a0, 0, 2.6, -3.3);  // cab, roof, headlamp
-    b(2.0, 0.6, 0.5, 0xc0392b, 0, 0.6, -3.6); }                                                                                  // cowcatcher
-  else if (kind === "tender") { b(2.3, 1.6, 6.4, 0x1e1e22, 0, 1.7, 0); b(2.0, 0.4, 5.6, 0x111111, 0, 2.6, 0); b(2.32, 0.15, 6.42, 0xe8b830, 0, 2.45, 0); }
-  else { const col = { guard: 0x8a2418, vault: 0x6a6e78, box: 0x7a4a2a, caboose: 0xb8302a }[kind];
-    b(2.4, 2.5, 6.6, col, 0, 2.15, 0); b(2.6, 0.2, 6.8, kind === "vault" ? 0x4a4e58 : 0x3a2a1a, 0, 3.4, 0);                         // body and roof
-    if (kind === "vault") { for (const z of [-2.6, 0, 2.6]) b(2.44, 2.5, 0.2, 0xe8b830, 0, 2.15, z); for (const x of [-1.24, 1.24]) { b(0.1, 1.4, 1.4, 0x3a3e48, x, 2.1, 1.3); b(0.12, 0.5, 0.5, 0xe8b830, x, 2.1, 1.3); } }
-    if (kind === "guard" || kind === "box") for (const x of [-1.22, 1.22]) b(0.08, 1.8, 1.6, 0x3a2414, x, 2.0, 0);                // sliding doors
-    if (kind === "caboose") { b(1.4, 0.9, 1.8, col, 0, 3.9, 0); b(1.6, 0.15, 2.0, 0x3a2a1a, 0, 4.4, 0); b(2.4, 0.15, 0.8, 0x3a2a1a, 0, 1.0, 3.7); b(2.4, 0.7, 0.08, 0xe8b830, 0, 1.4, 4.1); } }
-  g.userData.kind = kind; return g; }
-const CAR_ROOF = { engine: [1.1, 3.3, 3.45], tender: [-3.2, 3.2, 2.7], guard: [-3.4, 3.4, ROOF + 0.1], vault: [-3.4, 3.4, ROOF + 0.1], box: [-3.4, 3.4, ROOF + 0.1], caboose: [-3.4, 3.4, ROOF + 0.1] }; // [from, to] along (back +), height
-function sampleAt(s) { const S = TRACK.samples, N = S.length, i = ((Math.floor(s) % N) + N) % N, j = (i + 1) % N, f = s - Math.floor(s), a = S[i], b = S[j];
-  let y = 0; for (let k = -6; k <= 6; k++) y += S[(i + k + N) % N].y; y = y / 13 + 1;
-  return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, y, dx: a.dx, dz: a.dz }; }
-function carPose(k) { const s = (TR.split && k >= 3 ? TR.sRear : TR.s) - k * CAR_SPACING; return sampleAt(s); }
+    b(2.0, 0.3, 7.2, IRON, 0, 1.15, 0);
+    const boiler = cylMesh(0.86, 4.4, IRON, 16, 0, 2.15, -1.0); boiler.rotation.x = Math.PI / 2; g.add(boiler);
+    for (const z of [-2.7, -1.7, -0.5, 0.6]) { const r = cylMesh(0.89, 0.14, BRASS, 16, 0, 2.15, z); r.rotation.x = Math.PI / 2; g.add(r); }
+    const front = cylMesh(0.9, 0.4, 0x111114, 16, 0, 2.15, -3.25); front.rotation.x = Math.PI / 2; g.add(front);
+    g.add(cylMesh(0.24, 1.3, IRON, 10, 0, 3.4, -2.6, 0.5)); g.add(cylMesh(0.54, 0.18, BRASS, 10, 0, 4.1, -2.6));     // funnel smokestack and brass cap
+    g.add(cylMesh(0.32, 0.55, BRASS, 10, 0, 3.15, -1.2)); g.add(cylMesh(0.26, 0.4, BRASS, 10, 0, 3.1, 0.0));         // steam dome, sand dome
+    g.add(cylMesh(0.12, 0.25, BRASS, 8, 0, 3.15, -1.9)); b(0.55, 0.5, 0.4, IRON, 0, 3.15, -3.25); gl(0.4, 0.36, 0.08, 0xfff0a0, 0, 3.15, -3.47);
+    for (const x of [-1.05, 1.05]) { b(0.42, 0.42, 1.0, 0x2a2a2e, x, 1.0, -2.3); b(0.08, 0.08, 1.5, 0x9a9ea6, x * 1.06, 1.0, -1.5); }
+    b(2.3, 2.3, 2.3, 0x6a1a12, 0, 2.45, 2.3); b(2.6, 0.15, 2.7, IRON, 0, 3.65, 2.3);
+    for (const x of [-1.16, 1.16]) { b(0.04, 0.7, 0.8, 0x221a10, x, 2.9, 2.3); b(0.05, 0.05, 2.32, BRASS, x, 1.4, 2.3); }
+    for (const z of [-3.75, -3.55, -3.35]) b(1.4 + (z + 3.75) * 1.5, 0.55, 0.12, 0xc0392b, 0, 0.62, z - 0.2);              // cowcatcher slats
+    for (const z of [-0.9, 0.35, 1.6]) { const a = axleMesh(0.58, z, 0x2a2a2e, 0xc0392b); g.add(a); axles.push(a); }
+    { const a = axleMesh(0.32, -2.9, 0x2a2a2e, 0xc0392b); g.add(a); axles.push(a); }
+    for (const s of [1]) { b(0.22, 0.22, 0.7, IRON, 0, 0.72, s * 3.7); b(0.36, 0.3, 0.22, 0x2e2e34, 0, 0.72, s * 4.0); }
+    const rods = [-1, 1].map(x => { const r = boxMesh(0.08, 0.12, 2.7, 0x9a9ea6, x * 1.16, 0.58, 0.35); r.userData.keep = true; g.add(r); return r; }); g.userData.rods = rods; }
+  else if (kind === "tender") { bogie(-2.0); bogie(2.0); couplers(); b(2.3, 0.25, 6.8, IRON, 0, 0.92, 0);
+    b(2.3, 1.6, 6.4, IRON, 0, 1.85, 0); b(2.34, 0.14, 6.44, BRASS, 0, 2.6, 0); b(2.34, 0.1, 6.44, BRASS, 0, 1.15, 0);
+    for (let i = 0; i < 14; i++) b(0.45, 0.35, 0.45, 0x111111, (hash2(i, 3, 7) - 0.5) * 1.5, 2.72 + hash2(i, 5, 7) * 0.15, -2.6 + i * 0.4);
+    b(2.0, 0.35, 5.8, 0x161616, 0, 2.55, 0); }
+  else { const col = { guard: 0x8a2418, vault: 0x6a6e78, box: 0x7a4a2a, caboose: 0xb8302a }[kind], dark = { guard: 0x5a1810, vault: 0x4a4e58, box: 0x5a3420, caboose: 0x7a1e1a }[kind];
+    bogie(-2.2); bogie(2.2); couplers(); b(2.3, 0.25, 6.8, IRON, 0, 0.92, 0);
+    const half = kind === "guard" ? 2.9 : 3.3;
+    b(2.4, 2.5, half * 2, col, 0, 2.15, 0);
+    for (const s of [-1, 1]) b(2.5, 2.5, 0.14, dark, 0, 2.15, s * (half - 0.05));                                                // corner posts
+    if (kind === "box") {
+      for (let z = -2.9; z <= 2.9; z += 0.58) b(2.46, 2.3, 0.07, dark, 0, 2.15, z);                                               // plank battens
+      for (const x of [-1.24, 1.24]) { b(0.07, 1.9, 1.8, 0x6a3a20, x, 2.0, 0.3); b(0.08, 0.08, 1.9, 0x8a5a30, x * 1.01, 2.0, 0.3); b(0.08, 1.8, 0.08, 0x8a5a30, x * 1.01, 2.0, 0.3);
+        b(0.1, 0.1, 3.8, IRON, x * 1.05, 3.05, 0.3); b(0.1, 0.32, 0.08, IRON, x * 1.06, 2.0, 1.15); ladder(x * 1.04, -2.95); } }
+    if (kind === "vault") {
+      for (const z of [-2.6, 0, 2.6]) b(2.44, 2.5, 0.2, BRASS, 0, 2.15, z);
+      for (const y of [1.05, 3.25]) { b(2.46, 0.08, 6.62, dark, 0, y, 0); for (let z = -3.1; z <= 3.1; z += 0.42) b(2.5, 0.08, 0.08, 0xb0b4bc, 0, y, z); }
+      for (const z of [-2.0, -0.6]) { b(2.44, 0.42, 0.62, 0x101012, 0, 2.85, z); for (const dz of [-0.17, 0, 0.17]) b(2.48, 0.42, 0.05, 0x9a9ea6, 0, 2.85, z + dz); }
+      for (const x of [-1.215, 1.215]) { b(0.04, 1.45, 1.35, 0x0c0c0c, x, 2.0, 1.35); for (let i = 0; i < 3; i++) b(0.06, 0.16, 0.36, 0xffd040, x, 1.45 + i * 0.17, 1.2 + (i % 2) * 0.3); }
+      for (const x of [-1, 1]) for (const z of [-2.95, 2.95]) { b(0.16, 0.06, 0.16, IRON, x * 1.32, 3.12, z); gl(0.14, 0.2, 0.14, 0xffd27a, x * 1.32, 2.98, z); b(0.16, 0.05, 0.16, IRON, x * 1.32, 2.86, z); b(0.12, 0.05, 0.05, IRON, x * 1.25, 3.12, z); }
+      for (const x of [-1, 1]) { const p = plaqueMesh("GOLD", 0.95, 0.5); p.position.set(x * 1.235, 2.05, -1.3); p.rotation.y = x * Math.PI / 2; g.add(p); }
+      const doors = new THREE.Group(); doors.userData.keep = true;
+      for (const x of [-1, 1]) { doors.add(boxMesh(0.1, 1.6, 1.5, 0x3a3e48, x * 1.24, 2.0, 1.35));
+        const w = cylMesh(0.3, 0.06, BRASS, 12, x * 1.31, 2.0, 1.35); w.rotation.z = Math.PI / 2; doors.add(w);
+        for (const ang of [0, Math.PI / 2]) { const s = boxMesh(0.05, 0.6, 0.06, BRASS, x * 1.33, 2.0, 1.35); s.rotation.x = ang; doors.add(s); }
+        for (const y of [1.45, 2.55]) doors.add(boxMesh(0.14, 0.22, 0.16, IRON, x * 1.3, y, 0.62)); }
+      bakeGroup(doors); doors.userData.keep = true; g.add(doors); g.userData.doors = doors; }
+    if (kind === "guard") {
+      for (let z = -2.4; z <= 2.45; z += 0.96) { gl(2.44, 0.62, 0.56, 0xffd070, 0, 2.55, z); b(2.46, 0.62, 0.06, WOOD, 0, 2.55, z); b(2.46, 0.06, 0.6, WOOD, 0, 2.55, z); b(2.48, 0.06, 0.66, WOOD, 0, 2.22, z); }
+      b(1.2, 0.36, 5.6, dark, 0, 3.73, 0); for (let z = -2.3; z <= 2.3; z += 0.92) gl(1.22, 0.16, 0.36, 0xffd070, 0, 3.73, z); b(1.45, 0.08, 5.9, WOOD, 0, 3.95, 0);
+      for (const s of [-1, 1]) { b(2.4, 0.1, 0.55, WOOD, 0, 1.0, s * 3.15); b(2.4, 0.06, 0.06, IRON, 0, 1.8, s * 3.4); for (const x of [-1.15, -0.4, 0.4, 1.15]) b(0.06, 0.8, 0.06, IRON, x, 1.4, s * 3.4); } }
+    if (kind === "caboose") { b(1.4, 0.9, 1.8, col, 0, 3.95, 0); b(1.6, 0.15, 2.0, WOOD, 0, 4.45, 0); for (const z of [-0.45, 0.45]) gl(1.42, 0.4, 0.5, 0xffd070, 0, 4.0, z);
+      for (const z of [-2.2, -1.1, 1.1, 2.2]) { gl(2.44, 0.6, 0.6, 0xffd070, 0, 2.5, z); b(2.46, 0.06, 0.64, WOOD, 0, 2.18, z); }
+      b(2.4, 0.15, 0.8, WOOD, 0, 1.0, 3.7); b(2.4, 0.06, 0.06, BRASS, 0, 1.6, 4.1); for (const x of [-1.15, 0, 1.15]) b(0.06, 0.6, 0.06, BRASS, x, 1.3, 4.1); gl(0.2, 0.25, 0.2, 0xff4020, 1.1, 2.2, 3.4); }
+    // roof with a plank catwalk and a brake wheel
+    const cw = kind === "guard" ? 3.99 : 3.55; b(2.6, 0.2, kind === "guard" ? 6.4 : 6.8, kind === "vault" ? dark : WOOD, 0, 3.45, 0);
+    if (kind !== "caboose") { catwalk(cw, kind === "guard" ? 5.8 : 6.2); brakeWheel(cw, kind === "guard" ? -2.75 : -3.15); }
+    else { catwalk(3.55, 1.8); b(0.62, 0.08, 1.8, 0x5a4026, 0, 3.59, 2.4); b(0.62, 0.08, 1.8, 0x5a4026, 0, 3.59, -2.4); } }
+  bakeGroup(g); g.userData.kind = kind; g.userData.axles = axles; return g; }
+const CAR_ROOF = { engine: [1.1, 3.5, 3.72], tender: [-3.2, 3.2, 2.75], guard: [-3.0, 3.0, 4.1], vault: [-3.4, 3.4, 3.66], box: [-3.4, 3.4, 3.66], caboose: [-3.4, 3.4, 3.66] }; // [from, to] along (back +), height
+// smoothed track height (the top of the rail bed), shared by the rails, the train and anything riding it
+let TRACK_Y = null;
+function trackY() { if (TRACK_Y) return TRACK_Y; const S = TRACK.samples, N = S.length; TRACK_Y = new Float32Array(N);
+  for (let i = 0; i < N; i++) { let y = 0; for (let k = -6; k <= 6; k++) y += S[(i + k + N) % N].y; TRACK_Y[i] = y / 13 + 1; } return TRACK_Y; }
+function sampleAt(s) { const S = TRACK.samples, N = S.length, Y = trackY(), i = ((Math.floor(s) % N) + N) % N, j = (i + 1) % N, f = s - Math.floor(s), a = S[i], b = S[j];
+  return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, y: Y[i] + (Y[j] - Y[i]) * f + RAIL_TOP, dx: a.dx, dz: a.dz }; }
+function carS(k) { return (TR.split && k >= 3 ? TR.sRear : TR.s) - k * CAR_SPACING; }
+function carPose(k) { return sampleAt(carS(k)); }
+
+// ---------- smooth steel rails and wooden ties along the curve (drawn over the track bed near the player) ----------
+const RAILS = { secs: new Map(), t: 0, mat: null }, RAIL_SEC = 64;
+function railPresent(i) { const s = TRACK.samples[i], c = TRACK.cells.get(Math.floor(s.x) + Math.floor(s.z) * WX); return !c || isRail(get(c.x, c.y, c.z)); }
+function buildRailSec(j, flags) {
+  const S = TRACK.samples, N = S.length, Y = trackY(), out = { p: [], n: [], c: [] }, m = new THREE.Matrix4(), r = new THREE.Matrix4(), v = new THREE.Vector3();
+  const unit = RAILS.unit || (RAILS.unit = new THREE.BoxGeometry(1, 1, 1).toNonIndexed());
+  const pos = unit.attributes.position, nor = unit.attributes.normal, col = new THREE.Color();
+  const box = (x, y, z, yaw, w, h, len, hex) => { r.makeRotationY(yaw); m.makeScale(w, h, len).premultiply(r); m.elements[12] = x; m.elements[13] = y; m.elements[14] = z; col.setHex(hex);
+    for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(m); out.p.push(v.x, v.y, v.z); v.fromBufferAttribute(nor, i).transformDirection(r); out.n.push(v.x, v.y, v.z); out.c.push(col.r, col.g, col.b); } };
+  for (let q = 0; q < RAIL_SEC; q++) { const i = (j * RAIL_SEC + q) % N, i2 = (i + 1) % N; if (flags[q] !== "1") continue; const s = S[i], yaw = Math.atan2(-s.dx, -s.dz);
+    box(s.x, Y[i] + 0.04, s.z, yaw, 2.7, 0.08, 0.26, [0x4a3020, 0x5a3a24, 0x3e2818][i % 3]);
+    if (flags[q + 1] === "1" || (q === RAIL_SEC - 1 && railPresent(i2))) { const t = S[i2], mx = (s.x + t.x) / 2, mz = (s.z + t.z) / 2, my = (Y[i] + Y[i2]) / 2, ya = Math.atan2(-(t.x - s.x), -(t.z - s.z)), len = Math.hypot(t.x - s.x, t.z - s.z) + 0.04;
+      for (const o of [-1, 1]) { const x = mx - Math.cos(ya) * o * 1.0, z = mz + Math.sin(ya) * o * 1.0;
+        box(x, my + 0.15, z, ya, 0.13, 0.14, len, 0x6a6e76); box(x, my + 0.225, z, ya, 0.1, 0.03, len, 0xc4c8d0); } } }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(out.p, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(out.n, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(out.c, 3));
+  RAILS.mat = RAILS.mat || new THREE.MeshLambertMaterial({ vertexColors: true }); return new THREE.Mesh(geo, RAILS.mat); }
+function updateRails(dt) { if (!G.worldReady || (RAILS.t -= dt) > 0) return; RAILS.t = 0.5;
+  const S = TRACK.samples, N = S.length, nSec = Math.ceil(N / RAIL_SEC);
+  for (let j = 0; j < nSec; j++) { const c = S[Math.min(N - 1, j * RAIL_SEC + RAIL_SEC / 2)], d = Math.hypot(c.x - P.pos.x, c.z - P.pos.z), sec = RAILS.secs.get(j);
+    if (d > 190) { if (sec) { G.scene.remove(sec.mesh); sec.mesh.geometry.dispose(); RAILS.secs.delete(j); } continue; }
+    if (d > 150 && !sec) continue;
+    let flags = ""; for (let q = 0; q < RAIL_SEC; q++) flags += railPresent((j * RAIL_SEC + q) % N) ? "1" : "0";
+    if (sec && sec.flags === flags) continue;
+    if (sec) { G.scene.remove(sec.mesh); sec.mesh.geometry.dispose(); }
+    const mesh = buildRailSec(j, flags); G.scene.add(mesh); RAILS.secs.set(j, { mesh, flags }); } }
 function startTrain() { if (TR.on) return; TR.on = true; const N = TRACK.samples.length;
   let best = 0, bd = -1; for (let i = 0; i < N; i += 20) { const d = Math.hypot(TRACK.samples[i].x - P.pos.x, TRACK.samples[i].z - P.pos.z); if (d > bd) { bd = d; best = i; } }
   TR.s = best; TR.sRear = best; TR.split = false; TR.vRear = TRAIN_SPEED; TR.vaultOpen = false; TR.looted = false;
@@ -72,15 +180,19 @@ function section(k) { return TR.split ? (k >= 3 ? 1 : 0) : 0; }
 function knockOff(msg) { const c = carPose(P.onTrain ? P.onTrain.k : 0); P.onTrain = null; const side = Math.random() < 0.5 ? -1 : 1;
   P.vel.set(-c.dz * side * 6, 5, c.dx * side * 6); hurtPlayer(1, { pos: new THREE.Vector3(c.x, P.pos.y, c.z) }, msg); }
 function updateTrain(dt) {
-  checkGap2();
+  updateRails(dt); checkGap2();
   if (!TR.on) { if (G.act3.gap2 && G.worldReady) startTrain(); return; }
   const I = G.input, jDown = I.jump && !TR.jPrev; TR.jPrev = I.jump;
   const before = TR.cars.map((m, k) => carPose(k));
-  TR.s += TRAIN_SPEED * dt * 2; if (TR.split) { TR.vRear = Math.max(0, TR.vRear - dt * 1.8); TR.sRear += TR.vRear * dt * 2; } else TR.sRear = TR.s;
+  const sPrev = TR.s, rPrev = TR.sRear; TR.s += TRAIN_SPEED * dt * 2; if (TR.split) { TR.vRear = Math.max(0, TR.vRear - dt * 1.8); TR.sRear += TR.vRear * dt * 2; } else TR.sRear = TR.s;
   const poses = TR.cars.map((m, k) => carPose(k));
+  const roll = [(TR.s - sPrev) * 0.5, (TR.sRear - rPrev) * 0.5];
   for (let k = 0; k < TR.cars.length; k++) { const m = TR.cars[k], c = poses[k], vis = Math.hypot(c.x - P.pos.x, c.z - P.pos.z) < 220; m.visible = vis;
-    m.position.set(c.x, c.y, c.z); m.rotation.y = Math.atan2(-c.dx, -c.dz); }
-  if (TR.cars[3] && TR.vaultOpen) TR.cars[3].children.filter(o => o.geometry && o.geometry.parameters.width === 0.1).forEach(o => o.visible = false);
+    const s = carS(k), pitch = Math.atan2(sampleAt(s + 7).y - sampleAt(s - 7).y, 7);
+    m.position.set(c.x, c.y, c.z); m.rotation.set(pitch, Math.atan2(-c.dx, -c.dz), 0, "YXZ"); if (!vis) continue;
+    const d = roll[TR.split && k >= 3 ? 1 : 0]; for (const a of m.userData.axles) a.rotation.x -= d / a.userData.r;
+    if (m.userData.rods) { const th = m.userData.axles[0].rotation.x; for (const r of m.userData.rods) { r.position.y = 0.58 + Math.cos(th) * 0.22; r.position.z = 0.35 + Math.sin(th) * 0.22; } } }
+  if (TR.cars[3] && TR.cars[3].userData.doors) TR.cars[3].userData.doors.visible = !TR.vaultOpen;
   // carry the player along with the car they stand on, then land them on roofs
   if (P.onTrain) { const k = P.onTrain.k, l = toLocal(P.pos, before[k]), w = toWorld(l.a, l.s, poses[k]); P.pos.x = w.x; P.pos.z = w.z; P.pos.y += poses[k].y - before[k].y; }
   let on = null;

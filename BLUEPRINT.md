@@ -237,6 +237,15 @@ Reserved for later phases: `08b-train.js` (Phase 3) and heist code in `10b-ai.js
 
 **Act 3, the Gold Express (built, `11c-train.js`).** A six-car train (engine, tender, guard car, steel vault car, box car, caboose) loops the whole railroad at 9 blocks/s. Gallop beside it (speed > 6) and press Jump to LEAP onto the nearest roof. The roof carries you along. Hold Shift / B / 🐎 to duck under tunnels or get bonked off (a ⚠️ warning comes first). Two roof guards patrol the guard car and shove you off if they reach you; pop their hats or rope them. Stand over the coupling between the guard car and the vault car and click to pull the pin: the vault, box car and caboose coast to a stop while the engine steams away. Crack the vault car with TNT (loud, heat ★★) or its own dial, click to grab the gold, then ride 40+ blocks away and lose the posse (+100 gold). If you're caught, you're marched to the nearest town and the train re-couples out of sight for another try.
 
+**Train & track look (visual pass).**
+- **Track:** the railroad bed is a plain ballast block (`TRACKBED`). Smooth steel rails and wooden ties are drawn as merged meshes along `TRACK.samples` near the player (`updateRails`, 64-sample sections). A stretch is skipped wherever its bed block is missing, so the broken gaps look broken until you repair them. The gravel is warmer, to suit the desert.
+- **Cars:** spoked wheels on spinning axles, iron bogies and couplers, and roof catwalks with brake wheels. Each car pitches with the slope.
+  - **Engine:** cylindrical boiler with brass bands, a funnel stack, side rods that move with the wheels, a lit headlamp and a cowcatcher.
+  - **Boxcar:** plank battens, a sliding door on a rail, and a ladder.
+  - **Vault car:** rivets, barred windows, a brass vault wheel and hinges on the door (gold bars show once it's open), a GOLD plaque, and wall lanterns.
+  - **Guard coach:** lit windows with mullions, a clerestory roof and end balconies.
+- **Performance:** parts are baked into one or two meshes per car (`bakeGroup`).
+
 **Act 4 plan (from the user's design paste).**
 1. *Frontier Days in Cheyenne:* win the townsfolk over at the rodeo and the **Main Street Quick-Draw** (`11d-quickdraw.js`). Then the Baron locks down the Cheyenne Railyard with the stolen Golden Spike.
 2. *The Baron's armoured engine, 3 phases:*

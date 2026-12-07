@@ -33,9 +33,9 @@ const B = {
   GOLD_ORE: 27, SILVER_ORE: 28, COAL_ORE: 29, TURQUOISE: 30, LEAVES: 31, FLOWER: 32, HAY: 33, FENCE: 34,
   TOWN_BOARD: 35, LANTERN: 36, FOSSIL: 37, GOLD_BLOCK: 38, CRACKED_BRICK: 39, SANDSTONE: 40, SHINGLE: 41,
   WHITEWASH: 42, CLOCK: 43, RED_PAINT: 44, BLUE_PAINT: 45, VENT: 46, JUNIPER: 47, MAT_YELLOW: 48, MAT_ORANGE: 49, CAMPFIRE: 50, CANVAS: 51,
-  GOLD_GRAVEL: 52, WEATHERED: 53, TIN_ROOF: 54, VAULT_STEEL: 55, VAULT_DOOR: 56, TNT: 57, SALOON_DOOR: 58, HITCH_POST: 59, WANTED: 60, IRON_BARS: 61, LADDER: 62, CHARRED: 63,
+  GOLD_GRAVEL: 52, WEATHERED: 53, TIN_ROOF: 54, VAULT_STEEL: 55, VAULT_DOOR: 56, TNT: 57, SALOON_DOOR: 58, HITCH_POST: 59, WANTED: 60, IRON_BARS: 61, LADDER: 62, CHARRED: 63, TRACKBED: 64,
 };
-const NBLOCKS = 64;
+const NBLOCKS = 65;
 
 // name, hardness (seconds by hand; pickaxe is 3x faster), flags
 // solid: you bump into it. opaque: hides faces behind it and casts shade. glow: lit at night.
@@ -106,6 +106,8 @@ defBlock(B.WANTED, "Wanted board", { hard: Infinity });
 defBlock(B.IRON_BARS, "Iron bars", { opaque: false, hard: 2.5 });
 defBlock(B.LADDER, "Ladder", { opaque: false, solid: false, hard: 0.5 });
 defBlock(B.CHARRED, "Charred timber", { hard: 0.5, drop: 0 });
+defBlock(B.TRACKBED, "Railroad track", { hard: Infinity, drop: 0 });
+function isRail(b) { return b === B.RAIL_X || b === B.RAIL_Z || b === B.TRACKBED; }
 
 // fast flag lookups for the mesher and physics
 const SOLID = new Uint8Array(256), OPAQUE = new Uint8Array(256), GLOW = new Uint8Array(256), LIQUID = new Uint8Array(256), SHAPED = new Uint8Array(256), CROSS = new Uint8Array(256);

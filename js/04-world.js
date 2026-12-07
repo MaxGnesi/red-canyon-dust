@@ -280,7 +280,7 @@ function genChunk(cx, cz) {
     for (let yy = y + 1; yy <= Math.min(H - 1, y + 6); yy++) data[L(lx, yy, lz)] = 0;           // cutting / tunnel
     if (c.kind === 0) { if (g > y + 1) continue; if (g <= y) for (let yy = g; yy <= y; yy++) data[L(lx, yy, lz)] = 0; continue; }
     const bridge = g < y - 3;
-    data[L(lx, y, lz)] = c.kind === 2 ? (c.axisX ? B.RAIL_X : B.RAIL_Z) : bridge ? B.PLANKS : B.GRAVEL;
+    data[L(lx, y, lz)] = c.kind === 2 ? B.TRACKBED : bridge ? B.PLANKS : B.GRAVEL;
     if (!bridge) for (let yy = Math.max(1, g); yy < y; yy++) data[L(lx, yy, lz)] = B.GRAVEL;      // embankment
     else if (c.pillar || c.kind === 2 && c.pillar) for (let yy = Math.max(1, g - 1); yy < y; yy++) data[L(lx, yy, lz)] = B.LOG; // trestle legs
     else if (c.kind === 1 && (y - 1) % 4 === 0) {} }
