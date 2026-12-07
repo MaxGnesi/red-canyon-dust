@@ -145,6 +145,7 @@ function actionDown() {
   if (typeof duelAction === "function" && duelAction()) { G.actUsed = true; return; }
   if (typeof trainAction === "function" && trainAction()) { G.actUsed = true; return; }
   if (typeof shopAction === "function" && shopAction()) { G.actUsed = true; return; }
+  if (typeof barrelAction === "function" && barrelAction()) { G.actUsed = true; return; }
   const it = heldItem();
   if (it === "rifle") { G.actUsed = true; return shootRifle(); }   // 09-gadgets.js
   if (it === "lasso") { G.actUsed = true; return throwLasso(); }

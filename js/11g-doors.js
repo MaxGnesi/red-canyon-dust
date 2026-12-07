@@ -53,11 +53,33 @@ function buildProp(p, x, y, z) {
     const tongue = w.g.children.find(c => Math.abs(c.position.z + 2.7) < 0.01); if (tongue) { tongue.rotation.x = 0.28; tongue.position.y = 0.45; } // resting on the ground
     w.g.position.set(x, y, z); w.g.rotation.y = p.rot; return w.g; }
   const g = new THREE.Group(), R = rng(Math.round(x * 31 + z));                                                    // a little cluster of barrels, one maybe lying down
+  p.barrels = [];
   for (let i = 0; i < p.n; i++) { const b = barrelMesh(i === 3 || (p.n > 2 && i === p.n - 1 && R() < 0.4)); const a = i * 2.1 + R(), r = i ? 0.75 : 0;
-    b.position.x += Math.cos(a) * r; b.position.z += Math.sin(a) * r; b.rotation.y = R() * 6; g.add(b); }
+    b.position.x += Math.cos(a) * r; b.position.z += Math.sin(a) * r; b.rotation.y = R() * 6; const key = p.town + p.dx + ":" + i;
+    if ((BARREL_BACK.get(key) || 0) > G.clock) b.visible = false; g.add(b); p.barrels.push({ m: b, key }); }
   g.position.set(x, y, z); g.rotation.y = p.rot; return g; }
+// ---------- Smash a barrel: sometimes there's a little treasure inside ----------
+const BARREL_BACK = new Map(); let barrelTold = false;
+function barrelAt(reach) { const { o, d } = aimRay(); let best = null;
+  for (const p of TOWN_PROPS) if (p.m && p.barrels) for (const b of p.barrels) { if (!b.m.visible) continue; const w = new THREE.Vector3(); b.m.getWorldPosition(w); if (b.m.position.y > 0.2) w.y -= 0.4;
+    if (Math.hypot(w.x - P.pos.x, w.z - P.pos.z) > reach) continue; const t = rayBox(o, d, [w.x - 0.5, w.y, w.z - 0.5], [w.x + 0.5, w.y + 1, w.z + 0.5]);
+    if (t !== null && (!best || t < best.t)) best = { b, w, t }; } return best; }
+function barrelAction() { const hit = barrelAt(3.6); if (!hit) return false; const { b, w } = hit;
+  b.m.visible = false; BARREL_BACK.set(b.key, G.clock + 600); noiseBurst(0.12, 0.25, 500); tone("square", 140, 70, 0.15, 0.08);
+  burst(w.x, w.y + 0.6, w.z, [134, 92, 52], 18, 3.5, 1.5); burst(w.x, w.y + 0.6, w.z, [58, 58, 62], 6, 2.5, 1);       // planks and hoops fly
+  const q = Math.random();
+  if (q < 0.5) { const n = 1 + Math.floor(Math.random() * 3); addGold(n, w.x, w.y + 1, w.z); toast(`🛢️ Smash! ${n} gold coin${n > 1 ? "s were" : " was"} hidden inside.`); }
+  else if (q < 0.7) toast(["🛢️ Smash! Just dust... and a very surprised spider. 🕷️", "🛢️ Smash! Empty. Somebody got here first!", "🛢️ Smash! Only old horseshoe nails inside."][Math.floor(Math.random() * 3)]);
+  else if (q < 0.82) { addInv(B.HAY, 2); toast("🛢️ Smash! 2 hay bales for your horse were stuffed inside."); }
+  else if (q < 0.92) { addInv(B.LANTERN, 1); toast("🛢️ Smash! A spare lantern!"); }
+  else if (q < 0.97) { addItemInv("silver nugget", 1); SFX.fanfare(); toast("🛢️ Smash! A shiny SILVER NUGGET was hidden in the barrel!"); }
+  else { addGold(10, w.x, w.y + 1, w.z); SFX.fanfare(); toast("🛢️ Smash! Somebody's secret stash: 10 gold!"); }
+  G.saveDirty = true; return true; }
+function barrelHint() { if (barrelTold || !G.started) return; for (const p of TOWN_PROPS) if (p.m && p.barrels) for (const b of p.barrels) if (b.m.visible) {
+  const w = new THREE.Vector3(); b.m.getWorldPosition(w); if (Math.hypot(w.x - P.pos.x, w.z - P.pos.z) < 3) { barrelTold = true; tip("🛢️ Barrels sometimes hide a little treasure. Click one up close to smash it!"); return; } } }
 function updateTownProps(dt) {
-  if (!G.worldReady || (propScanT -= dt) > 0) return; propScanT = 1;
+  if (!G.worldReady || (propScanT -= dt) > 0) return; propScanT = 1; barrelHint();
+  for (const p of TOWN_PROPS) if (p.m && p.barrels) for (const b of p.barrels) if (!b.m.visible && (BARREL_BACK.get(b.key) || 0) <= G.clock) b.m.visible = true; // they come back
   for (const p of TOWN_PROPS) { const t = TOWNS.find(t => t.key === p.town), x = t.cx + p.dx, z = t.cz + p.dz, d = Math.hypot(P.pos.x - x, P.pos.z - z);
     if (!p.m && !p.skip && d < 110 && chunks.has(ck(Math.floor(x / CH), Math.floor(z / CH)))) { const y = surfaceY(Math.floor(x), Math.floor(z));
       if (nearRail(Math.floor(x), y, Math.floor(z), 3)) { p.skip = true; continue; }                                // never park on the railroad

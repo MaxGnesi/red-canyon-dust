@@ -308,6 +308,11 @@ function selfTest() { memReport("start");
     for (const v of SALOON_SPOTS.values()) kinds[v] = (kinds[v] || 0) + 1; const hp0 = P.hp = 4, g0 = G.gold = 10; const t = TOWNS.find(t => t.key === "virginia");
     openBar({ x: t.cx, y: t.L + 1, z: t.cz }); panelCb("buy", "2"); closePanel(); playPiano(); readRumors(); return [kinds, P.hp, g0 - G.gold]; });
   for (const k of ["santafe", "tombstone", "virginia", "cheyenne", "roofraid"]) step("shop trap " + k, () => { const r = shopTrapSelfTest(k); if (!r[0] || r[r.length - 1] !== true || r[r.length - 2] !== true) throw new Error(JSON.stringify(r)); return r; });
+  step("smash a barrel", () => { const t = TOWNS.find(t => t.key === "tombstone"), p = TOWN_PROPS.find(p => p.town === "tombstone" && p.kind === "barrels"); P.pos.set(t.cx + p.dx + 2, t.L + 1, t.cz + p.dz + 0.5); streamChunks(P.pos.x, P.pos.z, 3000);
+    propScanT = 0; updateTownProps(0.1); const b = p.barrels[0], w = new THREE.Vector3(); b.m.getWorldPosition(w); G.camera.position.copy(eyePos()); G.camera.lookAt(w.x, w.y + 0.5, w.z); G.camera.updateMatrixWorld();
+    const g0 = G.gold + (G.inv[B.HAY] || 0) + (G.inv[B.LANTERN] || 0) + (G.items["silver nugget"] || 0); const ok = barrelAction(), hidden = !b.m.visible;
+    const got = G.gold + (G.inv[B.HAY] || 0) + (G.inv[B.LANTERN] || 0) + (G.items["silver nugget"] || 0) - g0; BARREL_BACK.set(b.key, 0); propScanT = 0; updateTownProps(0.1);
+    if (!ok || !hidden || !b.m.visible) throw new Error([ok, hidden, b.m.visible].join()); return [ok, hidden, got >= 0, b.m.visible]; });
   step("music moods", () => { audioInit(); for (const m of ["canyon", "modern", "bigsky", "saloon", "campfire", "action"]) { startSession(m, 0); MUS.t = 0; G.musicMood = m; try { musicTick(); } catch (e) { throw new Error(m + ": " + e.message); } } return "ok"; });
   setTimeout(() => log("done"), 3000);
 }
