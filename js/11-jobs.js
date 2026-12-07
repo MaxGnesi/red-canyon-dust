@@ -87,10 +87,11 @@ function openBoard(b) {
     h += `<div class="row"><b>${J.title}</b> <span class="small">${J.text}</span> <i>+${J.pay} gold</i> ${G.jobs.done[k] ? `✅×${G.jobs.done[k]}` : ""} ${!act ? `<button data-act="job" data-k="${k}">Take job</button>` : ""}</div>`; }
   const sellable = Object.entries(G.items).filter(([n, c]) => c > 0 && PRICES[n]);
   h += `<h3>🏪 Trading Post</h3><p class="small">You have <b>${G.gold}</b> gold.</p>`;
-  h += sellable.length ? sellable.map(([n, c]) => `<div class="row">${n} ×${c} <button data-act="sell" data-k="${n}">Sell for ${PRICES[n] * c}</button></div>`).join("") : `<p class="small">Bring pelts, hides, antlers, fossils or turquoise to sell.</p>`;
+  h += sellable.length ? sellable.map(([n, c]) => `<div class="row">${n} ×${c} <button data-act="sell" data-k="${n}">Sell for ${PRICES[n] * c}</button></div>`).join("") : `<p class="small">Bring pelts, hides, antlers, fossils, turquoise, candy or tequila to sell.</p>`;
   if (b.town === "santafe") h += G.town.stage >= 2 ? `<div class="row">🐎 <b>Quarter horse</b> <span class="small">The fastest sprinter on the frontier, already tame and saddled.</span> <button data-act="qh" ${G.gold < 25 ? "disabled" : ""}>Buy: 25 gold</button></div>`
     : `<div class="row small">🐎 Quarter horses will be for sale once Santa Fe's Stable is rebuilt.</div>`;
   h += `<div class="grid">${BUY.map((o, i) => `<button data-act="buy" data-k="${i}" ${G.gold < o.cost ? "disabled" : ""}><img src="${blockIcon(o.id, 24)}"> ${o.label}<br><small>${o.cost} gold</small></button>`).join("")}</div>`;
+  h += distilHtml();
   h += forgeHtml();
   h += kitHtml(b.town); h += travelHtml(b.town);
   h += `<button class="close" data-act="close">Close (Esc)</button>`;
@@ -100,6 +101,7 @@ function openBoard(b) {
       regenArea(t.cx - 64, t.cz - 44, t.cx + 50, t.cz + 50); SFX.fanfare(); SFX.cheer(); toast(`🏗️ Santa Fe built its ${s.name}! ${s.text}`); storyEvent("stage" + G.town.stage); G.saveDirty = true; }
     if (act2 === "job") return startJob(k);
     if (act2 === "forge") forge(+k);
+    if (act2 === "distil") distil();
     if (act2 === "kit") buyKit(k);
     if (act2 === "ride") return rideTo(k);
     if (act2 === "quit") { G.jobs.active = null; }

@@ -198,15 +198,15 @@ function plantAt(ctx, x, z, info) {
     const nearWater = info.nearWater;
     if (nearWater && r < 0.06) cottonwood(); else if (r < 0.0025) cottonwood(); else if (r < 0.04) put(x, y, z, B.FLOWER); else if (r < 0.06) put(x, y, z, B.SAGE);
   } else if (reg === "az") {
-    if (sub === SUB.SONORAN) { if (r < 0.016) saguaro(); else if (r < 0.024) put(x, y, z, B.CACTUS); else if (r < 0.03) boulder(B.REDROCK); else if (r < 0.07) put(x, y, z, B.SAGE); return; }
+    if (sub === SUB.SONORAN) { if (r < 0.016) saguaro(); else if (r < 0.024) put(x, y, z, B.CACTUS); else if (r < 0.03) boulder(B.REDROCK); else if (r < 0.038) put(x, y, z, B.PRICKLY_PEAR); else if (r < 0.042) put(x, y, z, B.AGAVE); else if (r < 0.07) put(x, y, z, B.SAGE); return; }
     if (sub === SUB.BUTTE) { if (r < 0.005) juniper(); else if (r < 0.016) hoodoo(); else if (r < 0.03) boulder(B.REDROCK); return; }
     if (sub === SUB.DRAGOON) { if (r < 0.008) juniper(); else if (r < 0.03) boulder(B.GRANITE); return; }
-    if (r < 0.005) mesquite(); else if (r < 0.009) yucca(); else if (r < 0.012) saguaro(); else if (r < 0.018) boulder(B.REDROCK); else if (r < 0.021) hoodoo(); else if (r < 0.07) put(x, y, z, B.SAGE); else if (r < 0.078) put(x, y, z, B.FLOWER);
+    if (r < 0.005) mesquite(); else if (r < 0.009) yucca(); else if (r < 0.012) saguaro(); else if (r < 0.018) boulder(B.REDROCK); else if (r < 0.021) hoodoo(); else if (r < 0.026) put(x, y, z, B.AGAVE); else if (r < 0.031) put(x, y, z, B.PRICKLY_PEAR); else if (r < 0.07) put(x, y, z, B.SAGE); else if (r < 0.078) put(x, y, z, B.FLOWER);
   } else { // nm
     if (sub === SUB.TENT || sub === SUB.CHIMNEY) return;
     if (sub === SUB.SANGRE) { if (r < 0.04) pine(6 + Math.floor(R() * 4)); else if (r < 0.06) juniper(); else if (r < 0.065) boulder(B.GRANITE); return; }
     if (r < 0.011) juniper(); else if (r < 0.015) { put(x, y, z, B.LOG); blob(x, y + 2, z, 1, B.PINE_LEAVES); put(x, y + 4, z, B.PINE_LEAVES); } // piñon
-    else if (r < 0.021) boulder(B.REDROCK); else if (r < 0.025) hoodoo(); else if (r < 0.08) put(x, y, z, B.SAGE); else if (r < 0.088) put(x, y, z, B.FLOWER);
+    else if (r < 0.021) boulder(B.REDROCK); else if (r < 0.025) hoodoo(); else if (r < 0.031) put(x, y, z, B.AGAVE); else if (r < 0.035) put(x, y, z, B.PRICKLY_PEAR); else if (r < 0.08) put(x, y, z, B.SAGE); else if (r < 0.088) put(x, y, z, B.FLOWER);
   }
 }
 

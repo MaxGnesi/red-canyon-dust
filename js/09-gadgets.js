@@ -71,6 +71,21 @@ function shootRifle() {
     const got = (sp.drops || []).map(([n, k]) => { addItemInv(n, k); return `${k} ${n}`; });
     toast(`💨 Poof! You got ${got.join(" and ") || "nothing"}. Sell it at any Town Board.`); jobEvent("hunt", e); } }
 
+// ---------- 🔥 Campfire cooking: roast agave hearts, boil prickly pears into candy ----------
+function cookAtFire() {
+  const a = G.items["agave heart"] || 0, p = G.items["prickly pear fruit"] || 0; if (!a && !p) return false;
+  const msg = [];
+  if (a) { G.items["agave heart"] = 0; addItemInv("roasted agave", a); msg.push(`🔥 You roast ${a} agave heart${a > 1 ? "s" : ""}: sweet and smoky! Take 4 to a Town Board distiller to make tequila.`); }
+  if (p) { const c = Math.floor(p / 2); if (c) { G.items["prickly pear fruit"] = p % 2; addItemInv("prickly pear candy", c); msg.push(`🍬 You boil the prickly pears into ${c} piece${c > 1 ? "s" : ""} of bright pink candy! (2 fruit make 1 candy.)`); } }
+  if (!msg.length) { tip("🍐 You need 2 prickly pear fruit to make candy."); return true; }
+  SFX.fire(); burst(P.pos.x, P.pos.y + 1, P.pos.z, [255, 160, 60], 10, 2); toast(msg.join(" ")); return true; }
+const DISTIL = 4; // roasted agave per bottle
+function distilHtml() {
+  const r = G.items["roasted agave"] || 0;
+  return `<h3>🥃 The Distiller</h3><p class="small">Real tequila is made from the roasted heart of the blue agave, cooked, crushed, fermented and distilled. People in western Mexico were making it by the 1600s. It's for grown-ups, so you sell it rather than drink it!</p>`
+    + `<div class="row">${DISTIL} roasted agave → 1 bottle of tequila <span class="small">(you have ${r})</span> <button data-act="distil" ${r < DISTIL ? "disabled" : ""}>Distil</button></div>`; }
+function distil() { const r = G.items["roasted agave"] || 0; if (r < DISTIL) return; G.items["roasted agave"] = r - DISTIL; addItemInv("bottle of tequila", 1); SFX.coin(); toast("🥃 A bottle of tequila! Sell it at the Trading Post for a good price."); }
+
 // ---------- ⛺ Quick camp: 1 campfire · 2 tent · 3 hitching post · 4 beans & sleep ----------
 function campClick(hit) {
   if (P.riding) { tip("⛺ Get off your horse to set up camp."); return; }

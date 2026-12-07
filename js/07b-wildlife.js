@@ -39,7 +39,8 @@ const SPECIES = {
 };
 for (const [k, s] of Object.entries(SPECIES)) s.key = k;
 const PRICES = { "coyote pelt": 3, "wolf pelt": 5, "grizzly pelt": 15, "bear pelt": 10, "beaver pelt": 4, "bison hide": 8, "bison wool tuft": 2, "elk hide": 5, "elk antler": 4,
-  "pronghorn hide": 4, "deer hide": 3, "javelina hide": 3, "bighorn horn": 6, "rattlesnake rattle": 2, fossil: 6, turquoise: 4, "eagle feather": 2 };
+  "pronghorn hide": 4, "deer hide": 3, "javelina hide": 3, "bighorn horn": 6, "rattlesnake rattle": 2, fossil: 6, turquoise: 4, "eagle feather": 2,
+  "agave heart": 1, "roasted agave": 2, "bottle of tequila": 12, "prickly pear fruit": 1, "prickly pear candy": 3 };
 
 // ---------- Quadruped mesh (horses use it too) ----------
 function buildQuadruped(o) {

@@ -297,6 +297,12 @@ function selfTest() { memReport("start");
     P.pos.set(x + 0.5, 0, z + 0.5); streamChunks(x, z, 3000); P.pos.y = surfaceY(x, z); G.slot = G.hotbar.indexOf("pan"); const g0 = G.gold, w = waterNear(); panClick(); if (!PAN) return ["no pan", w];
     const reg = PAN.reg; for (let i = 0; i < 4; i++) { PAN.zone = [0, 1]; panTap(); } return [G.perks.pan, w, reg, G.gold - g0, JSON.stringify(G.items).slice(0, 80), spotLeft()]; });
   step("sluice", () => { const t = TOWNS.find(t => t.key === "virginia"); const ok = useSluice({ b: B.PLANKS, x: t.cx + 12, y: t.L + 1, z: t.cz + 19 }); const again = useSluice({ b: B.PLANKS, x: t.cx + 12, y: t.L + 1, z: t.cz + 19 }); return [ok, again, G.sluiceT > Date.now()]; });
+  step("agave & tequila", () => { const cx = 320, cz = 420; P.pos.set(cx, 40, cz); for (let i = 0; i < 40; i++) streamChunks(cx, cz, 1000);
+    let f = null, pp = null; for (let x = cx - 60; x <= cx + 60; x++) for (let z = cz - 60; z <= cz + 60; z++) { const y = surfaceY(x, z), b = get(x, y, z); if (b === B.AGAVE && !f) f = [x, y, z]; if (b === B.PRICKLY_PEAR && !pp) pp = [x, y, z]; }
+    if (!f || !pp) return [false, "no plants", !!f, !!pp];
+    G.items = {}; breakBlock(...f); breakBlock(...pp); G.items["agave heart"] = 4; G.items["prickly pear fruit"] = 4;
+    const cooked = cookAtFire(); distil(); const g0 = G.gold; const html = distilHtml();
+    return [cooked && G.items["bottle of tequila"] === 1 && G.items["prickly pear candy"] === 2 && get(...f) === 0 && html.includes("Distil"), JSON.stringify(G.items)]; });
   step("saloons", () => { const kinds = {}; for (const k of ["tombstone", "virginia", "cheyenne"]) { const t = TOWNS.find(t => t.key === k); P.pos.set(t.cx, t.L + 1, t.cz); streamChunks(t.cx, t.cz, 3000); }
     for (const v of SALOON_SPOTS.values()) kinds[v] = (kinds[v] || 0) + 1; const hp0 = P.hp = 4, g0 = G.gold = 10; const t = TOWNS.find(t => t.key === "virginia");
     openBar({ x: t.cx, y: t.L + 1, z: t.cz }); panelCb("buy", "2"); closePanel(); playPiano(); readRumors(); return [kinds, P.hp, g0 - G.gold]; });

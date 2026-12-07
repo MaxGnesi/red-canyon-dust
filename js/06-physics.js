@@ -105,6 +105,8 @@ function breakBlock(x, y, z) {
   else if (b === B.FOSSIL) { G.fossils++; addItemInv("fossil", 1); toast("🦴 A fossil! Sell it at a Town Board, or keep digging."); jobEvent("fossil"); }
   else if (b === B.TURQUOISE) { addItemInv("turquoise", 1); toast("💎 Turquoise! The Pueblo peoples of New Mexico have treasured it for over 1,000 years."); }
   else if (b === B.COAL_ORE) { addInv(B.COAL_ORE, 1); }
+  else if (b === B.AGAVE) { addItemInv("agave heart", 1); jobEvent("agave"); toast(G.items["agave heart"] === 1 ? "🌵 An agave heart (a piña)! Did you know? Agave isn't a cactus: it's related to asparagus. Roast it at a campfire." : "🌵 Agave heart! Roast it at a campfire."); }
+  else if (b === B.PRICKLY_PEAR) { const n = 1 + (hash2(x, z, 5) < 0.4 ? 1 : 0); addItemInv("prickly pear fruit", n); toast(`🍐 ${n} prickly pear fruit! Careful of the spines. Boil them at a campfire into candy.`); }
   else { const drop = BLOCK[b].drop; if (drop) addInv(drop, 1); }
   // a block hanging in the air with nothing under it (waterfall water etc.) is left as is: no physics for blocks
 }
@@ -164,5 +166,6 @@ function useBlock(h) {
   if (useSluice(h)) return true;
   const sp = SALOON_SPOTS.get(`${h.x},${h.y},${h.z}`); if (sp === "bar") { openBar(h); return true; } if (sp === "piano") { playPiano(); return true; } if (sp === "rumors") { readRumors(); return true; }
   if (h.b === B.WANTED) { wantedPoster(); return true; }
+  if (h.b === B.CAMPFIRE && cookAtFire()) return true;
   if (h.b === B.CAMPFIRE || h.b === B.CANVAS) { campClick(h); return true; }
   return false; }
