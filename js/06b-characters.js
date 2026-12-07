@@ -128,6 +128,10 @@ function updateCamera(dt) {
   const back = new THREE.Vector3(Math.sin(P.yaw) * Math.cos(P.pitch), -Math.sin(P.pitch), Math.cos(P.yaw) * Math.cos(P.pitch));
   const want = P.riding ? 6 : 4.2; let dist = want;
   _camT.copy(eye); _camT.y += 0.25;
+  // over-the-shoulder: shift right so the hero never hides the crosshair (stop short of walls)
+  const rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw), sh = G.rodeo ? 0 : P.riding ? 1.0 : 0.8; let so = 0;
+  for (let d = 0.2; d <= sh + 0.01; d += 0.2) { if (OPAQUE[get(Math.floor(_camT.x + rx * (d + 0.3)), Math.floor(_camT.y), Math.floor(_camT.z + rz * (d + 0.3)))]) break; so = d; }
+  G.camSide = lerp(G.camSide ?? so, so, Math.min(1, dt * 6)); _camT.x += rx * G.camSide; _camT.z += rz * G.camSide;
   for (let d = 0.3; d <= want; d += 0.25) { const x = _camT.x + back.x * d, y = _camT.y + back.y * d, z = _camT.z + back.z * d; if (OPAQUE[get(Math.floor(x), Math.floor(y), Math.floor(z))]) { dist = Math.max(0.4, d - 0.35); break; } }
   G.camDist = lerp(G.camDist || dist, dist, dist < (G.camDist || dist) ? 1 : Math.min(1, dt * 4));
   cam.position.set(_camT.x + back.x * G.camDist, _camT.y + back.y * G.camDist, _camT.z + back.z * G.camDist); }

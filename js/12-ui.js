@@ -46,12 +46,15 @@ function updateHud() { updateBossBar();
   // crosshair progress (mining / spyglass study)
   const prog = G.mine ? G.mine.t / G.mine.need : G.studyT > 0 ? G.studyT / 1.5 : 0;
   $("cross").style.background = prog > 0 ? `conic-gradient(#ffd34a ${prog * 360}deg, transparent 0)` : "none";
+  const onTarget = G.started && !G.uiOpen && !!targetEntity({ rifle: 70, spyglass: 90, lasso: lassoReach() }[heldItem()] || 5); // something clickable under the cross: it turns gold and grows
+  if (onTarget !== hudAim) { hudAim = onTarget; $("dot").classList.toggle("aim", onTarget); }
   // compass
   const deg = ((-P.yaw * 180 / Math.PI) % 360 + 360) % 360, dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]; $("compass").textContent = dirs[Math.round(deg / 45) % 8];
   // plaque nearby
   const inf = nearInfo(); $("prompt").style.display = inf ? "block" : "none"; if (inf) $("prompt").textContent = `📜 ${G.touch ? "Tap here" : G.pad ? "D-pad ↓" : "F"}: ${inf.title}`;
   $("hurt").style.opacity = G.hurtT > 0 ? 0.5 : 0; $("fade").style.opacity = G.fadeT > 0 ? Math.min(1, G.fadeT) : 0;
 }
+let hudAim = false;
 function nearInfo() { let best = null, bd = 5; for (const i of INFO) { const d = Math.hypot(i.x - P.pos.x, i.z - P.pos.z, (i.y - P.pos.y) * 0.5); if (d < bd) { bd = d; best = i; } } return best; }
 function readInfo() { const i = nearInfo(); if (!i) return; openPanel(`<h2>📜 ${i.title}</h2><p>${i.text}</p><button class="close" data-act="close">Close</button>`, () => closePanel()); }
 
