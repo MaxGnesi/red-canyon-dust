@@ -251,6 +251,10 @@ function selfTest() {
     qdShoot(); out.push(QD.k); updateQuickdraw(3); qdShoot(); qdShoot(); out.push(QD.phase, QD.losses);
     qdShoot(); for (let b = 0; b < 2; b++) { updateQuickdraw(3); QD.t = QD.wait; updateQuickdraw(0.01); updateQuickdraw(0.05); aim(1.0); qdShoot(); const hits = QD.hits; updateQuickdraw(0.2); aim(1.0); qdShoot(); out.push(hits + ":" + QD.wins); }
     out.push(QD.phase, G.qdStar, !!G.perks.fastgun, G.gold - g0); P.pos.x += 8; updateQuickdraw(0.05); out.push(QD === null, G.view); return out; });
+  step("bugfixes", () => { const t = TOWNS.find(t => t.key === "virginia"); P.pos.set(t.cx + 0.5, t.L + 1, t.cz + 0.5); streamChunks(P.pos.x, P.pos.z, 3000);
+    const g = HST.guards[0] || TR.guards[0]; G.hotbar[G.slot] = "spyglass"; G.input.act = true; G.camera.position.set(g.pos.x, g.pos.y + 1, g.pos.z + 4); G.camera.lookAt(g.pos.x, g.pos.y + 1, g.pos.z); updateSpyglass(0.05); G.input.act = false;
+    HST.job = "train"; HST.loot = true; caught("test"); const h = G.myHorse, hd = Math.hypot(h.pos.x - P.pos.x, h.pos.z - P.pos.z).toFixed(1);
+    TR.hint = "vault"; TR.charge = 2; const n = G.kit.tnt; trainAction(); const r = [hd, G.kit.tnt === n, !DIAL.open]; TR.charge = 0; HST.loot = false; return r; });
   step("folk talk", () => { const e = G.entities.find(e => e.kind === "folk" && e.def && !e.gone); if (!e) return "no folk"; const out = [];
     const orig = say; for (let i = 0; i < 3; i++) { talkFolk(e); out.push(e.bubble ? "bubble" : "none"); } return [e.def.role, out.join(","), storyHint(e).slice(0, 60)]; });
   step("forge + pan", () => { G.gold += 100; G.inv[B.COAL_ORE] = 20; G.inv[B.PLANKS] = 64; forge(1); forge(2); const z = 60, x = Math.round(riverX(z)); if (P.riding) dismount();

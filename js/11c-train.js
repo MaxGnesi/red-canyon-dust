@@ -250,7 +250,8 @@ function updateTrainGuards(dt, poses) {
 function trainAction() {
   if (!TR.on || !TR.hint) return false;
   if (TR.hint === "couple") { TR.split = true; TR.vRear = TRAIN_SPEED; SFX.twang(); tone("square", 300, 120, 0.2, 0.08); toast("🔗 CLANK! You pulled the coupling pin! The vault car and the cars behind it roll to a stop, and the engine steams away with its guards!"); return true; }
-  if (TR.hint === "vault") { if (heldItem() === "tnt") { if (G.kit.tnt <= 0) { tip("🧨 Out of TNT."); return true; } G.kit.tnt--; refreshHotbar(); const v = carPose(3);
+  if (TR.hint === "vault") { if (TR.charge > 0) { tip("🧨 The fuse is already sizzling! Get back!"); return true; }
+    if (heldItem() === "tnt") { if (G.kit.tnt <= 0) { tip("🧨 Out of TNT."); return true; } G.kit.tnt--; refreshHotbar(); const v = carPose(3);
       TR.charge = 2.6; SFX.fire(); tip("🧨 Charge set on the vault car! Get back!"); TR.chargeAt = { x: v.x, y: v.y + 1.5, z: v.z }; return true; }
     openDial("train"); return true; }
   if (TR.hint === "loot") { trainLoot(); return true; }

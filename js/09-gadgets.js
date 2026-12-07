@@ -41,7 +41,7 @@ function updateSpyglass(dt) {
   G.camera.fov = lerp(G.camera.fov, zoom ? 24 : G.baseFov, Math.min(1, dt * 8)); G.camera.updateProjectionMatrix();
   if (!zoom) { G.studyT = 0; G.studyTarget = null; return; }
   const te = targetEntity(90); const e = te && te.e;
-  if (!e || e.kind === "bandit") { G.studyT = 0; return; }
+  if (!e || !e.sp) { G.studyT = 0; return; }
   if (G.studyTarget !== e) { G.studyTarget = e; G.studyT = 0; }
   G.studyT += dt; const key = e.sp.key;
   if (G.studyT >= 1.5) { G.studyT = -99;

@@ -230,7 +230,7 @@ function caught(why) {
   G.gold -= lost; HST.loot = false; HST.alarm = false; HST.pendingT = 0; clearPosse();
   for (const g of HST.guards) { const [x, z] = g.path.pts[0]; g.pos.set(x, g.path.y ?? surfaceY(Math.floor(x), Math.floor(z)), z); g.state = "patrol"; g.sus = 0; g.pi = 0; g.dir = 1; }
   if (P.riding) dismount(); P.onTrain = null; if (onTrainJob) P.pos.set(t.cx + 0.5, surfaceY(t.cx, t.cz), t.cz + 0.5); else P.pos.set(t.cx - 33.5, t.L + 1, t.cz - 4.5); P.vel.set(0, 0, 0);
-  if (G.myHorse && !G.myHorse.gone) { G.myHorse.pos.set(t.cx - 31.5, t.L + 1, t.cz - 3.5); G.myHorse.tied = null; }
+  if (G.myHorse && !G.myHorse.gone) { if (onTrainJob) G.myHorse.pos.set(t.cx + 2.5, surfaceY(t.cx + 2, t.cz + 2), t.cz + 2.5); else G.myHorse.pos.set(t.cx - 31.5, t.L + 1, t.cz - 3.5); G.myHorse.tied = null; }
   SFX.poof(); toast(`🤠 ${why} The sheriff marches you into town, takes back the loot and ${lost} gold. Try another way in!`); refreshHud(); }
 
 // ---------- The vault dial (safe-cracking) ----------
