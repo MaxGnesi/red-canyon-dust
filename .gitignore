@@ -2,3 +2,5 @@
 *.swp
 *.bak
 node_modules/
+*.zip
+itch/
