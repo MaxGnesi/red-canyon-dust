@@ -195,14 +195,16 @@ function musicTick() {
 function startSession(mood, now) {
   MUS.ending = false; MUS.beatAcc = 0; MUS.trail = false;
   if (musicGain) { const g = musicGain.gain; g.cancelScheduledValues(now); g.setValueAtTime(Math.max(0.0001, g.value), now); g.linearRampToValueAtTime(0.32, now + (mood === "action" ? 0.3 : 2.5)); }
-  MUS.mode = "play"; MUS.mood = mood; MUS.until = now + (mood === "action" ? 30 : 40 + Math.random() * 10);   // each piece: 40–50 s, then a pause and something different
+  MUS.mode = "play"; MUS.mood = mood; MUS.until = now + (mood === "action" ? 30 : 110 + Math.random() * 20);   // each piece: about 2 minutes, then a long quiet and something different
   const pick = a => a[Math.floor(Math.random() * a.length)];                                     // every piece: its own chords, key, tempo and melody
   MUS.prog = PROGS[mood] ? pick(PROGS[mood]) : null; MUS.key = mood === "action" ? 0 : pick([-3, -2, 0, 0, 2, 3]); MUS.bpmK = mood === "action" ? 1 : 0.9 + Math.random() * 0.2;
   MUS.voice = G.night ? pick(["harmonica", "harmonica", "harmonica", "whistle"]) : pick(["whistle", "whistle", "harmonica", "harmonica", "trumpet"]);
   MUS.style = (mood === "canyon" || mood === "bigsky" || mood === "modern") && !G.night && Math.random() < 0.25 ? "folkrock" : null;   // now and then: a folk-rock trail song
   if (MUS.style) { MUS.prog = pick(FOLKROCK.progs); MUS.folkTune = pick(FOLKROCK.tunes); MUS.voice = pick(["harmonica", "harmonica", "whistle"]); MUS.key = pick([-2, 0, 0, 2]); }
   MUS.theme = pick(CANYON_THEMES()); MUS.themeB = MUS.themeI = 0;
-  MUS.pure = false; if (!MUS.firstDone && mood === "canyon") { MUS.firstDone = true; MUS.pure = true; MUS.style = null; MUS.prog = KEYS.canyon.prog; MUS.key = 0; MUS.bpmK = 1; MUS.theme = MESA_THEME; MUS.voice = "whistle"; } // the game always opens with the original theme MUS.tex = "full"; MUS.t = now + 0.1; MUS.bar = 0; MUS.note = 0;
+  MUS.pure = false; if (!MUS.firstDone && mood === "canyon") { MUS.firstDone = true; MUS.pure = true; MUS.style = null; MUS.prog = KEYS.canyon.prog; MUS.key = 0; MUS.bpmK = 1; MUS.theme = MESA_THEME; MUS.voice = "whistle"; } // the game always opens with the original theme
+  MUS.tex = "full"; MUS.t = now + 0.1; MUS.bar = 0; MUS.note = 0;   // (this reset used to sit inside the comment above and never ran)
+  MUS.arcBars = Math.max(12, Math.round((MUS.until - now) / (240 / ((KEYS[mood] || KEYS.canyon).bpm * (MUS.bpmK || 1)))));   // how many bars this piece gets, for its arc
   if (mood === "saloon") { const names = Object.keys(TUNES); const n = MUS.forceTune || names[Math.floor(Math.random() * names.length)]; MUS.forceTune = null; MUS.tune = TUNES[n]; MUS.tuneName = n; }
   else if (mood === "campfire") { MUS.tune = CAMPFIRE_TUNE; MUS.tuneName = CAMPFIRE_TUNE.name + (Math.random() < 0.6 ? " — on harmonica" : ""); MUS.harpTune = MUS.tuneName.includes("harmonica"); }
   else if (mood === "modern" && Math.random() < 0.35) { const names = Object.keys(TUNES); const n = names[Math.floor(Math.random() * names.length)]; MUS.tune = TUNES[n]; MUS.tuneName = n + " — trail remix"; MUS.remix = true; }
@@ -232,13 +234,15 @@ function musicEnd(root, tri) { const w = MUS.t - AC.currentTime;
   if (MUS.mood !== "action") { strum([...tri.map(k => semi(root, k)), semi(root, 12)], w, 0.05, false); pluck(semi(root / 2, 0), w, 0.12, musicGain);
     if (MUS.mood === "canyon" && !MUS.style) bell(semi(root, 12), w + 0.3); else leadNote(semi(root * 2, 0), w + 0.05, 2.6, 0.05, musicGain); }
   const t = AC.currentTime + w, g = musicGain.gain; g.cancelScheduledValues(AC.currentTime); g.setValueAtTime(g.value, AC.currentTime); g.setValueAtTime(g.value, t + 0.8); g.linearRampToValueAtTime(0.0001, t + 4.5);
-  MUS.mode = "rest"; MUS.ending = false; MUS.until = AC.currentTime + w + 30 + Math.random() * 40; }
+  MUS.mode = "rest"; MUS.ending = false; MUS.until = AC.currentTime + w + (MUS.mood === "saloon" || MUS.mood === "campfire" ? 30 + Math.random() * 30 : 120 + Math.random() * 60); }   // 2–3 min of silence on the trail
+function musicArc(b, n) { const intro = Math.max(1, Math.round(n * 0.17)), groove = Math.round(n * 0.55), rest = Math.max(groove + 1, Math.round(n * 0.75));
+  if (b < intro) return "sparse"; if (b < groove) return "full"; if (b < rest) return b === rest - 1 && rest - groove > 1 ? "breath" : (b - groove) % 2 ? "sparse" : "solo"; return "full"; }
 function scheduleBar() {
   if (MUS.style === "folkrock") return scheduleFolkRock();
   const mood = MUS.mood, K = KEYS[mood] || KEYS.canyon, S = { ...K, root: K.root * Math.pow(2, (MUS.key || 0) / 12), bpm: K.bpm * (MUS.bpmK || 1) }, step = 60 / S.bpm / 2,
     chord = (MUS.prog || S.prog)[MUS.bar % 4], w = MUS.t - AC.currentTime, night = G.night, soft = night ? 0.6 : 1;
-  // every 4 bars the band changes what it's doing: full gallop, just bass and choir, the melody almost alone, or a breath of silence
-  if (MUS.bar % 4 === 0 && mood !== "action" && mood !== "modern" && !MUS.pure) { const r = Math.random(); MUS.tex = MUS.bar === 0 || r < 0.45 ? "full" : r < 0.7 ? "sparse" : r < 0.9 ? "solo" : "breath"; }
+  // every piece has an arc, in 4-bar blocks: intro (sparse) -> main groove (full) -> breather (melody alone, then sparse, then a breath) -> finale (full)
+  if (MUS.bar % 4 === 0 && mood !== "action" && mood !== "modern") MUS.tex = musicArc(MUS.bar >> 2, Math.ceil((MUS.arcBars || 48) / 4));
   if (MUS.tex === "breath" && MUS.bar % 4 < 2) { if (MUS.bar % 4 === 0 && mood === "canyon") bell(semi(S.root, chord[0] + 12), w + step * 2); MUS.t += step * 8; MUS.bar++; if (MUS.ending && MUS.bar % 4 === 0) musicEnd(S.root, mood === "bigsky" ? [0, 4, 7] : [0, 3, 7]); return; }
   const tex = mood === "action" || mood === "modern" ? "full" : MUS.tex;
   if (mood === "modern") {
