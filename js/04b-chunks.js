@@ -69,7 +69,7 @@ function buildChunkMesh(c) {
   const at = (x, y, z) => { if (y < 0) return B.BEDROCK; if (y >= H) return 0; const lx = x - x0, lz = z - z0;
     if (lx >= 0 && lx < CH && lz >= 0 && lz < CH) return data[lx + lz * CH + y * SL]; return get(x, y, z); };
   const shadeAt = (x, y, z) => { const lx = x - x0, lz = z - z0; const t = (lx >= 0 && lx < CH && lz >= 0 && lz < CH) ? c.top[lx + lz * CH] : topAt(x, z); return y <= t ? 0.58 : 1; };
-  const pushUV = (o, t, u, v) => { const tu = (t % AT) / AT, tv = Math.floor(t / AT) / AT, e = 0.0005; o.u.push(tu + e + u * (1 / AT - 2 * e), 1 - (tv + e + (1 - v) * (1 / AT - 2 * e))); };
+  const pushUV = (o, t, u, v) => { const tu = (t % AT) / AT, tv = Math.floor(t / AT) / AT, e = 0.45 / (TS * AT); o.u.push(tu + e + u * (1 / AT - 2 * e), 1 - (tv + e + (1 - v) * (1 / AT - 2 * e))); };
   let maxY = 0; for (let i = 0; i < CH * CH; i++) maxY = Math.max(maxY, c.top[i]);
   maxY = Math.min(H - 1, maxY + 12); // plants and features above the top opaque block
   const P = [0, 0, 0];
