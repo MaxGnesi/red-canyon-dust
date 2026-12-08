@@ -12,6 +12,10 @@ const OUTLAW_LOOK = [
   { kind: "cowboy", shirt: 0x6a1a1a, vest: 0x1e1a18, pants: 0x24201e, hat: 0x181412, band: 0xd9a238, bandana: 0x8a1a1a, angry: true },
   { kind: "cowboy", shirt: 0x3a322c, vest: 0x5a3a1e, pants: 0x2a2a30, hat: 0x3a2a1a, band: 0x1a1a1a, bandana: 0x2a2a6a, angry: true },
   { kind: "cowgirl", shirt: 0x4a1a3a, vest: 0x1a1414, pants: 0x1e1e24, hat: 0x0e0e10, band: 0xc0c0c8, hair: 0x2a1a10, hairLong: true, angry: true },
+  // bounty-gang roles, readable at a glance: 3 egg thrower (bright straw hat), 4 gang boss (white hat, gold band, red), 5 tin-hat bruiser (iron pot)
+  { kind: "cowboy", shirt: 0xe8b830, vest: 0x8a5a1a, pants: 0x3a3020, hat: 0xf0d050, band: 0xc02020, bandana: 0xc02020, angry: true },
+  { kind: "cowboy", shirt: 0xb81e1e, vest: 0xe0b040, pants: 0x1e1a18, hat: 0xf4f0e4, band: 0xe0b040, bandana: 0xe0b040, angry: true },
+  { kind: "cowboy", shirt: 0x4a5a6a, vest: 0x2a2a2e, pants: 0x2a2a30, hat: 0x9aa0aa, band: 0x5a5e66, bandana: 0x3a3e46, angry: true },
 ];
 const TRAPS = {
   santafe: { shop: "Adobe Curios", type: "brawl", reward: 12, ready: () => G.town.stage >= 3,
@@ -90,6 +94,7 @@ function startShopTrap(key) {
     hk.position.copy(SHOP.hostage.pos); hk.position.y -= 0.55; faceTo(SHOP.hostage, P.pos.x, P.pos.z); setRope(SHOP.hostage); G.scene.add(hk); G.entities.push(SHOP.hostage);
     say(SHOP.hostage, "Mmmph! Help! They're behind the counter!", 3);
     toast("🥚 AMBUSH! Henchmen pop up from behind the counter to throw rotten eggs. Pop their hats (revolver, X = Dead Eye) or rope them while they're up, use smoke to hide, then untie the shopkeeper!"); }
+  if (key === "bounty" && typeof bountySetup === "function") bountySetup(SHOP);
   tone("sawtooth", 220, 140, 0.4, 0.06); }
 function clearShopFoes() { if (!SHOP) return; for (const e of [...SHOP.foes, SHOP.hostage]) if (e && !e.gone) { removeEntity(e); }
   if (SHOP.horse) G.scene.remove(SHOP.horse.g); for (const g of EGGS) G.scene.remove(g.m); EGGS.length = 0; }
@@ -114,21 +119,25 @@ function shopAction() { // the duel owns the click while it runs
 function toBrawl(both) { const S = SHOP; S.phase = "brawl"; if (S.view !== undefined) { G.view = S.view; S.view = undefined; } $("rodeo").style.display = "none"; $("rodeo").style.top = "";
   const b = S.foes[1]; b.state = "vault"; b.t = 0; b.mesh.g.visible = true; say(b, "You leave the boss alone!", 2); if (both) S.foes[0].state = "approach"; }
 function shopBonk(e) { // click on an outlaw
+  if (e.role === "rider") { tip("🐎 Knock the rider off his horse with a hat-shot first!"); return; }
   if (outlawDone(e) || e.state === "hidden" || (e.state === "duck" && SHOP && SHOP.phase === "ambush")) return;
   if (Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) > 2.8) { tip("👊 Get closer to bonk him, or use the lasso or the pop-revolver."); return; }
   if ((G.bonkCd || 0) > G.clock) return; G.bonkCd = G.clock + 0.35;
   const counter = e.state === "windup"; dizzy(e, counter ? 5 : 3.5); noiseBurst(0.08, 0.2, 400); tone("square", 160, 80, 0.12, 0.09);
   if (counter) rodeoFlash("👊 COUNTER-BONK!"); say(e, counter ? "Ooof! Didn't see THAT coming!" : "Ow! Stars...", 1.6); }
 function shopRope(e, dist) {
+  if (e.role === "rider") { tip("🐎 Knock the rider off his horse with a hat-shot first!"); return; }
   if (outlawDone(e)) return; if (e.state === "hidden" || e.state === "duck") { tip("🪢 He's ducked behind the counter: wait for him to pop up!"); return; }
   if (SHOP && SHOP.phase === "chase") { if (dist > 8) { tip(`🪢 Too far for the rope (${dist.toFixed(0)} steps)! Get within 8.`); return; } tieUp(e); e.bag && e.mesh.g.remove(e.bag); return; }
   const smoke = inSmoke(e.pos.x, e.pos.y + 1, e.pos.z);
+  if (SHOP && SHOP.key === "bounty" && e.tin && (e.state === "dizzy" || smoke)) { tieUp(e); return; } // bonk (or smoke) + rope: the way to beat an iron hat
+  if (SHOP && SHOP.key === "bounty" && (e.need || 1) > 1 && (e.state === "dizzy" || smoke)) { if ((e.hits || 0) + 1 >= e.need) tieUp(e); else bountyHit(e); return; } // a tough outlaw shrugs off the first loops
   if (e.state === "dizzy" || e.state === "up" || e.state === "throw" || smoke) { tieUp(e); return; }
   if (Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) <= 2.8) return shopBonk(e); // up close the lasso hand bonks: no slot juggling
   say(e, "Ha! Missed me!", 1.2); tip("🪢 He ducks the loop! Get close and click to bonk him dizzy first, then rope him (or catch him in a smoke bomb)."); }
 function shopPop(e) { // pop-revolver hit
   if (outlawDone(e) || e.state === "hidden" || e.state === "duck") return;
-  if (SHOP && SHOP.key === "bounty" && (e.hatless || e !== SHOP.foes[0])) { if (e.hatless) { tone("sine", 2700, 2450, 0.2, 0.06); burst(e.pos.x, e.pos.y + 1.8, e.pos.z, [255, 226, 90], 10, 2, 1); } popHat(e); giveUp(e); return; } // bounty: cronies give up after one hat-shot, the boss after two
+  if (SHOP && SHOP.key === "bounty" && bountyPop(e)) return;                                         // bounty gangs: hits, dodges and shields (11j-bounty.js)
   popHat(e); if (SHOP && SHOP.phase === "ambush") { giveUp(e); return; } dizzy(e, 4); say(e, "My HAT!", 1.4); }
 function freeHostage(h) {
   if (!SHOP || SHOP.hostage !== h) return;
@@ -169,6 +178,7 @@ function updateShops(dt) {
   // outlaws
   for (const e of S.foes) { if (e.gone) continue; const u = e.mesh.g.userData; e.t -= wdt;
     const ddx = P.pos.x - e.pos.x, ddz = P.pos.z - e.pos.z, dist = Math.hypot(ddx, ddz), smoke = inSmoke(e.pos.x, e.pos.y + 1, e.pos.z) || inSmoke(P.pos.x, P.pos.y + 1, P.pos.z);
+    if (e.role === "rider") { riderTick(e, wdt, dist); continue; }                                    // ⭐⭐⭐⭐ gangs: a rider circling the camp
     if ((e.state === "tied" || e.state === "gaveup") && (e.downT = (e.downT || 0) + dt) > 1.2) { fallOver(e, (e.downT - 1.2) * 3);
       if (e.downT > 1.8) { defeatBurst(e.pos.x, e.mesh.g.position.y, e.pos.z, false); addGold(2, e.pos.x, e.mesh.g.position.y + 1, e.pos.z); removeEntity(e); } continue; }
     if (e.state === "tied") { e.mesh.g.position.y = e.pos.y + Math.abs(Math.sin(G.clock * 6)) * 0.15; legSwing(u, 0); u.armL.rotation.x = u.armR.rotation.x = 0; continue; }
@@ -181,10 +191,11 @@ function updateShops(dt) {
       e.mesh.g.position.copy(e.pos); faceTo(e, P.pos.x, P.pos.z); if (k >= 1) { e.pos.y = t.L + 1; e.state = "approach"; } continue; }
     if (S.phase === "chase") { chaseTick(e, wdt); continue; }
     if (S.phase === "ambush") { ambushTick(e, wdt, smoke, u); continue; }
+    if (e.role === "thrower") { throwerTick(e, wdt, dist, smoke, u); continue; }                     // bounty gangs: stays back and lobs eggs
     // brawl
     faceTo(e, P.pos.x, P.pos.z);
     if (smoke) { e.vel.x = Math.sin(G.clock * 2 + e.pos.x) * 1.2; e.vel.z = Math.cos(G.clock * 2.3 + e.pos.z) * 1.2; if (Math.random() < wdt * 0.8) say(e, "*cough* Where'd he go?!", 1.2); }
-    else if (e.state === "approach") { u.armR.rotation.x = u.armL.rotation.x = 0.5; const sp = dist > 1.5 ? 2.9 : 0; e.vel.x = ddx / (dist || 1) * sp; e.vel.z = ddz / (dist || 1) * sp; if (dist <= 1.7) { e.state = "windup"; e.t = 0.7; tone("triangle", 300, 600, 0.3, 0.05); } }
+    else if (e.state === "approach") { u.armR.rotation.x = u.armL.rotation.x = 0.5; const sp = dist > 1.5 ? (e.fast ? 4.3 : 2.9) : 0; e.vel.x = ddx / (dist || 1) * sp; e.vel.z = ddz / (dist || 1) * sp; if (dist <= 1.7) { e.state = "windup"; e.t = e.fast ? 0.5 : 0.7; tone("triangle", 300, 600, 0.3, 0.05); } }
     else if (e.state === "windup") { e.vel.set(0, e.vel.y, 0); u.armR.rotation.x = 2.9 + Math.sin(G.clock * 30) * 0.08; u.armL.rotation.x = 0.5; if (e.t <= 0) { if (dist < 2.1) hurtPlayer(1, e, `Bonk! ${e.sp.name} got you. Sidestep the wind-up!`); else say(e, "Hold still!", 1); e.state = "recover"; e.t = 0.9; u.armR.rotation.x = 1.5; } continue; }
     else if (e.state === "recover") { e.vel.set(0, e.vel.y, 0); if (e.t <= 0) e.state = "approach"; }
     e.vel.y -= GRAV * wdt; moveEntity(e, wdt, true); e.mesh.g.position.copy(e.pos); legSwing(u, Math.hypot(e.vel.x, e.vel.z) > 0.3 ? Math.sin(G.clock * 12) * 0.6 : 0); }
@@ -246,7 +257,7 @@ function shopObjective() {
   const S = SHOP, left = S.foes.filter(e => !outlawDone(e)).length, total = S.foes.length;
   if (S.phase === "chase") return { name: "📯 Catch Sluice-Box Sid: rope him within 8 steps!", left, total };
   if (S.phase === "ambush") return left ? { name: "🥚 Pop hats 🎩 or rope 🪢 when they pop up", left, total } : { name: "🪢 Untie the shopkeeper!", left: 1, total: 1 };
-  if (S.key === "bounty") return { name: `🤠 BOUNTY: ${S.T.shop.toUpperCase()} · pop hats 🎩 or bonk + rope 🪢`, left, total };
+  if (S.key === "bounty") { const b = S.foes[0], bl = outlawDone(b) ? 0 : (b.need || 1) - (b.hits || 0); return { name: `🤠 ${S.T.shop.toUpperCase()} · 👑 boss: ${bl} hit${bl === 1 ? "" : "s"} left · gang left`, left, total }; }
   return { name: "👊 Bonk them dizzy, then 🪢 rope them", left, total }; }
 
 // an outlaw perched behind a false front: "up" shows him from the waist up over the trim, "duck" hides him completely
