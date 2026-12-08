@@ -34,10 +34,19 @@ const TIERS = [null,
   { stars: "⭐⭐", label: "Medium", mult: 1.5, loot: " + a gem" },
   { stars: "⭐⭐⭐", label: "Hard", mult: 2.4, loot: " + a sapphire, TNT & smoke bombs" },
   { stars: "⭐⭐⭐⭐", label: "Infamous", mult: 0, loot: " + rare gems" }];                               // after the story: the Baron's toughest leftover crews
+// ⭐⭐⭐⭐ infamous gangs are rolled fresh every time: a squad mix + 1–2 boss traits (shown on the poster)
+const SQUADS = [["bruiser", "bruiser", "lobber", "lobber"], ["rider", "rider", "sharp", "sharp"], ["fast", "fast", "fast", "lobber"],
+  ["rider", "bruiser", "bruiser", "lobber", "sharp"], ["bruiser", "fast", "fast", "sharp", "lobber"], ["rider", "fast", "lobber", "lobber", "sharp"]];
+const ROLE_ICON = { bruiser: "🛡️", fast: "👊", lobber: "🧨", sharp: "✨", rider: "🐎" };
+const TRAITS = { smoke: "💨 Smoke-Dodger", quick: "⚡ Quick-Step", mounted: "🐎 Mounted", bomber: "🧨 Mad Bomber" };
+function rollInfamous(n) { const R = rng(9100 + n * 17), squad = SQUADS[Math.floor(R() * SQUADS.length)].slice(), keys = Object.keys(TRAITS);
+  const t1 = keys[Math.floor(R() * keys.length)], traits = [t1]; if (R() < 0.5) { const t2 = keys.filter(k => k !== t1)[Math.floor(R() * 3)]; traits.push(t2); }
+  return { squad, traits, site: Math.floor(R() * 99) }; }
 function bountyOffers() { const sites = BOUNTY_SITES(), n = G.bounty.n, mult = bountyRank()[2];
-  return (G.act4.marshal ? [0, 1, 2, 3] : [0, 1, 2]).map(k => { const i = (n * 2 + k * 3) % MOST_WANTED.length, s = (n + k * 2 + 1) % sites.length, w = MOST_WANTED[i], tier = k + 1;
+  return (G.act4.marshal ? [0, 1, 2, 3] : [0, 1, 2]).map(k => { const i = (n * 2 + k * 3 + Math.floor(k / 3)) % MOST_WANTED.length,  /* the 4th slot never repeats the 1st */ s = (n + k * 2 + 1) % sites.length, w = MOST_WANTED[i], tier = k + 1;
     const reward = tier === 4 ? Math.round((85 + (w[2] - 18) * 1.25) * mult) : Math.round(w[2] * TIERS[tier].mult * mult);
-    return { i, s, tier, name: w[0], reward, crew: [0, w[3], 3, 4, 5][tier], crime: tier === 4 ? "for leading what's left of Baron Ironjaw's gang" : w[4], where: sites[s].name }; }); }
+    const roll = tier === 4 ? rollInfamous(n) : null, si = roll ? roll.site % sites.length : s;
+    return { i, s: si, tier, name: w[0], reward, squad: roll && roll.squad, traits: roll && roll.traits, crew: roll ? roll.squad.length : [0, w[3], 3, 4][tier], crime: tier === 4 ? "for leading what's left of Baron Ironjaw's gang" : w[4], where: sites[si].name }; }); }
 
 // ---------- the poster ----------
 function openBountyBoard() {
@@ -49,14 +58,14 @@ function openBountyBoard() {
       <button data-act="drop">Give up this bounty</button>`; }
   else { h += `<p class="small">Pick an outlaw. Their camp shows up on your map as 🎯. Ride there, or glide in!</p>`;
     const what = ["", "A quick warm-up: the boss needs 2 hat-shots.", "A dynamite lobber stays back (dodge the red ring!), and the boss dodges shots: use Dead Eye (X), smoke, or hit him right after he swings. 3 hits.", "A big gang: fast brawlers, a dynamite lobber, a sharpshooter (sidestep when he glints!) and a dodging boss who needs a moment between hits. 3 hits.",
-      "The Baron's toughest crew: a rider circling the camp, fast brawlers, a dynamite lobber, a sharpshooter, and a 4-hit boss who vanishes in smoke!"];
-    for (const [k, o] of bountyOffers().entries()) h += `<div class="row">${TIERS[o.tier].stars} <b>${TIERS[o.tier].label}: ${o.name}</b> <span class="small">wanted ${o.crime}. Seen near ${o.where} with ${o.crew} cron${o.crew > 1 ? "ies" : "y"}. ${what[o.tier]}</span> <button data-act="take" data-k="${k}">${o.reward} gold${TIERS[o.tier].loot}</button></div>`; }
+      ""];
+    for (const [k, o] of bountyOffers().entries()) h += `<div class="row">${TIERS[o.tier].stars} <b>${TIERS[o.tier].label}: ${o.name}</b> <span class="small">wanted ${o.crime}. Seen near ${o.where} with ${o.crew} cron${o.crew > 1 ? "ies" : "y"}. ${o.squad ? `Gang: ${o.squad.map(r => ROLE_ICON[r]).join("")} · Boss: ${o.traits.map(t => TRAITS[t]).join(" + ")} · 4 hits. (🛡️ iron hat: bonk + rope, 🧨 dodge the ring, ✨ sidestep the glint)` : what[o.tier]}</span> <button data-act="take" data-k="${k}">${o.reward} gold${TIERS[o.tier].loot}</button></div>`; }
   h += `<button class="close" data-act="close">Close (Esc)</button>`;
   openPanel(h, (act, k) => { if (act === "close") return closePanel();
     if (act === "take") takeBounty(+k); if (act === "drop") { G.bounty.active = null; dropCamp(); toast("📜 You tore down the poster. Maybe another day."); G.saveDirty = true; } openBountyBoard(); }); }
 function takeBounty(k) {
   const o = bountyOffers()[k]; if (!o || G.bounty.active) return; const site = BOUNTY_SITES()[o.s], c = findCamp(site, 4400 + G.bounty.n * 31 + k);
-  G.bounty.active = { i: o.i, tier: o.tier, name: o.name, reward: o.reward, crew: o.crew, where: o.where, x: c.x, z: c.z, time: 0 }; dropCamp();
+  G.bounty.active = { i: o.i, tier: o.tier, squad: o.squad, traits: o.traits, name: o.name, reward: o.reward, crew: o.crew, where: o.where, x: c.x, z: c.z, time: 0 }; dropCamp();
   delete SHOP_CD.bounty; delete SHOP_WARNED.bounty; SFX.coin(); G.saveDirty = true;
   const d = Math.hypot(c.x - P.pos.x, c.z - P.pos.z), dir = compassDir(c.x - P.pos.x, c.z - P.pos.z);
   toast(`🤠 You took the bounty on ${o.name}! Their camp is near ${o.where}, about ${Math.round(d)} steps ${dir}. Look for 🎯 on the map.`); }
@@ -75,7 +84,7 @@ function buildCamp(a) { const g = new THREE.Group(), y = surfaceY(Math.floor(a.x
   g.position.set(a.x, y, a.z); G.scene.add(g); return { g, flames, a }; }
 function updateBounty(dt) {
   const a = G.bounty.active; if (!a || !G.worldReady) { if (CAMP && !a) dropCamp(); if (BSHOTS.length && (!SHOP || SHOP.key !== "bounty")) clearBShots(); return; }
-  a.time += dt; updateBShots(worldDt(dt)); const d = Math.hypot(a.x - P.pos.x, a.z - P.pos.z);
+  a.time += dt; updateBShots(worldDt(dt)); bossTraitsTick(worldDt(dt)); const d = Math.hypot(a.x - P.pos.x, a.z - P.pos.z);
   if (!CAMP && d < 120 && chunks.has(ck(Math.floor(a.x / CH), Math.floor(a.z / CH))) && settleCamp(a)) CAMP = buildCamp(a);
   else if (CAMP && d > 160) dropCamp();
   if (CAMP) { CAMP.flames.forEach((f, i) => { f.scale.y = 1 + Math.sin(G.clock * (9 + i * 3) + i) * 0.25; f.rotation.y += dt * (1 + i); });
@@ -102,12 +111,15 @@ TRAPS.bounty = { raid: true, type: "brawl", leash: 45,
   foes: t => { const a = G.bounty.active, w = MOST_WANTED[a.i], out = [[a.name, 4, t.cx + 1.5, t.cz + 1.5]];
     const crony = ["Snake-Eye Sam", "Lefty Lou", "Muddy Mike", "Patches Pete"];
     const tier = a.tier || 1, throwers = tier === 2 ? 1 : tier >= 3 ? 2 : 0;
+    if (a.squad) { a.squad.forEach((r, k) => { const far = r === "lobber" || r === "sharp", ang = k * 1.3 + 0.4;
+        out.push([crony[(a.i + k) % crony.length] + (r === "sharp" ? " the Sharpshooter" : r === "lobber" ? " (dynamite)" : ""), { bruiser: 5, lobber: 3, sharp: 6, rider: 1 }[r] ?? (k % 3), t.cx + Math.cos(ang) * (far ? 8 : 3), t.cz + Math.sin(ang) * (far ? 8 : 3)]); }); return out; }
     for (let k = 0; k < a.crew; k++) { const far = k >= a.crew - throwers, ang = k * 2.1;              // throwers start at the edge of camp
       const sharp = far && tier >= 3 && k === a.crew - 1;                                                   // hard gangs: the last one is a sharpshooter
       out.push([crony[(a.i + k) % crony.length] + (sharp ? " the Sharpshooter" : far ? " (dynamite)" : ""), sharp ? 6 : far ? 3 : tier >= 2 ? 5 : (w[1] + 1 + k) % 3, t.cx + (far ? Math.cos(ang) * 8 : -2 + k * 3), t.cz + (far ? Math.sin(ang) * 8 : -2)]); } return out; },
   get thanks() { const a = G.bounty.active; return a ? `🎉 You brought in ${a.name}! The sheriff pays the ${a.reward} gold bounty.` : "🎉 Bounty collected!"; } };
 // ---------- tough gangs: hit counts, dodging bosses, shields between hits, dynamite lobbers and sharpshooters ----------
 function bountySetup(S) { const a = G.bounty.active, tier = (a && a.tier) || 1, n = S.foes.length, throwers = tier === 2 ? 1 : tier >= 3 ? 2 : 0;
+  if (a && a.squad) return infamousSetup(S, a);
   S.foes.forEach((e, k) => { if (k === 0) { e.boss = true; e.need = tier === 1 ? 2 : tier === 4 ? 4 : 3; e.dodgy = tier >= 2; e.shieldT = tier >= 3 ? 1.5 : 0.6; e.fast = tier >= 3; e.smoky = tier === 4; return; }
     if (k >= n - throwers) { e.role = "thrower"; e.sharp = tier >= 3 && k === n - 1; e.need = 1; e.t = 1.5 + k * 0.7; e.state = "approach"; return; }
     if (tier === 4 && k === 1) return mountRider(e, S.town);
@@ -117,12 +129,26 @@ function bountySetup(S) { const a = G.bounty.active, tier = (a && a.tier) || 1, 
   const boss = S.foes[0]; if (tier === 4) { say(boss, "The Baron's gone, but HIS gang ain't! Ride 'em down, boys!", 3); toast("⭐⭐⭐⭐ The Baron's last gang! Pop the rider's hat to knock him off his horse. The boss vanishes in smoke when hit: 4 hits to bring him in!"); return; }
   say(boss, tier === 3 ? "You'll never catch me, lawman! Get 'em, boys!" : tier === 2 ? "Think you can outdraw ME?" : "Uh-oh... it's the Canyon Mask!", 2.5);
   if (tier >= 2) toast(`${TIERS[tier].stars} ${boss.sp.name}'s gang! The boss dodges normal shots: catch him in Dead Eye (X), a smoke bomb, or right after he swings. Dodge the dynamite rings!`); }
+function addPoncho(e) { const ub = e.mesh.g.userData; e.mesh.g.scale.setScalar(1.15); e.h = 2.1; if (ub.body) { ub.body.add(boxMesh(0.66, 0.36, 0.5, 0xc0282a, 0, 0.5, 0)); ub.body.add(boxMesh(0.68, 0.07, 0.52, 0xe0b040, 0, 0.42, 0)); } }
+function infamousSetup(S, a) { const boss = S.foes[0], tr = a.traits;
+  S.foes.slice(1).forEach((e, k) => { const r = a.squad[k]; e.look = { bruiser: 5, lobber: 3, sharp: 6, rider: 1 }[r] ?? (k % 3); e.shieldT = 0.6;
+    if (r === "lobber" || r === "sharp") { e.role = "thrower"; e.sharp = r === "sharp"; e.need = 1; e.t = 1.5 + k * 0.8; e.state = "approach"; }
+    else if (r === "rider") mountRider(e, S.town);
+    else { e.need = 2; e.fast = true; if (r === "bruiser") tinHat(e); } });
+  boss.boss = true; boss.need = 4; boss.shieldT = 1.5; boss.fast = true; boss.look = 4; boss.dodgy = tr.includes("quick"); boss.smoky = tr.includes("smoke"); boss.bomber = tr.includes("bomber"); boss.bombT = 3;
+  if (tr.includes("mounted")) mountRider(boss, S.town); else addPoncho(boss);
+  say(boss, "The Baron's gone, but HIS gang ain't! Ride 'em down, boys!", 3);
+  toast(`⭐⭐⭐⭐ The Baron's last gang: ${a.squad.map(r => ROLE_ICON[r]).join("")}. The boss is a ${tr.map(t => TRAITS[t]).join(" + ")}: 4 hits to bring him in!`); }
+// ⭐⭐⭐⭐ Mad Bomber bosses lob two sticks at once
+function bossTraitsTick(dt) { if (!SHOP || SHOP.key !== "bounty" || SHOP.phase === "won") return; const b = SHOP.foes[0];
+  if (!b || !b.bomber || outlawDone(b) || b.role === "rider" || b.state === "dizzy" || inSmoke(b.pos.x, b.pos.y + 1, b.pos.z)) return;
+  if ((b.bombT -= dt) <= 0 && Math.hypot(P.pos.x - b.pos.x, P.pos.z - b.pos.z) > 3.5) { b.bombT = 5 + Math.random() * 2; lobDynamite(b, 0, 0); lobDynamite(b, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6); say(b, "Two for the price of one!", 1.4); } }
 // a tin-hat bruiser: a big shiny iron pot on his head. Corks CLANG off it unless you're in Dead Eye or he's in smoke
 function tinHat(e) { e.tin = true; const head = e.mesh.g.userData.head; if (!head) return;
   e.pot = new THREE.Group(); e.pot.add(cylMesh(0.3, 0.34, 0xc8ccd4, 10, 0, 0.66, 0), cylMesh(0.36, 0.05, 0xa8acb4, 10, 0, 0.5, 0), boxMesh(0.06, 0.06, 0.5, 0x8a8e96, 0, 0.86, 0));
   e.pot.position.y = 0.05; head.add(e.pot); }
 function bountyLabel(e, it) { if (!SHOP || SHOP.key !== "bounty" || outlawDone(e)) return "";
-  if (e.role === "rider") return "🐎 Rider: pop his hat to knock him off!";
+  if (e.role === "rider") return e.boss ? "👑🐎 Boss on horseback: pop his hat to knock him off!" : "🐎 Rider: pop his hat to knock him off!";
   if (e.role === "thrower") return e.sharp ? "✨ Sharpshooter: pop his hat! Sidestep when he glints" : "🧨 Dynamite lobber: pop his hat!";
   if (e.tin) return e.state === "dizzy" ? "🪢 Dizzy! Rope him now!" : "🛡️ Iron hat: bonk or smoke, then rope!";
   if (e.boss) { const l = (e.need || 1) - (e.hits || 0); return `👑 Boss: ${l} hit${l === 1 ? "" : "s"} left${e.dodgy ? " (Dead Eye or smoke!)" : ""}`; }
@@ -152,18 +178,19 @@ function smokeBlink(e) { const S = SHOP, t = S.town, x0 = e.pos.x, z0 = e.pos.z;
     if (Math.abs(y - e.pos.y) <= 2 && Math.hypot(x - x0, z - z0) > 4) { e.pos.set(x, y, z); e.mesh.g.position.copy(e.pos); break; } }
   e.state = "approach"; e.t = 0; say(e, "Catch me if you can!", 1.4); }
 // ⭐⭐⭐⭐ the rider: circles the camp, now and then charges at you. A hat-shot knocks him off his horse.
-function mountRider(e, t) { G.scene.remove(e.mesh.g); const m = riderMesh(outfit(OUTLAW_LOOK[1], 4242), 3); e.mesh.g = m.g; e.rm = m; G.scene.add(m.g);
-  e.role = "rider"; e.need = 2; e.hw = 0.55; e.h = 2.8; e.ang = Math.random() * 6.283; e.chargeT = 4; e.state = "circle"; e.bubbleY = 3.4; }
+function mountRider(e, t) { G.scene.remove(e.mesh.g); const m = riderMesh(outfit(OUTLAW_LOOK[e.look ?? 1], 4242), e.boss ? 0 : 3); e.mesh.g = m.g; e.rm = m; G.scene.add(m.g);
+  e.role = "rider"; if (!e.boss) e.need = 2; e.hw = 0.55; e.h = 2.8; e.ang = Math.random() * 6.283; e.chargeT = 4; e.state = "circle"; e.bubbleY = 3.4; }
 function riderTick(e, dt, dist) { const t = SHOP.town; let tx, tz, sp;
   if (e.state === "charge") { tx = P.pos.x; tz = P.pos.z; sp = 9; e.t -= dt; if (dist < 1.6 && !e.hitP) { e.hitP = true; hurtPlayer(1, e, "Whoa! The rider's horse bumped you over!"); } if (e.t <= 0) { e.state = "circle"; e.chargeT = 5 + Math.random() * 3; } }
   else { e.ang += dt * 0.6; tx = t.cx + Math.cos(e.ang) * 9; tz = t.cz + Math.sin(e.ang) * 9; sp = 6; if ((e.chargeT -= dt) <= 0 && dist < 16) { e.state = "charge"; e.t = 1.6; e.hitP = false; say(e, "Yee-haw! Outta my way!", 1.2); SFX.neigh(); } }
   const dx = tx - e.pos.x, dz = tz - e.pos.z, d = Math.hypot(dx, dz) || 1, step = Math.min(d, sp * dt); e.pos.x += dx / d * step; e.pos.z += dz / d * step;
   e.pos.y = surfaceY(Math.floor(e.pos.x), Math.floor(e.pos.z)); e.yaw = Math.atan2(-dx, -dz); e.mesh.g.position.copy(e.pos); e.mesh.g.rotation.y = e.yaw;
   if (e.rm.horse && e.rm.horse.knees) { horseGait(e, e.rm.horse, sp, dt); e.rm.horse.g.position.y = e.gaitBob || 0; } }
-function dismountRider(e) { const x = e.pos.x, y = e.pos.y, z = e.pos.z; tossHat(x, y + 3, z, OUTLAW_LOOK[1].hat); SFX.twang(); SFX.neigh();
+function dismountRider(e) { const x = e.pos.x, y = e.pos.y, z = e.pos.z, look = OUTLAW_LOOK[e.look ?? 1]; tossHat(x, y + 3, z, look.hat); SFX.twang(); SFX.neigh();
   burst(x, y + 1, z, [200, 170, 120], 18, 3, 1); G.scene.remove(e.mesh.g); e.mesh.g.traverse(o => o.geometry && o.geometry.dispose());
-  const g = personMesh(outfit(OUTLAW_LOOK[1], 4242)); g.position.set(x, y, z); G.scene.add(g); e.mesh.g = g; e.rm = null;
-  e.role = undefined; e.hw = 0.32; e.h = 1.8; e.bubbleY = 2.4; e.hits = 1; e.need = 2; e.fast = true; e.hatless = true; hatParts(g).forEach(m => m.visible = false); e.hatCol = OUTLAW_LOOK[1].hat;
+  const g = personMesh(outfit(look, 4242)); g.position.set(x, y, z); G.scene.add(g); e.mesh.g = g; e.rm = null;
+  e.role = undefined; e.hw = 0.32; e.h = 1.8; e.bubbleY = 2.4; e.hits = (e.hits || 0) + 1; if (!e.boss) e.need = 2; e.fast = true; e.hatless = true; hatParts(g).forEach(m => m.visible = false); e.hatCol = look.hat;
+  if (e.boss) { addPoncho(e); rodeoFlash(`🎯 UNHORSED! ${e.need - e.hits} more`); }
   dizzy(e, 2.5); e.immuneT = G.clock + 0.6; say(e, "Whoa! My horse! Come back, Daisy!", 1.8); }
 function dodgeShot(e) { const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1, s = Math.random() < 0.5 ? 1 : -1;
   const nx = e.pos.x + (-dz / d) * s * 1.4, nz = e.pos.z + (dx / d) * s * 1.4;
@@ -185,7 +212,7 @@ function throwerTick(e, dt, dist, smoke, u) {
 
 // ---------- cartoon dynamite and tracer shots (no damage to blocks; a hit costs 1 ❤, none in peaceful mode) ----------
 const BSHOTS = [];
-function lobDynamite(e) { const tx = P.pos.x, tz = P.pos.z, ty = surfaceY(Math.floor(tx), Math.floor(tz)), o = new THREE.Vector3(e.pos.x, e.pos.y + 1.8, e.pos.z), T = 1.25;
+function lobDynamite(e, ox = 0, oz = 0) { const tx = P.pos.x + ox, tz = P.pos.z + oz, ty = surfaceY(Math.floor(tx), Math.floor(tz)), o = new THREE.Vector3(e.pos.x, e.pos.y + 1.8, e.pos.z), T = 1.25;
   const m = new THREE.Group(); m.add(boxMesh(0.13, 0.42, 0.13, 0xc8201a), boxMesh(0.14, 0.06, 0.14, 0xe8d8b0, 0, 0.12, 0)); const spark = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), new THREE.MeshBasicMaterial({ color: 0xfff060 })); spark.position.y = 0.26; m.add(spark);
   m.position.copy(o); G.scene.add(m);
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.7, 2.1, 24), new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
@@ -239,7 +266,8 @@ function bountySelfTest() {
   if (!dodged || !hit1 || !shielded || thr !== 2 || G.bounty.n !== 2 || G.kit.tnt !== loot0 + 2) throw new Error(["hard", dodged, hit1, shielded, thr, G.bounty.n, G.kit.tnt - loot0].join());
   for (let i = 0; i < 50; i++) updateShops(0.1);
   // ⭐⭐⭐⭐ infamous (after the story): 6 outlaws, a rider who gets knocked off his horse, a 4-hit boss who blinks away in smoke
-  const m0 = G.act4.marshal; G.act4.marshal = true; if (bountyOffers().length !== 4) throw new Error("no infamous offer"); takeBounty(3); const f = G.bounty.active;
+  const m0 = G.act4.marshal; G.act4.marshal = true; if (bountyOffers().length !== 4) throw new Error("no infamous offer"); const rolls = new Set([0, 1, 2, 3, 4, 5, 6, 7].map(n => JSON.stringify(rollInfamous(n).squad) + rollInfamous(n).traits.join())); if (rolls.size < 4) throw new Error("rolls " + rolls.size);
+  takeBounty(3); const f = G.bounty.active; f.squad = ["rider", "bruiser", "bruiser", "lobber", "sharp"]; f.traits = ["smoke", "bomber"];
   P.pos.set(f.x + 20, terrain(Math.floor(f.x + 20), Math.floor(f.z)).h + 1, f.z); streamChunks(P.pos.x, P.pos.z, 3000); updateBounty(0.1);
   P.pos.set(f.x + 5, surfaceY(Math.floor(f.x + 5), Math.floor(f.z)), f.z); updateShops(0.1); if (!SHOP || SHOP.foes.length !== 6) throw new Error("infamous gang " + (SHOP && SHOP.foes.length));
   const rider = SHOP.foes.find(e => e.role === "rider"); for (let i = 0; i < 10; i++) updateShops(0.1); shopPop(rider); const unhorsed = !rider.role && rider.state === "dizzy";
@@ -247,4 +275,4 @@ function bountySelfTest() {
   G.deadEyeOn = true; for (const e of SHOP.foes.slice(1)) for (let i = 0; i < 2; i++) { e.immuneT = 0; shopPop(e); } G.deadEyeOn = false; const won = !G.bounty.active || (() => { for (let i = 0; i < 40; i++) updateShops(0.1); return !G.bounty.active; })();
   G.act4.marshal = m0; for (let i = 0; i < 50; i++) updateShops(0.1);
   if (!unhorsed || !blinked || !won || f.reward < 85) throw new Error(["infamous", unhorsed, blinked, won, f.reward].join());
-  return { easy, hard: { dodged, hit1, shielded, throwers: thr, clanged, roped }, infamous: { reward: f.reward, unhorsed, blinked }, rank: bountyRank()[1] }; }
+  return { easy, hard: { dodged, hit1, shielded, throwers: thr, clanged, roped }, infamous: { reward: f.reward, unhorsed, blinked, rolls: rolls.size }, rank: bountyRank()[1] }; }
