@@ -120,7 +120,7 @@ function preload() { // stream the first ring of chunks before the title screen 
     if (TEST.autostart) { $("playBtn").click(); closePanel(); if (TEST.view) G.view = +TEST.view; if (TEST.help) setTimeout(() => openHelp(TEST.help), 300); if (TEST.selftest) setTimeout(selfTest, 500); } };
   step(); }
 function startGame() {
-  G.started = true; G.paused = false; G.uiOpen = false; if (!G.touch) lockPointer();
+  G.started = true; G.paused = false; G.uiOpen = false; if (!G.touch && !G.newGame) lockPointer(); // a new game opens the welcome window first: keep the mouse free to click it
   if (G.newGame) { G.newGame = false; const c = CHARACTERS[G.character];
     openPanel(`<h2>🤠 Act 1 — The Masked Rider</h2><p>Santa Fe, New Mexico Territory. Baron Ironjaw, the greedy railroad tycoon, has taxed the frontier towns dry and hoarded their gold and land deeds.</p>
       <p>By day you are <b>${c.name}</b>. By night, you are <b>the Canyon Mask</b>: you'll win back what was taken and help every town rebuild.</p>

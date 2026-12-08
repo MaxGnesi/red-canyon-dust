@@ -127,9 +127,19 @@ function jawHarp(freq, when) { // "boing"
   g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4); o.connect(f); f.connect(g); g.connect(musicGain); o.start(t); o.stop(t + 0.45); }
 function bell(freq, when, vol = 0.04) { for (const [m, v] of [[1, 1], [2.76, 0.5], [5.4, 0.25]]) tone("sine", freq * m, freq * m, 2.2 / m, vol * v, when, musicGain); }
 // An original theme in that style: big fifth/octave leaps, long held notes, a fall at the end (semitones from root, beats)
+// more chord loops per mood, so each piece sounds a bit different
+const PROGS = {
+  canyon: [KEYS.canyon.prog, [[0, 3, 7], [5, 8, 12], [-2, 2, 5], [0, 3, 7]], [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-2, 2, 5]], [[0, 3, 7], [3, 7, 10], [-2, 2, 5], [-5, -1, 2]]],
+  bigsky: [KEYS.bigsky.prog, [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [7, 11, 14]], [[0, 4, 7], [7, 11, 14], [-3, 0, 4], [5, 9, 12]]],
+  modern: [KEYS.modern.prog, [[0, 3, 7], [-2, 2, 5], [-4, 0, 3], [-2, 2, 5]]],
+};
+// two more whistled melodies for the canyon (all our own)
+const CANYON_THEMES = () => [MESA_THEME,
+  [[7, 2], [5, 1], [3, 1], [5, 2], [0, 2], [3, 1], [5, 1], [7, 1], [10, 1], [7, 4], [12, 2], [10, 1], [7, 1], [5, 2], [3, 2], [2, 1], [3, 1], [0, 6]],
+  [[0, .5], [3, .5], [7, 3], [5, 1], [3, 1], [5, 1], [7, 4], [-2, 1], [0, 1], [3, 2], [2, 2], [0, 2], [3, .5], [5, .5], [7, 2], [10, 1], [12, 5]]];
 const MESA_THEME = [[0, 1], [7, 1], [12, 3], [10, .5], [8, .5], [7, 3], [0, 1], [7, 1], [5, 1], [3, 1], [2, 4], [0, 1], [7, 1], [12, 2], [15, 1], [14, 1], [12, 3], [7, 1], [3, 1], [2, 1], [0, 6]];
 // session: { mode: "play" | "rest", until, mood, tune }
-const MUS = { mode: "rest", until: 0, mood: null, t: 0, bar: 0, note: 0, tune: null };
+const MUS = { mode: "rest", until: 8 + Math.random() * 6, key: 0, bpmK: 1, prog: null, theme: null, tex: "full", mood: null, t: 0, bar: 0, note: 0, tune: null };
 G.musicMood = "canyon";
 function musicTick() {
   if (!AC || !G.sound) return; const now = AC.currentTime;
@@ -138,11 +148,14 @@ function musicTick() {
   const mood = G.musicMood, urgent = mood === "action";
   if (MUS.mode === "rest") { if (now < MUS.until && !urgent) return; startSession(mood, now); }
   if (MUS.mood !== mood && (urgent || MUS.mood === "action" || mood === "saloon" || mood === "campfire" || MUS.mood === "saloon" || MUS.mood === "campfire")) startSession(mood, now);
-  if (now > MUS.until && !urgent) { MUS.mode = "rest"; MUS.until = now + 45 + Math.random() * 45; return; } // a quiet stretch: just the wind
+  if (now > MUS.until && !urgent) { MUS.mode = "rest"; MUS.until = now + 40 + Math.random() * 60; return; } // a quiet stretch: just the wind
   while (MUS.t < now + 0.4) { if (MUS.t < now) MUS.t = now + 0.05; MUS.tune ? scheduleTune() : scheduleBar(); }
 }
 function startSession(mood, now) {
-  MUS.mode = "play"; MUS.mood = mood; MUS.until = now + (mood === "action" ? 30 : 90 + Math.random() * 60); MUS.t = now + 0.1; MUS.bar = 0; MUS.note = 0;
+  MUS.mode = "play"; MUS.mood = mood; MUS.until = now + (mood === "action" ? 30 : 50 + Math.random() * 40);
+  const pick = a => a[Math.floor(Math.random() * a.length)];                                     // every piece: its own chords, key, tempo and melody
+  MUS.prog = PROGS[mood] ? pick(PROGS[mood]) : null; MUS.key = mood === "action" ? 0 : pick([-3, -2, 0, 0, 2, 3]); MUS.bpmK = mood === "action" ? 1 : 0.9 + Math.random() * 0.2;
+  MUS.theme = pick(CANYON_THEMES()); MUS.themeB = MUS.themeI = 0; MUS.tex = "full"; MUS.t = now + 0.1; MUS.bar = 0; MUS.note = 0;
   if (mood === "saloon") { const names = Object.keys(TUNES); const n = MUS.forceTune || names[Math.floor(Math.random() * names.length)]; MUS.forceTune = null; MUS.tune = TUNES[n]; MUS.tuneName = n; }
   else if (mood === "campfire") { MUS.tune = CAMPFIRE_TUNE; MUS.tuneName = CAMPFIRE_TUNE.name; }
   else if (mood === "modern" && Math.random() < 0.35) { const names = Object.keys(TUNES); const n = names[Math.floor(Math.random() * names.length)]; MUS.tune = TUNES[n]; MUS.tuneName = n + " — trail remix"; MUS.remix = true; }
@@ -162,7 +175,12 @@ function scheduleTune() { // one phrase of a melody (8 beats) with an oom-pah / 
     else if (i % 2 === 0) piano(semi(root / 4, ch + (i % 4 === 2 ? 7 : 0)), t, 0.06); else for (const k of tri) piano(semi(root / 2, k), t, 0.025); }
   MUS.t += b * beat; MUS.bar++; }
 function scheduleBar() {
-  const mood = MUS.mood, S = KEYS[mood] || KEYS.canyon, step = 60 / S.bpm / 2, chord = S.prog[MUS.bar % 4], w = MUS.t - AC.currentTime, night = G.night, soft = night ? 0.6 : 1;
+  const mood = MUS.mood, K = KEYS[mood] || KEYS.canyon, S = { ...K, root: K.root * Math.pow(2, (MUS.key || 0) / 12), bpm: K.bpm * (MUS.bpmK || 1) }, step = 60 / S.bpm / 2,
+    chord = (MUS.prog || S.prog)[MUS.bar % 4], w = MUS.t - AC.currentTime, night = G.night, soft = night ? 0.6 : 1;
+  // every 4 bars the band changes what it's doing: full gallop, just bass and choir, the melody almost alone, or a breath of silence
+  if (MUS.bar % 4 === 0 && mood !== "action" && mood !== "modern") { const r = Math.random(); MUS.tex = MUS.bar === 0 || r < 0.45 ? "full" : r < 0.7 ? "sparse" : r < 0.9 ? "solo" : "breath"; }
+  if (MUS.tex === "breath" && MUS.bar % 4 < 2) { if (MUS.bar % 4 === 0 && mood === "canyon") bell(semi(S.root, chord[0] + 12), w + step * 2); MUS.t += step * 8; MUS.bar++; return; }
+  const tex = mood === "action" || mood === "modern" ? "full" : MUS.tex;
   if (mood === "modern") {
     for (let i = 0; i < 8; i++) { const t = w + i * step;
       if (i === 0 || i === 3) sub808(semi(S.root / 4, chord[0]), t);                         // deep sub bass
@@ -178,10 +196,11 @@ function scheduleBar() {
       if (MUS.bar % 16 === 15) bell(semi(S.root, chord[0] + 12), w + step * 6);
       const dusk = Math.abs(G.time - 0.75) < 0.04;
       if ((MUS.bar >> 3) % 2 === 1) { let b = MUS.themeB || 0, i = MUS.themeI || 0; // theme over 8 bars
-        while (b < 4) { const [n, len] = MESA_THEME[i % MESA_THEME.length]; if (dusk) brass(semi(S.root, n), w + b * step * 2, step * 2 * len * 0.95, 0.045); else whistleNote(semi(S.root * 2, n), w + b * step * 2, step * 2 * len * 0.95, 0.06, musicGain); b += len; i++; }
+        const TH = MUS.theme || MESA_THEME; while (b < 4) { const [n, len] = TH[i % TH.length]; if (dusk) brass(semi(S.root, n), w + b * step * 2, step * 2 * len * 0.95, 0.045); else whistleNote(semi(S.root * 2, n), w + b * step * 2, step * 2 * len * 0.95, 0.06, musicGain); b += len; i++; }
         MUS.themeB = b - 4; MUS.themeI = i; } else { MUS.themeB = 0; MUS.themeI = 0; } }
     for (let i = 0; i < 8; i++) { const t = w + i * step;                                      // boom-chicka gallop
-      if (i === 0 || i === 4) pluck(semi(S.root / 2, chord[0] + (i === 4 ? 7 : 0)), t, 0.13 * soft, musicGain);
+      if (tex === "solo" && i % 4) continue; if (tex === "sparse" && i !== 0) continue;
+      if (i === 0 || i === 4) pluck(semi(S.root / 2, chord[0] + (i === 4 ? 7 : 0)), t, (tex === "full" ? 0.13 : 0.09) * soft, musicGain);
       else if (i === 2 || i === 3 || i === 6 || i === 7) for (const n of chord) pluck(semi(S.root, n), t + Math.random() * 0.015, 0.045 * soft, musicGain);
       if (mood === "action") { hat(t, 0.04); if (i === 0 && MUS.bar % 2 === 0) brass(semi(S.root, chord[0]), t, 0.5); if (i % 2 === 0) noiseBurst(0.08, 0.06, 300, t); } }
     if ((MUS.bar >> 2) % 2 === 1 && mood !== "action" && mood !== "canyon") { const R = rng(MUS.bar * 31 + 7);

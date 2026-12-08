@@ -389,7 +389,8 @@ addEventListener("contextmenu", e => e.preventDefault());
 addEventListener("wheel", e => { if (!G.started || G.uiOpen) return; e.preventDefault();
   const d = clamp(e.deltaY * (e.deltaMode ? 30 : 1) * (e.ctrlKey ? 4 : 1), -120, 120) * 0.004;
   G.camZoom = clamp((G.camZoom || 1) * (1 + d), 0.45, 1.9); }, { passive: false });
-document.addEventListener("pointerlockchange", () => { if (typeof TEST !== "undefined" && TEST.autostart) return; if (!document.pointerLockElement && G.started && !G.uiOpen && !G.paused && !G.touch) pauseGame(); });
+document.addEventListener("pointerlockchange", () => { if (document.pointerLockElement && G.uiOpen) { document.exitPointerLock(); return; } // a window is open: give the mouse back
+  if (typeof TEST !== "undefined" && TEST.autostart) return; if (!document.pointerLockElement && G.started && !G.uiOpen && !G.paused && !G.touch) pauseGame(); });
 
 // ---------- Touch ----------
 const touch = { move: null, look: null, mx: 0, my: 0 };
