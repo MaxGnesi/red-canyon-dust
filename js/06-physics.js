@@ -91,6 +91,7 @@ function updatePlayer(dt) {
   // little auto-jump for touch and controller players walking into a 1-block step
   const before = P.pos.clone();
   moveEntity(P, dt, false);
+  if (typeof propPush === "function") propPush(P, P.hw || 0.3);
   if (P.hitWall && P.onGround && wl > 0.3 && G.autoJump && !solidAt(Math.floor(P.pos.x + wx * 0.6), Math.floor(P.pos.y + 1.2), Math.floor(P.pos.z + wz * 0.6))) P.vel.y = JUMP;
   // the colourful hot springs are scalding: stay on the boardwalk!
   if (get(Math.floor(P.pos.x), Math.floor(P.pos.y), Math.floor(P.pos.z)) === B.HOTSPRING || get(Math.floor(P.pos.x), Math.floor(P.pos.y - 0.5), Math.floor(P.pos.z)) === B.HOTSPRING) {

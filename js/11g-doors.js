@@ -58,6 +58,20 @@ function buildProp(p, x, y, z) {
     b.position.x += Math.cos(a) * r; b.position.z += Math.sin(a) * r; b.rotation.y = R() * 6; const key = p.town + p.dx + ":" + i;
     if ((BARREL_BACK.get(key) || 0) > G.clock) b.visible = false; g.add(b); p.barrels.push({ m: b, key }); }
   g.position.set(x, y, z); g.rotation.y = p.rot; return g; }
+// ---------- Wagons and barrels are solid: push walkers and horses back out ----------
+const _pw = new THREE.Vector3();
+function propPush(e, r) { if (!e || !e.pos) return; const p = e.pos;
+  for (const t of TOWN_PROPS) { const m = t.m; if (!m || Math.abs(p.x - m.position.x) > 6 || Math.abs(p.z - m.position.z) > 6) continue;
+    if (t.kind === "wagon") { if (p.y > m.position.y + 2.5 || p.y + (e.h || 1.8) < m.position.y) continue;
+      const c = Math.cos(m.rotation.y), s = Math.sin(m.rotation.y), dx = p.x - m.position.x, dz = p.z - m.position.z;
+      let lx = dx * c - dz * s, lz = dx * s + dz * c; const hx = 0.95 + r, hz = 1.75 + r;   // the wagon's own frame (tongue left free)
+      if (Math.abs(lx) >= hx || Math.abs(lz) >= hz) continue;
+      if (hx - Math.abs(lx) < hz - Math.abs(lz)) lx = Math.sign(lx || 1) * hx; else lz = Math.sign(lz || 1) * hz;
+      p.x = m.position.x + lx * c + lz * s; p.z = m.position.z - lx * s + lz * c; e.hitWall = true; continue; }
+    if (t.barrels) for (const b of t.barrels) { if (!b.m.visible) continue; b.m.getWorldPosition(_pw);
+      if (p.y > m.position.y + 0.9 || p.y + (e.h || 1.8) < m.position.y) continue;
+      const rr = (b.m.position.y > 0.2 ? 0.5 : 0.4) + r, dx = p.x - _pw.x, dz = p.z - _pw.z, d = Math.hypot(dx, dz);
+      if (d >= rr) continue; if (d < 1e-4) p.x = _pw.x + rr; else { p.x = _pw.x + dx * rr / d; p.z = _pw.z + dz * rr / d; } e.hitWall = true; } } }
 // ---------- Smash a barrel: sometimes there's a little treasure inside ----------
 const BARREL_BACK = new Map(); let barrelTold = false;
 function barrelAt(reach) { const { o, d } = aimRay(); let best = null;

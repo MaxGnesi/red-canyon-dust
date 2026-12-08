@@ -142,6 +142,7 @@ function updateRiding(dt) {
   if (wet) h.vel.y = Math.min(3, h.vel.y + 18 * dt); else h.vel.y -= GRAV * dt;
   if (I.jump && h.onGround && !wet && !G.rodeo) { h.vel.y = h.br.jump + (G.perks.spurs ? 1.5 : 0) + (G.perks.horseshoes ? 1.2 : 0); h.breed === "burro" ? SFX.bray() : SFX.neigh(); }
   moveEntity(h, dt, true);
+  if (typeof propPush === "function") propPush(h, (h.hw || 0.5) + 0.2);
   if (h.hitWall && h.onGround && tgt > 2) h.vel.y = 8; // hop small obstacles
   P.pos.copy(h.pos); P.vel.copy(h.vel); P.speed = Math.abs(tgt);
   // hooves and bobbing

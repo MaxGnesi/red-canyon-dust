@@ -317,6 +317,12 @@ function selfTest() { memReport("start");
     const g0 = G.gold + (G.inv[B.HAY] || 0) + (G.inv[B.LANTERN] || 0) + (G.items["silver nugget"] || 0); const ok = barrelAction(), hidden = !b.m.visible;
     const got = G.gold + (G.inv[B.HAY] || 0) + (G.inv[B.LANTERN] || 0) + (G.items["silver nugget"] || 0) - g0; BARREL_BACK.set(b.key, 0); propScanT = 0; updateTownProps(0.1);
     if (!ok || !hidden || !b.m.visible) throw new Error([ok, hidden, b.m.visible].join()); return [ok, hidden, got >= 0, b.m.visible]; });
+  step("wagons and barrels are solid", () => { const pw = TOWN_PROPS.find(p => p.town === "tombstone" && p.kind === "wagon" && p.m), pb = TOWN_PROPS.find(p => p.town === "tombstone" && p.kind === "barrels" && p.m);
+    if (!pw || !pb) throw new Error("props not built"); const out = [];
+    P.pos.set(pw.m.position.x + 0.2, pw.m.position.y, pw.m.position.z + 0.3); propPush(P, 0.3); const c = Math.cos(pw.rot), s = Math.sin(pw.rot), dx = P.pos.x - pw.m.position.x, dz = P.pos.z - pw.m.position.z;
+    out.push(Math.abs(dx * c - dz * s) >= 1.24 || Math.abs(dx * s + dz * c) >= 2.04);
+    const w = new THREE.Vector3(); pb.barrels[0].m.getWorldPosition(w); P.pos.set(w.x + 0.1, pb.m.position.y, w.z); propPush(P, 0.3); out.push(Math.hypot(P.pos.x - w.x, P.pos.z - w.z) >= 0.69);
+    if (!out.every(Boolean)) throw new Error(out.join()); return out; });
   step("music moods", () => { audioInit(); for (const m of ["canyon", "modern", "bigsky", "saloon", "campfire", "action"]) { startSession(m, 0); MUS.t = 0; G.musicMood = m; try { musicTick(); } catch (e) { throw new Error(m + ": " + e.message); } } return "ok"; });
   setTimeout(() => log("done"), 3000);
 }
