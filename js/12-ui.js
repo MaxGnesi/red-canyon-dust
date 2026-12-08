@@ -318,7 +318,7 @@ function aimLabel(e, it) {
   if (e.kind === "bandit") return it === "lasso" ? "🪢 Rope the bandit" : "🤠 Bandit (lasso them!)";
   if (e.kind === "guard" || e.kind === "posse" || e.kind === "baron" || e.kind === "boss") return it === "lasso" ? "🪢 Rope them" : { guard: "💂 Guard", posse: "🤠 Posse", baron: "🎩 The Baron", boss: "🤠 Ranch boss" }[e.kind];
   if (!sp) return "";
-  if (it === "spyglass") return `🔭 Study: ${nm}`; if (it === "rifle") return `🎯 ${nm}`; if (it === "lasso") return `🪢 Rope: ${nm}`;
+  if (it === "spyglass") return `🔭 Study: ${nm}`; if (it === "rifle") return `🎯 ${nm}`; if (it === "lasso") return e.kind === "horse" || sp.lasso ? `🪢 Rope: ${nm}` : sp.legendary ? `✨ ${nm}: too rare to rope (use the spyglass)` : sp.danger || sp.charge !== undefined ? `⚠️ ${nm}: too dangerous to rope!` : `${nm}: too small and quick to rope`;
   return sp.danger ? `⚠️ ${nm}: keep away!` : `🐾 ${nm}: click for a fact`; }
 function nearInfo() { let best = null, bd = 5; for (const i of INFO) { const d = Math.hypot(i.x - P.pos.x, i.z - P.pos.z, (i.y - P.pos.y) * 0.5); if (d < bd) { bd = d; best = i; } } return best; }
 function nearBoardSpot() { for (const b of BOARDS) if (Math.hypot(b.x + 0.5 - P.pos.x, b.z + 0.5 - P.pos.z) < 4 && Math.abs(b.y - P.pos.y) < 4) return b; return null; } // a Town Board right beside you wins over plaques
@@ -490,7 +490,7 @@ const MAP_MARKS = () => [...TOWNS.map(t => ({ x: t.cx, z: t.cz, icon: REGIONS.fi
 function storyTarget() { const ev = STORY[G.story.step] && STORY[G.story.step].ev; if (!ev) return null;
   const board = k => { const b = BOARDS.find(b => b.town === k); return b && { x: b.x + 0.5, z: b.z + 0.5, name: "Town Board" }; }, ranch = k => { const r = RANCHES.find(r => r.key === k); return r && { x: r.cx, z: r.cz, name: r.name }; };
   switch (ev) {
-    case "tame": { let best = null, bd = 160; for (const e of G.entities) if (e.kind === "horse" && !e.tame && !e.gone && !e.penned && e.breed !== "burro") { const d = Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z); if (d < bd) { bd = d; best = e; } }
+    case "tame": { let best = null, bd = 300; for (const e of G.entities) if (e.kind === "horse" && !e.tame && !e.gone && !e.penned && e.breed !== "burro") { const d = Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z); if (d < bd) { bd = d; best = e; } }
       return best ? { x: best.pos.x, z: best.pos.z, name: "Wild mustang" } : null; }
     case "pen": { if (!G.jobs.active) return board("santafe"); const c = CORRALS.find(c => c.name === "Santa Fe ranch corral"); return c && { x: (c.x0 + c.x1) / 2, z: (c.z0 + c.z1) / 2, name: "Ranch corral" }; }
     case "board_santafe": case "stage1": case "jobdone": case "stage2": return board("santafe");

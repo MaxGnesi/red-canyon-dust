@@ -5,6 +5,7 @@
 // Real-world details come from the research notes in BLUEPRINT.md.
 // ============================================================================
 "use strict";
+const ROOMS = new Map(); // "x0,z0" -> { x0, z0, x1, z1, L, hgt, door: [x, z], boarded }: rooms people can live and work in
 const INFO = [];     // readable plaques: { x, y, z, title, text }
 const CORRALS = [];  // { name, x0, z0, x1, z1 } fenced pens used by jobs
 const BOARDS = [];   // { x, y, z, town }
@@ -41,6 +42,7 @@ function tb(ctx) {
     // a simple house: floor, walls, flat roof, door gap, windows
     house(x0, z0, x1, z1, L, hgt, wall, roof, o = {}) {
       T.box(x0, L, z0, x1, L, z1, o.floor || B.PLANKS); T.box(x0 + 1, L + 1, z0 + 1, x1 - 1, L + hgt, z1 - 1, 0);
+      ROOMS.set(`${x0},${z0}`, { x0, z0, x1, z1, L, hgt, door: o.door || [Math.round((x0 + x1) / 2), z1], boarded: !!o.boarded });
       T.walls(x0, L + 1, z0, x1, L + hgt, z1, wall); T.box(x0, L + hgt + 1, z0, x1, L + hgt + 1, z1, roof);
       if (o.parapet) T.walls(x0, L + hgt + 2, z0, x1, L + hgt + 2, z1, wall);
       const [dx, dz] = o.door || [Math.round((x0 + x1) / 2), z1];
@@ -81,6 +83,7 @@ function tb(ctx) {
       addSign((x0 + x1 + 1) / 2, L + hgt + 2.5, facadeZ + (out > 0 ? 1 : 0), out > 0 ? "pz" : "nz", sign, x1 - x0 + 0.4, 1.6); },
     // simple interiors so walking inside feels rewarding. back: z of the back wall, dir: +1/-1 from the back toward the street (= "out" of the facade)
     interior(kind, x0, x1, back, dir, facadeZ, L) { const zb = back + dir;
+      if (kind) for (const r of ROOMS.values()) if (r.x0 === x0 && r.x1 === x1 && r.z0 === Math.min(back, facadeZ) && r.z1 === Math.max(back, facadeZ)) { r.kind = kind; r.keep = { x: Math.round((x0 + x1) / 2), z: zb + dir }; } // who works here, and where
       if (kind && kind.startsWith("saloon")) { const zc = zb + dir * 2, pz = facadeZ + (facadeZ > back ? -2 : 2);
         for (let x = x0 + 1; x <= x1 - 3; x++) saloonSpot(x, L + 1, zc, "bar"); saloonSpot(x0 + 1, L + 1, pz, "piano"); saloonSpot(x0 + 1, L + 2, pz, "piano");
         if (kind === "saloon_hay") { for (let x = x0 + 1; x <= x1 - 3; x += 2) T.set(x, L + 1, zc + dir, B.HAY);                        // hay-bale bar stools

@@ -137,7 +137,7 @@ function frame(now) {
   if (G.started && !G.paused) {
     readInput(dt);
     if (!G.uiOpen) { updatePlayer(dt); updateMining(dt); }
-    const wdt = worldDt(dt); updateAnimals(wdt); updateFolk(wdt); updateBaron(wdt); updateRanches(wdt); updateHeist(wdt); updateTrain(wdt); updateAct2(dt); updateAct3(dt); updateAct4(wdt); updateSpawner(dt); updateGadgets(dt); updateRodeo(dt); updateQuickdraw(dt); updateShops(dt); updateSwingDoors(dt); updateTownProps(dt); updateGallery(dt); updateBounty(dt); updateStory(dt); updateGeysers(dt); updateRegion(dt);
+    const wdt = worldDt(dt); updateAnimals(wdt); updateFolk(wdt); updateBaron(wdt); updateRanches(wdt); updateHeist(wdt); updateTrain(wdt); updateAct2(dt); updateAct3(dt); updateAct4(wdt); updateSpawner(dt); updateGadgets(dt); updateRodeo(dt); updateQuickdraw(dt); updateShops(dt); updateSwingDoors(dt); updateTownProps(dt); updateGallery(dt); updateBounty(dt); updateRegen(dt); updateStory(dt); updateGeysers(dt); updateRegion(dt);
     G.hurtT -= dt; G.fadeT -= dt;
     saveT += dt; if (saveT > 20 && G.saveDirty) { saveT = 0; saveGame(); }
     if (G.town.stage >= 5 && G.night && Math.random() < dt * 0.7) { const sf = TOWNS.find(t => t.key === "santafe"); if (Math.hypot(P.pos.x - sf.cx, P.pos.z - sf.cz) < 120) { const fx = sf.cx + (Math.random() - 0.5) * 30, fz = sf.cz + (Math.random() - 0.5) * 30, col = [[255, 90, 90], [255, 220, 90], [120, 200, 255], [200, 120, 255]][Math.floor(Math.random() * 4)]; burst(fx, sf.L + 26 + Math.random() * 8, fz, col, 40, 9); noiseBurst(0.4, 0.08, 400); } }
@@ -346,6 +346,12 @@ function selfTest() { memReport("start");
       out.push(checked, blocked);
     } finally { G.story = JSON.parse(keep); G.night = n0; }
     if (!out[0] || out[1] !== "Wild mustang" || out[3] > 0) throw new Error(JSON.stringify(out)); return out; });
+  step("slow healing", () => { const h0 = P.hp; P.hp = 1; G.calmT = 0; G.regenT = 0; updateRegen(5); const early = P.hp; for (let i = 0; i < 40; i++) updateRegen(1); const later = P.hp; P.hp = h0;
+    if (early !== 1 || later !== Math.ceil(P.maxHp / 2)) throw new Error([early, later].join()); return [early, later]; });
+  step("people indoors", () => { const t = TOWNS.find(t => t.key === "tombstone"); if (P.riding) dismount(); P.pos.set(t.cx, t.L + 1, t.cz); streamChunks(P.pos.x, P.pos.z, 3000); indoorT = 0; updateIndoorFolk(2);
+    const rooms = [...ROOMS.values()].filter(r => Math.hypot((r.x0 + r.x1) / 2 - t.cx, (r.z0 + r.z1) / 2 - t.cz) < 50), shops = rooms.filter(r => roomKind(r)), staffed = shops.filter(r => r.folk && r.folk.length).length;
+    const homes = rooms.filter(r => !roomKind(r) && !r.boarded), lived = homes.filter(r => r.folk && r.folk.length).length, e = shops.find(r => r.folk && r.folk.length)?.folk[0];
+    if (e) talkFolk(e); if (!shops.length || staffed < shops.length - 1 || lived > homes.length) throw new Error([shops.length, staffed, homes.length, lived].join()); return [shops.length, staffed, homes.length, lived, e && e.role]; });
   step("music moods", () => { audioInit(); for (const m of ["canyon", "modern", "bigsky", "saloon", "campfire", "action"]) { startSession(m, 0); MUS.t = 0; G.musicMood = m; try { musicTick(); } catch (e) { throw new Error(m + ": " + e.message); } } return "ok"; });
   setTimeout(() => log("done"), 3000);
 }

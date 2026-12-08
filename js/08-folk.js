@@ -155,6 +155,43 @@ function spawnTownFolk(t) {
     const def = list[i % list.length], seed = hash2(i, t.cx, 77) * 1e6 | 0, c = outfit(def.o, seed);
     const e = { kind: "folk", role: def.role, town: t.key, def, pos: new THREE.Vector3(x + 0.5, y, z + 0.5), vel: new THREE.Vector3(), hw: 0.3, h: 1.8, yaw: Math.random() * 6.28, walk: 0, wanderT: 0, phase: 0, line: Math.floor(Math.random() * 3) };
     e.mesh = { g: personMesh(c, def.prop), legs: [] }; G.scene.add(e.mesh.g); G.entities.push(e); i++; } }
+// ---------- People indoors: a keeper behind every counter, and someone at home in some of the houses (others stay quiet) ----------
+const HOME_LINES = ["Come in, come in! Mind the dust on your boots.", "Supper's beans again. It's always beans.", "My grandpa came west on the Santa Fe Trail with one mule and a fiddle.",
+  "Close the door, partner, the wind brings half the desert inside!", "I'm mending this shirt for the third time. Cloth is dear out here.", "We fetch water from the well every morning. Heavy work!",
+  "Some night I'll learn to play that harmonica properly.", "Heard the Canyon Mask helped a rancher last week. Folks say he's real!", "Kids are off chasing roadrunners again.",
+  "The stove keeps us warm. Desert nights get colder than you'd think!"];
+const KEEP_LINES = { store: ["Flour, coffee, nails and rope: if the frontier needs it, I sell it.", "Fresh crates came in on the last train!"], barber: ["Shave and a haircut, two bits! Well, here it's a bit more.", "Sit still now, I'm a barber, not a sheep shearer."],
+  bakery: ["Bread's still warm. Smell that!", "I bake before sunrise, every single day."], blacksmith: ["Clang! Horseshoes, hinges, wagon wheels: I fix them all.", "Bring planks, coal and gold, and the forge makes wonders."],
+  bar: ["What'll it be, partner? Sarsaparilla's the house favourite.", "Wipe your boots and mind the piano player."], office: ["The telegraph clicks all day: news from back East!", "Paperwork, paperwork. Even out West!"],
+  hotel: ["Welcome! Clean sheets, and only a few creaky floorboards.", "The best room has a view of the whole street."], bank: ["Your savings are safe with us. Well... mostly.", "The vault door weighs more than a buffalo!"],
+  sheriff: ["Keep the peace, partner. The cell is empty and I aim to keep it that way!", "Seen any wanted posters? Bring those outlaws in!"],
+  livery: ["Hay, water and a good brushing: your horse will thank you.", "Best stalls in town, and the friendliest mule in the territory."],
+  theatre: ["Tonight's show: a fiddler, a juggler and a very brave poet!", "Best seats are up front, mind the stage lights."], shop: ["Have a look around, partner!", "Business is better since folks came back to town."] };
+let indoorT = 0;
+function roomKind(r) { if (r.kind) { const k = r.kind.startsWith("saloon") ? "bar" : r.kind; return { kind: k, x: r.keep.x, z: r.keep.z }; }
+  for (const [k, v] of SHOP_SPOTS) { const [x, y, z] = k.split(",").map(Number); if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) return { kind: v.kind, x, z }; }
+  for (const [k, v] of SALOON_SPOTS) if (v === "bar") { const [x, y, z] = k.split(",").map(Number); if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) return { kind: "bar", x, z }; } return null; }
+function roomCell(r, near) { const cells = [];                                  // free standing spots on the floor, not in the doorway
+  for (let x = r.x0 + 1; x < r.x1; x++) for (let z = r.z0 + 1; z < r.z1; z++) { if (Math.abs(x - r.door[0]) <= 2 && Math.abs(z - r.door[1]) <= 2) continue;
+    if (!solidAt(x, r.L, z) || get(x, r.L + 1, z) || get(x, r.L + 2, z)) continue; cells.push([x, z]); }
+  if (!cells.length) return null; if (near) cells.sort((a, b) => Math.hypot(a[0] - near.x, a[1] - near.z) - Math.hypot(b[0] - near.x, b[1] - near.z)); return near ? cells[0] : cells[Math.floor(hash2(r.x0, r.z0, cells.length) * cells.length) % cells.length]; }
+function updateIndoorFolk(dt) { if ((indoorT -= dt) > 0 || !G.worldReady) return; indoorT = 1.2;
+  for (const [key, r] of ROOMS) { const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, d = Math.hypot(P.pos.x - cx, P.pos.z - cz), t = TOWNS.find(t => Math.hypot(cx - t.cx, cz - t.cz) < t.r + 12);
+    if (!t) continue;
+    if (d > 75) { if (r.folk) { for (const e of r.folk) removeEntity(e); r.folk = null; } continue; }
+    if (r.folk || d > 50 || r.boarded || !chunks.has(ck(Math.floor(cx / CH), Math.floor(cz / CH)))) continue;
+    const shop = roomKind(r), roll = hash2(r.x0 * 3, r.z0 * 7, 41); r.folk = [];
+    const n = shop ? 1 : roll < 0.32 ? 1 : roll < 0.4 ? 2 : 0;                     // ~40% of homes have someone in; every shop has its keeper
+    for (let i = 0; i < n; i++) { const c = roomCell(r, i === 0 && shop ? shop : null); if (!c) break; const seed = (hash2(r.x0, r.z0, 9 + i) * 1e6) | 0;
+      const role = shop ? { store: "Shopkeeper", barber: "Barber", bakery: "Baker", blacksmith: "Blacksmith", bar: "Bartender", office: "Clerk", hotel: "Hotel clerk", bank: "Bank clerk", theatre: "Stage manager", sheriff: "Deputy", livery: "Stable hand" }[shop.kind] || "Shopkeeper" : i ? "Neighbour" : "Homesteader";
+      const def = { role, lines: shop ? KEEP_LINES[shop.kind] || KEEP_LINES.shop : HOME_LINES.slice(Math.floor(hash2(r.x0, r.z0, 3) * 6)).concat(HOME_LINES.slice(0, 3)), o: {} };
+      const e = { kind: "folk", role, indoor: true, room: key, def, pos: new THREE.Vector3(c[0] + 0.5, r.L + 1, c[1] + 0.5), vel: new THREE.Vector3(), hw: 0.3, h: 1.8, phase: 0, line: 0,
+        yaw: Math.atan2(-(r.door[0] - c[0]), -(r.door[1] - c[1])) };            // facing the door, ready to greet you
+      e.mesh = { g: personMesh(outfit({}, seed)), legs: [] }; e.mesh.g.position.copy(e.pos); e.mesh.g.rotation.y = e.yaw; G.scene.add(e.mesh.g); G.entities.push(e); r.folk.push(e); } } }
+function updateIndoorOne(e, dt) { const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz);
+  if (d < 4 && d > 0.6) { const want = Math.atan2(-dx, -dz); let dy = want - e.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); e.yaw += dy * Math.min(1, dt * 5); }
+  e.phase += dt; const u = e.mesh.g.userData; if (u.armR) u.armR.rotation.x = -0.15 + Math.sin(e.phase * 1.3) * 0.12;   // a little idle movement
+  e.mesh.g.position.copy(e.pos); e.mesh.g.rotation.y = e.yaw; }
 function updateTownFolk(e, dt) {
   const t = placeOf(e.town), dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz), u = e.mesh.g.userData;
   let sp = 0;
@@ -370,8 +407,9 @@ function updateFolk(dt) {
   updateCelebration(dt);
   if (!G.worldReady) return;
   for (const e of G.entities) { if (e.kind !== "folk" || e.gone) continue;
-    if (e.town) updateTownFolk(e, dt); else if (e.role !== "gang") updateTraveller(e, dt);
+    if (e.indoor) updateIndoorOne(e, dt); else if (e.town) updateTownFolk(e, dt); else if (e.role !== "gang") updateTraveller(e, dt);
     tickBubble(e, dt); }
+  updateIndoorFolk(dt);
   folkT -= dt; if (folkT > 0) return; folkT = 1.5;
   // townsfolk: appear as you approach a town, go home when you leave
   for (const t of [...TOWNS, ...RANCHES.filter(r => cleared(r.key))]) { const d = Math.hypot(P.pos.x - t.cx, P.pos.z - t.cz);
