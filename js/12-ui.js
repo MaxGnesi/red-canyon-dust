@@ -528,19 +528,19 @@ function updateBigMap(dt) { if (!bigMapOpen()) return; if ((bigMapT -= dt) <= 0)
 function drawBigMap() {
   const c = $("bigmapc"), g = c.getContext("2d"), S = 1024; if (c.width !== S) c.width = c.height = S;
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(mapCanvas, 0, 0, S, S); g.textAlign = "center"; g.lineJoin = "round";
-  const label = (txt, x, y, col, px) => { g.font = `bold ${px}px sans-serif`; g.lineWidth = px / 3.2; g.strokeStyle = "#000"; g.strokeText(txt, x, y); g.fillStyle = col; g.fillText(txt, x, y); };
-  for (const r of REGIONS) { g.font = "bold 36px Georgia, serif"; g.fillStyle = "rgba(60,30,10,0.5)"; g.fillText(r.name.toUpperCase(), r.cx / BMS, r.cz / BMS - 80); }
-  for (const m2 of MAP_MARKS()) { const x = m2.x / BMS, y = m2.z / BMS; g.font = "38px sans-serif"; g.fillText(m2.icon, x, y + 12); label(m2.name, x, y + 44, "#fff", 22); }
+  const label = (txt, x, y, col, px) => { g.font = `bold ${px}px sans-serif`; const hw = g.measureText(txt).width / 2 + 6; x = clamp(x, hw, S - hw); y = clamp(y, px, S - 6); g.lineWidth = px / 3.2; g.strokeStyle = "#000"; g.strokeText(txt, x, y); g.fillStyle = col; g.fillText(txt, x, y); };
+  for (const r of REGIONS) { g.font = "bold 46px Georgia, serif"; g.fillStyle = "rgba(60,30,10,0.5)"; g.fillText(r.name.toUpperCase(), r.cx / BMS, r.cz / BMS - 80); }
+  for (const m2 of MAP_MARKS()) { const x = m2.x / BMS, y = m2.z / BMS; g.font = "48px sans-serif"; g.fillText(m2.icon, x, y + 14); label(m2.name, x, y + 52, "#fff", 30); }
   for (const b of typeof bountyMarks === "function" ? bountyMarks() : []) { g.font = "38px sans-serif"; g.fillText(b.icon, b.x / BMS, b.z / BMS + 12); }
   if (G.myHorse && !G.myHorse.gone && P.riding !== G.myHorse) { g.font = "32px sans-serif"; g.fillText("🐎", G.myHorse.pos.x / BMS, G.myHorse.pos.z / BMS + 10); }
   const t = storyTarget(), px = P.pos.x / BMS, pz = P.pos.z / BMS;
   if (t) { const x = t.x / BMS, y = t.z / BMS, pulse = 1 + 0.12 * Math.sin(performance.now() / 180);
     g.setLineDash([14, 12]); g.lineWidth = 4; g.strokeStyle = "rgba(255,216,74,0.85)"; g.beginPath(); g.moveTo(px, pz); g.lineTo(x, y); g.stroke(); g.setLineDash([]); // a dotted trail from you to the goal
-    g.font = `${Math.round(52 * pulse)}px sans-serif`; g.fillText("⭐", x, y + 18); label("Goal: " + t.name, x, y - 34, "#ffd84a", 24); }
+    g.font = `${Math.round(70 * pulse)}px sans-serif`; g.fillText("⭐", x, y + 24); label("Goal: " + t.name, x, y - 42, "#ffd84a", 34); }
   g.save(); g.translate(px, pz); g.rotate(-P.yaw); g.fillStyle = "#e33"; g.strokeStyle = "#fff"; g.lineWidth = 4;     // you: an arrow pointing the way you face
-  g.beginPath(); g.moveTo(0, -22); g.lineTo(15, 16); g.lineTo(0, 7); g.lineTo(-15, 16); g.closePath(); g.fill(); g.stroke(); g.restore();
+  g.lineWidth = 5; g.beginPath(); g.moveTo(0, -32); g.lineTo(22, 23); g.lineTo(0, 10); g.lineTo(-22, 23); g.closePath(); g.fill(); g.stroke(); g.restore();
   const d = t ? Math.round(Math.hypot(t.x - P.pos.x, t.z - P.pos.z)) : 0;
-  $("mapinfo").textContent = (t ? `⭐ ${t.name}: ${d} blocks away · ` : "") + `🔺 You · ${G.touch ? "tap the map" : G.pad ? "D-pad ↑" : "M"} to close · keep riding, it updates as you go`; }
+  $("mapinfo").textContent = (t ? `⭐ ${t.name}: ${d} blocks away · ` : "") + `🔺 You · ${G.touch ? "tap the map" : G.pad ? "D-pad ↑" : "M"} to close`; }
 $("bigmap").addEventListener("click", () => toggleMap());
 
 // ---------- Pause menu ----------
