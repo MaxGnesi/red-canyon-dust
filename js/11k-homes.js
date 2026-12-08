@@ -50,6 +50,7 @@ function roomSpots(r) { const out = [];
   return out; }
 function furnishRoom(r) { if (r.decor !== undefined) return; r.decor = null; r.used = new Set();
   if (roomKind(r) || r.boarded || hash2(r.x1 * 5, r.z1 * 3, 17) > 0.7) return;           // ~70% of homes get a few pieces
+  if (INFO.some(i => i.x >= r.x0 - 1 && i.x <= r.x1 + 1 && i.z >= r.z0 - 1 && i.z <= r.z1 + 1)) return;   // landmarks (a history plaque inside) stay mostly bare
   const spots = roomSpots(r); if (spots.length < 4) return; r.decor = [];
   const set = DECOR_SETS[Math.floor(hash2(r.x0, r.z1, 23) * DECOR_SETS.length) % DECOR_SETS.length], R = rng((r.x0 * 73856093) ^ (r.z0 * 19349663));
   for (const key of set) { const D = DECOR[key], pool = spots.filter(s => (D.wall ? s.wall : !s.wall || D.flat) && (D.shareFloor || !r.used.has(s.x + "," + s.z)));
