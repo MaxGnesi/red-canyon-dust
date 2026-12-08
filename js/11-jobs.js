@@ -11,7 +11,7 @@ G.buckle = false;
 // ---------- Act 1 — The Masked Rider ----------
 const STORY = [
   { text: "Tame a wild mustang (click one to climb on, and hold on!)", ev: "tame" },
-  { text: "Ride to the Santa Fe Town Board in the plaza", ev: "board_santafe" },
+  { text: "Ride to the Santa Fe Town Board in the plaza (⭐ on your map), then press F or right-click it", ev: "board_santafe" },
   { text: "Earn 15 gold (mine silver or gold, do Frontier Jobs) and rebuild Santa Fe's Water Tower", ev: "stage1" },
   { text: "Finish a Frontier Job from any Town Board", ev: "jobdone" },
   { text: "Find your Canyon Hideout behind the waterfall (it's on your map)", ev: "hideout" },

@@ -325,6 +325,9 @@ function selfTest() { memReport("start");
     if (!out.every(Boolean)) throw new Error(out.join()); return out; });
   step("story goal star on the map", () => { const s0 = G.story.step, out = []; try { for (let i = 0; i < STORY.length; i++) { G.story.step = i; const t = storyTarget(); out.push(t ? t.name : "-"); if (t && !(isFinite(t.x) && isFinite(t.z))) throw new Error("bad " + i); drawMinimap(); } } finally { G.story.step = s0; }
     if (out[1] !== "Town Board" || out.filter(n => n !== "-").length < 12) throw new Error(out.join()); return out; });
+  step("F opens the Town Board beside the monument", () => { const s0 = G.story.step, b = BOARDS.find(b => b.town === "santafe"); if (P.riding) dismount(); P.pos.set(b.x - 1.5, b.y - 1, b.z - 1.5); G.story.step = 1;
+    const nb = nearBoardSpot(); readInfo(); const open = G.uiOpen, step = G.story.step; closePanel(); G.story.step = Math.max(s0, 0);
+    if (!nb || step !== 2 || !open) throw new Error([!!nb, step, open].join()); return [!!nb, step, open]; });
   step("music moods", () => { audioInit(); for (const m of ["canyon", "modern", "bigsky", "saloon", "campfire", "action"]) { startSession(m, 0); MUS.t = 0; G.musicMood = m; try { musicTick(); } catch (e) { throw new Error(m + ": " + e.message); } } return "ok"; });
   setTimeout(() => log("done"), 3000);
 }

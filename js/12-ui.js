@@ -302,7 +302,7 @@ function updateHud() { updateBossBar();
   // compass
   const deg = ((-P.yaw * 180 / Math.PI) % 360 + 360) % 360, dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]; $("compass").textContent = dirs[Math.round(deg / 45) % 8];
   // plaque nearby
-  const inf = nearInfo(); $("prompt").style.display = inf ? "block" : "none"; if (inf) $("prompt").textContent = `📜 ${G.touch ? "Tap here" : G.pad ? "D-pad ↓" : "F"}: ${inf.title}`;
+  const nb = nearBoardSpot(), inf = nb ? { title: "Open the Town Board" } : nearInfo(); $("prompt").style.display = inf ? "block" : "none"; if (inf) $("prompt").textContent = `${nb ? "📋" : "📜"} ${G.touch ? "Tap here" : G.pad ? "D-pad ↓" : "F"}: ${inf.title}`;
   $("hurt").style.opacity = G.hurtT > 0 ? 0.5 : 0; $("fade").style.opacity = G.fadeT > 0 ? Math.min(1, G.fadeT) : 0;
 }
 let hudAim = "";
@@ -321,7 +321,8 @@ function aimLabel(e, it) {
   if (it === "spyglass") return `🔭 Study: ${nm}`; if (it === "rifle") return `🎯 ${nm}`; if (it === "lasso") return `🪢 Rope: ${nm}`;
   return sp.danger ? `⚠️ ${nm}: keep away!` : `🐾 ${nm}: click for a fact`; }
 function nearInfo() { let best = null, bd = 5; for (const i of INFO) { const d = Math.hypot(i.x - P.pos.x, i.z - P.pos.z, (i.y - P.pos.y) * 0.5); if (d < bd) { bd = d; best = i; } } return best; }
-function readInfo() { const i = nearInfo(); if (!i) return; openPanel(`<h2>📜 ${i.title}</h2><p>${i.text}</p><button class="close" data-act="close">Close</button>`, () => closePanel()); }
+function nearBoardSpot() { for (const b of BOARDS) if (Math.hypot(b.x + 0.5 - P.pos.x, b.z + 0.5 - P.pos.z) < 4 && Math.abs(b.y - P.pos.y) < 4) return b; return null; } // a Town Board right beside you wins over plaques
+function readInfo() { const nb = nearBoardSpot(); if (nb) return openBoard(nb); const i = nearInfo(); if (!i) return; openPanel(`<h2>📜 ${i.title}</h2><p>${i.text}</p><button class="close" data-act="close">Close</button>`, () => closePanel()); }
 
 // ---------- Hotbar & inventory ----------
 function refreshHotbar() {
