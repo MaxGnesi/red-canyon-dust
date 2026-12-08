@@ -11,6 +11,7 @@ A sunny, kid-and-teen-friendly 3D voxel Wild West adventure, part Robin Hood, pa
   - People are never hurt: you lasso them, knock their hats off, or leave them dizzy with spinning stars.
   - Hunting is cartoon style: the animal vanishes in a puff and leaves a rolled pelt. It is optional, with three modes: Trapper, Predators only, or Peaceful (study only).
   - Legendary and sacred animals can only be studied.
+- **Audience & age.** Ages 10+, "mild cartoon violence" (that is the label on itch.io; no official rating). The tone is "Red Dead Redemption for younger players": LEGO / Lucky Luke / Rango-style comedy, blocky non-realistic characters, no blood. Outlaws, cronies, mini-bosses and bosses can be shot (hats fly off with a PING!), roped or bonked, and beaten ones fall over and burst into blocky bits, Sakura-style. Friendly townsfolk can never be targeted. The player's gun is the **trick-shot six-shooter** (no "corks" or toy wording). Below about 10 the controls and fights are too hard.
 - **Rhythm.** Cozy and sandbox-y by day. At night, predators come out, and every attack has a fair warning first: a crouch, a rattle or a roar. A **Peaceful** setting turns attacks off.
 
 ## 2. The map (true-to-life layout)
@@ -57,18 +58,26 @@ js/06b-characters.js the four heroes (voxel models), third-person camera, portra
 js/07-horses.js     mustang / quarter horse / burro: taming, riding, whistle, hitching
 js/07b-wildlife.js  species table, spawner, AI (herd, flee, predators with tells), hunting rules
 js/08-folk.js       townsfolk, trail riders, Pony Express, prospectors, covered wagons, peddler, speech bubbles
+js/08b-baron.js     Baron Ironjaw's look and boasting at the depot
 js/09-gadgets.js    lasso, spyglass + field journal, repeater rifle, 4-click camp, horse-thief event
 js/09b-panning.js   the forge (gold pan → riffled pan → rocker box), creek panning skill game, sluice boxes
 js/10-sky.js        gradient sky dome, golden hour, crisp lighting, distant horizon silhouettes, dust motes, tumbleweeds
 js/11-jobs.js       Act 1 story, Frontier Jobs, Town Board (jobs · trading post · rebuild)
 js/11a-rodeo.js     Cheyenne rodeo: balance meter, three rounds, grandstand crowd
 js/11b-heist.js     Act 2: rockslide gap, heist kit, Dead Eye, bank guards, vault dial, posse & Wanted heat
+js/11c-train.js     Act 3: burned trestle gap, the Gold Express, roof heist, vault car
+js/11d-quickdraw.js Main Street Quick-Draw (three rivals, no pre-aiming, Dead Eye cap)
+js/11e-finale.js    Act 4: the Baron's armoured engine, Golden Spike, Golden Marshal, free train rides
+js/11f-shops.js     trap shops (brawl, duel, chase, ambush), rooftop raid, story lookouts, Sakura-style defeats; also the brawl engine the bounties reuse
+js/11g-doors.js     swinging saloon half-doors, parked covered wagons and barrels, breakable reward barrels
+js/11h-glider.js    Canyon Glider (thermals), forge upgrades, consumables, the Forge block, the brass lantern's light
+js/11i-gallery.js   Trick-Shot Gallery, hat-shot PING + slow-mo flash, quick-fan cylinder, brass sight
+js/11j-bounty.js    Most Wanted bounties: posters, tiers, camps at landmarks, gang roles, dynamite & tracer shots, ranks
 js/12-ui.js         input (keyboard, mouse, touch, controller), HUD, maps, pause menu, character select
 js/13-save.js       localStorage autosave + JSON backup/restore (edits-only)
 js/14-main.js       bootstrap, loop, particles, geysers, town signs, region & music mood, self-test
 ```
 
-Reserved for later phases: `08b-train.js` (Phase 3) and heist code in `10b-ai.js` / `11b-heists.js` (Phase 2).
 
 ### Key engine decisions
 
@@ -169,6 +178,22 @@ Reserved for later phases: `08b-train.js` (Phase 3) and heist code in `10b-ai.js
   - Moods: canyon (Morricone-style whip, choir, jaw-harp, bell and an original whistled theme; trumpet at sunset), modern trail (sub-bass, hi-hat rolls, claps), big sky, saloon (public-domain "Oh! Susanna" and "Camptown Races" on honky-tonk piano and banjo), campfire ("Red River Valley"), and action.
   - Music plays for about 1½–2½ minutes, then rests for about a minute of wind, crickets, birds and the odd distant howl.
   - Folk tunes sometimes play as "trail remixes" over the modern beat.
+
+## 4b. Added after launch (built)
+
+- **Trap shops (`11f-shops.js`).** One per town, each a different kind of action: Santa Fe's Adobe Curios (a brawl: watch the wind-up, sidestep, bonk, rope), Tombstone's Dry Goods (a quick-draw across the counter, then the crony vaults it), Virginia City's Montana Post (a mail-bag thief to chase and rope), Cheyenne's Dry Goods (an ambush with rotten eggs from behind the counter, then untie the shopkeeper). A freed shop gives 25% off on that town's Town Board. A repeatable **rooftop ambush** on Allen Street, and two story **lookouts** on the roofs (Deputy Hank, the Baron's man in Cheyenne).
+- **Town look pass.** Darker wood, brick with mortar, Santa Fe stucco colours and ramada patios, three sign styles (riveted metal for official buildings, dark wood with gold, cream), 4-pane wooden windows, 3-tall doors, Cheyenne's low false fronts with covered boardwalks (posts only at shop corners, never in front of a door), hitching posts, churches with bell towers, street clocks, the Hangman's Building in Virginia City, street plants and rolling tumbleweeds. Swinging saloon half-doors flap when you or your horse push through. Parked covered wagons and barrel stacks sit in town corners, never on the rails; barrels can be smashed for small rewards and come back after 10 minutes.
+- **The Forge (`11h-glider.js`).** On every Town Board, plus the glowing **Forge block** (in the Canyon Hideout, the rebuilt Santa Fe smithy, or bought for 12 gold and placed anywhere). One-time upgrades: Canyon Glider, steel pickaxe (2× mining), lucky horseshoes (faster gallop, higher jump), brass spyglass (more zoom, 2× study), miner's brass lantern (a warm light at night and underground), quick-fan cylinder (6 fast shots, then a reload), brass sight (faster Dead Eye). Repeatable: 2 TNT or 2 smoke bombs from coal and planks.
+- **Canyon Glider.** Press jump again in mid-air (at least 2.5 blocks up) to open the wings; jump again or land to fold them. You sink about 2.4 blocks/s, look down to dive. Hot springs give gentle lift, an erupting geyser a strong one. In third person the camera rises to show the canvas.
+- **Hat-shots.** Every clean hat-shot plays a PING, throws gold sparkles and gives 0.45 s of slow motion with a warm screen-edge flash. A hat-shot posse rider rides home; pop them all and the Wanted posse gives up.
+- **Trick-Shot Gallery (`11i-gallery.js`)** behind the Tombstone Gunsmith: 30 s rounds, 5 bottles and cans on a shelf, bottles tossed into the air for 3 points, combos ×2 at 3 hits and ×3 at 6, 1 gold per 5 points (max 8), +5 for a new personal best (10+ points).
+- **Most Wanted bounties (`11j-bounty.js`).** WANTED posters offer three outlaws with silly cartoon crimes. Their camp (campfire, bedrolls, tent) sits on flat, dry ground near a landmark and shows as 🎯 on both maps. The showdown reuses the trap-shop brawl engine.
+  - ⭐ Easy: 1–2 cronies, a 2-hit boss, any weapon works (≈20 gold).
+  - ⭐⭐ Medium: 2 🛡️ iron-hat bruisers (shots CLANG off: bonk or smoke, then rope; Dead Eye cracks the pot), a 🧨 dynamite lobber (a red ring shows where it lands), a 3-hit boss who dodges plain shots (hit him in Dead Eye, in smoke, or right after he swings) (≈35 gold + a gem).
+  - ⭐⭐⭐ Hard: fast bruisers, a lobber, a ✨ sharpshooter (a glint, then a tracer you can sidestep), a dodging boss with a 1.5 s shield after each hit (≈60 gold + a sapphire, TNT and smoke).
+  - ⭐⭐⭐⭐ Infamous (after the Golden Spike): a random squad of 4–5 (bruisers, lobbers, sharpshooters, 🐎 riders circling the camp) and a 4-hit boss with 1–2 random traits (💨 Smoke-Dodger, ⚡ Quick-Step, 🐎 Mounted, 🧨 Mad Bomber), all shown on the poster (85–100 gold + rare gems).
+  - Roles are readable at a glance: the boss is taller with a white hat and red-and-gold poncho, bruisers wear iron pots, lobbers straw hats, sharpshooters grey dusters. Each role has its own crosshair label, and the boss bar shows the boss's hits left.
+  - Ranks: Tenderfoot → Deputy (3, ×1.25) → Frontier Ranger (8, ×1.5) → Legend of the West (15, ×2). The fastest capture is saved.
 
 ## 5. Towns & buildings (as built, simplified 1:1)
 

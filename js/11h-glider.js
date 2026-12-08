@@ -99,7 +99,7 @@ function updateGliderLook(dt) {
   u.glider.visible = P.gliding && !P.riding;
   if (!gliderFP) { gliderFP = gliderMesh(); gliderFP.position.set(0, 0.55, -0.15); gliderFP.scale.setScalar(0.6); G.camera.add(gliderFP); if (!G.camera.parent) G.scene.add(G.camera); }
   gliderFP.visible = P.gliding && !P.riding && G.view === 1;                                                // first person: the canvas above you
-  if (!P.gliding) { gliderRoll = 0; u.glider.rotation.z = 0; return; }
+  if (!P.gliding) { gliderRoll = 0; u.glider.rotation.z = 0; if (!P.riding) h.rotation.z = 0; return; }
   gliderRoll = lerp(gliderRoll, -(G.input.strafe || 0) * 0.35 - (G.yawRate || 0) * 0.06, Math.min(1, dt * 4)); u.glider.rotation.z = gliderRoll; u.glider.rotation.x = -0.12;
   u.armL.rotation.set(Math.PI, 0, 0.25); u.armR.rotation.set(Math.PI, 0, -0.25); u.hipL.rotation.x = 0.25; u.hipR.rotation.x = 0.1; // hands up on the bar, legs dangling
   h.rotation.z = gliderRoll * 0.5; }

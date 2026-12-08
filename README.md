@@ -2,6 +2,8 @@
 
 A sunny voxel Wild West adventure for kids and teens. Ride across a frontier inspired by four real Old West places — **Virginia City & Yellowstone (Montana)**, **Cheyenne (Wyoming)**, **Tombstone (Arizona)** and **Santa Fe (New Mexico)** — as the masked hero the Canyon Mask. Tame mustangs, rope stubborn longhorns, ride in the rodeo, fill your field journal with real animals, camp under the stars, and rebuild Santa Fe with the gold you earn.
 
+**Ages 10 and up.** Mild cartoon action, no blood: hats get shot off with a PING!, outlaws get roped or go dizzy, and beaten enemies fall over and burst into blocky bits. You can never hurt friendly townsfolk, and a Peaceful setting turns animal attacks and hunting off. The game has no official rating; its tone is close to LEGO games and Lucky Luke. Younger players may find the controls and the fights hard.
+
 ![Riding with wild mustangs](screenshots/mustangs.jpg)
 
 ## Play
@@ -43,7 +45,7 @@ Pick one of four heroes (Cody, Mateo, Rosa or Juniper), then follow the ⭐ stor
 | Hotbar | `1`–`9`, `Q` | L / R | Tap a slot |
 | Pause & settings | `Esc` | + | ⏸ |
 
-**The hotbar:** ⛏️ pickaxe · 🪢 lasso · 🎯 repeater rifle · 🔭 spyglass · ⛺ camp kit · 🥘 gold pan (once forged) · building blocks.
+**The hotbar:** ⛏️ pickaxe · 🪢 lasso · 🎯 repeater rifle · 🔭 spyglass · ⛺ camp kit · 🥘 gold pan (once forged) · 🔫 trick-shot six-shooter, 🧨 TNT, 💨 smoke bombs (from the Tombstone Gunsmith) · building blocks. On a PC, the number above each slot is its key.
 
 **Things to do**
 - **Tame a horse.** Climb onto a wild mustang or burro and hold on while it bucks. Buy a quarter horse in Santa Fe once the stable is rebuilt.
@@ -52,7 +54,13 @@ Pick one of four heroes (Cody, Mateo, Rosa or Juniper), then follow the ⭐ stor
 - **Rebuild Santa Fe** in five stages: water tower, stable, blacksmith, bakery, then the plaza festival with fireworks.
 - **Meet the folk.** Click townsfolk, cowboys, Pony Express riders, prospectors and wagon drivers for history facts and rumours. The travelling peddler buys and sells on the trail. A ❗ on the minimap means a wagon needs a hero.
 - **Free the four ranches** from Baron Ironjaw's cronies. Each boss shows a clear tell before every attack, and you can only hit them in their open moment. Rewards: Silver Spurs, the Quick-Draw Belt, a Montana Fur Coat (+2 hearts) with a paint mustang, and the Grappling Lasso.
-- **Forge a gold pan** at any Town Board and pan any creek: tap in the green four times per wash. Every state has its own treasure, Montana's is the richest, and spots run dry, so keep moving along the water. Try the sluice boxes in Virginia City.
+- **The Blacksmith's Forge** (any Town Board, the glowing 🔥 forge in your Canyon Hideout and the Santa Fe smithy, or a forge block you buy and place yourself): gold pans, the 🪁 **Canyon Glider**, a steel pickaxe, lucky horseshoes, a brass spyglass, a miner's brass lantern, a quick-fan cylinder and a brass sight for the six-shooter, and extra TNT and smoke bombs from coal and planks.
+- **Canyon Glider:** jump off a cliff, roof or tower and press jump again in mid-air. Steer with the camera, look down to dive, and ride the warm air over hot springs and erupting geysers back up into the sky.
+- **Most Wanted bounties:** click a WANTED poster for three outlaws: ⭐ Easy, ⭐⭐ Medium, ⭐⭐⭐ Hard. Ride to their camp (🎯 on the map) and take on the gang: 🛡️ iron-hat bruisers (bonk and rope them), 🧨 dynamite lobbers (dodge the red ring), ✨ sharpshooters (sidestep the glint) and a 👑 boss who dodges plain shots (use Dead Eye or smoke). Climb from Tenderfoot to Legend of the West. After the story, ⭐⭐⭐⭐ Infamous gangs are rolled fresh every time.
+- **Trick-Shot Gallery** behind the Tombstone Gunsmith: 30 seconds of bottles, tin cans and bottles tossed into the air, with combo streaks, gold prizes and a personal best.
+- **Trouble in town:** outlaws have taken over a shop in every town (a brawl, a quick-draw, a mail-bag chase and an egg ambush), and a rooftop gang ambushes Allen Street in Tombstone. Free a shop for 25% off on that town's Town Board.
+- **Smash barrels** in town for a little treasure (or a very surprised spider). Push through the swinging saloon doors like in the movies.
+- **Forge a gold pan** at the Forge and pan any creek: tap in the green four times per wash. Every state has its own treasure, Montana's is the richest, and spots run dry, so keep moving along the water. Try the sluice boxes in Virginia City.
 - **Wildlife:** 24 Western animals, each with its own model and natural movement. Watch for cougars at night in all four states (they crouch before they pounce), and the shy, protected Gila monster in the Arizona and New Mexico desert (study it with the spyglass, never hunt it).
 - **Desert harvest:** mine blue agave and prickly pear cactus in Arizona and New Mexico. Click a campfire to roast the agave hearts and boil the fruit into prickly pear candy, then have a Town Board distiller turn 4 roasted agave into a bottle of tequila to sell (the hero sells it, never drinks it).
 - **Camp in the wild** with four clicks: campfire, tent, hitching post, then beans and sleep. Tie up your horse, or Coyote Pete might borrow it!

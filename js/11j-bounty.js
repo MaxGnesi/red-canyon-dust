@@ -189,7 +189,7 @@ function riderTick(e, dt, dist) { const t = SHOP.town; let tx, tz, sp;
 function dismountRider(e) { const x = e.pos.x, y = e.pos.y, z = e.pos.z, look = OUTLAW_LOOK[e.look ?? 1]; tossHat(x, y + 3, z, look.hat); SFX.twang(); SFX.neigh();
   burst(x, y + 1, z, [200, 170, 120], 18, 3, 1); G.scene.remove(e.mesh.g); e.mesh.g.traverse(o => o.geometry && o.geometry.dispose());
   const g = personMesh(outfit(look, 4242)); g.position.set(x, y, z); G.scene.add(g); e.mesh.g = g; e.rm = null;
-  e.role = undefined; e.hw = 0.32; e.h = 1.8; e.bubbleY = 2.4; e.hits = (e.hits || 0) + 1; if (!e.boss) e.need = 2; e.fast = true; e.hatless = true; hatParts(g).forEach(m => m.visible = false); e.hatCol = look.hat;
+  e.role = undefined; e.hw = 0.32; e.h = 1.8; e.bubbleY = 2.4; if (!e.boss) e.need = 2; /* the hit was already counted in bountyHit */ e.fast = true; e.hatless = true; hatParts(g).forEach(m => m.visible = false); e.hatCol = look.hat;
   if (e.boss) { addPoncho(e); rodeoFlash(`🎯 UNHORSED! ${e.need - e.hits} more`); }
   dizzy(e, 2.5); e.immuneT = G.clock + 0.6; say(e, "Whoa! My horse! Come back, Daisy!", 1.8); }
 function dodgeShot(e) { const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1, s = Math.random() < 0.5 ? 1 : -1;
