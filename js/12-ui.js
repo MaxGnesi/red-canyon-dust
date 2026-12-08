@@ -493,8 +493,6 @@ function storyTarget() { const ev = STORY[G.story.step] && STORY[G.story.step].e
     case "tame": { let best = null, bd = 160; for (const e of G.entities) if (e.kind === "horse" && !e.tame && !e.gone && !e.penned && e.breed !== "burro") { const d = Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z); if (d < bd) { bd = d; best = e; } }
       return best ? { x: best.pos.x, z: best.pos.z, name: "Wild mustang" } : null; }
     case "pen": { if (!G.jobs.active) return board("santafe"); const c = CORRALS.find(c => c.name === "Santa Fe ranch corral"); return c && { x: (c.x0 + c.x1) / 2, z: (c.z0 + c.z1) / 2, name: "Ranch corral" }; }
-    case "forge": { const t = TOWNS.find(t => t.key === "santafe"); return { x: t.cx + 28.5, z: t.cz + 18.5, name: "Blacksmith's forge" }; }
-    case "dig": { const o = G.story.oc || (typeof outcropSpot === "function" && outcropSpot()); return o ? { x: o.x + 0.5, z: o.z + 0.5, name: "Rocky outcrop" } : null; }
     case "board_santafe": case "stage1": case "jobdone": case "stage2": return board("santafe");
     case "hideout": return { x: HIDEOUT.x, z: HIDEOUT.z, name: "Canyon Hideout" };
     case "gap1": return GAP1.rails.length ? { x: GAP1.x, z: GAP1.z, name: "Rockslide" } : null;

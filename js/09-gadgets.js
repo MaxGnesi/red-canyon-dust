@@ -108,7 +108,7 @@ function campClick(hit) {
       const ox = fwd[0] ? k : 0, oz = fwd[0] ? 0 : k; // tent runs away from the fire
       for (const [a, b, yy] of [[-1, 0, 0], [1, 0, 0], [0, 0, 1]]) { const px = tx + ox + (fwd[0] ? 0 : a), pz = tz + oz + (fwd[0] ? a : 0);
         if (!get(px, c.y + yy, pz)) setBlock(px, c.y + yy, pz, B.CANVAS); } }
-    c.stage = 2; P.spawn = [c.x + 0.5, c.y, c.z + 2.5]; SFX.place(); toast("⛺ Tent pitched! If you faint, you'll wake up here. Click again for a hitching post."); if (typeof storyEvent === "function") storyEvent("camp"); return; }
+    c.stage = 2; P.spawn = [c.x + 0.5, c.y, c.z + 2.5]; SFX.place(); toast("⛺ Tent pitched! If you faint, you'll wake up here. Click again for a hitching post."); return; }
   if (c.stage === 2) {
     const hx = c.x - 2 * fwd[1] || c.x - 2, hz = c.z - 2 * fwd[0];
     if (!get(hx, c.y, hz)) setBlock(hx, c.y, hz, B.HITCH_POST); c.stage = 3; c.post = [hx, c.y, hz];
