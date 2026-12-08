@@ -137,7 +137,31 @@ function updateCamera(dt) {
   cam.position.set(_camT.x + back.x * G.camDist, _camT.y + back.y * G.camDist, _camT.z + back.z * G.camDist); }
 
 // ---------- Portraits for the character select screen ----------
+// the real 3D voxel hero, head and shoulders, lit like a studio photo (cached; falls back to the flat drawing below)
+const _portraits = new Map(); let _pr = null;
 function portrait(c, size = 96) {
+  const key = c.name + size; if (_portraits.has(key)) return _portraits.get(key);
+  let url = null; try { url = portrait3D(c, 256); } catch (e) { console.warn("3D portrait failed", e); }
+  url = url || portrait2D(c, size); _portraits.set(key, url); return url; }
+function portrait3D(c, S) {
+  if (!_pr) { _pr = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); _pr.setSize(S, S); _pr.setPixelRatio(1); }
+  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 50);
+  sc.add(new THREE.HemisphereLight(0xfff4e0, 0x6a4a30, 1.5));
+  const key = new THREE.DirectionalLight(0xffe2b0, 2.2); key.position.set(-2.5, 3.5, -3); sc.add(key);
+  const rim = new THREE.DirectionalLight(0xffa060, 1.4); rim.position.set(3, 2, 2.5); sc.add(rim);
+  const hero = buildCharacter(c); hero.rotation.y = 0.38; sc.add(hero);
+  const u = hero.userData; if (u.armR) u.armR.rotation.set(0.15, 0, -0.08); if (u.armL) u.armL.rotation.set(-0.1, 0, 0.08); if (u.head) u.head.rotation.set(0.05, 0.12, 0);
+  cam.position.set(-0.55, 1.78, -3.3); cam.lookAt(0.05, 1.62, 0);
+  _pr.setClearColor(0x000000, 0); _pr.render(sc, cam);
+  const cv = document.createElement("canvas"); cv.width = cv.height = S; const g = cv.getContext("2d");
+  const sky = g.createLinearGradient(0, 0, 0, S); sky.addColorStop(0, "#f6c27a"); sky.addColorStop(0.62, "#f3dcae"); sky.addColorStop(0.63, "#d08a52"); sky.addColorStop(1, "#a85a34");
+  g.fillStyle = sky; g.fillRect(0, 0, S, S);
+  g.fillStyle = "rgba(150,70,40,0.55)"; g.beginPath(); g.moveTo(0, S * 0.63); g.lineTo(S * 0.12, S * 0.5); g.lineTo(S * 0.3, S * 0.5); g.lineTo(S * 0.36, S * 0.63); g.fill(); // a little mesa
+  g.beginPath(); g.moveTo(S * 0.7, S * 0.63); g.lineTo(S * 0.76, S * 0.46); g.lineTo(S * 0.95, S * 0.46); g.lineTo(S, S * 0.55); g.lineTo(S, S * 0.63); g.fill();
+  g.drawImage(_pr.domElement, 0, 0, S, S);
+  sc.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  return cv.toDataURL(); }
+function portrait2D(c, size = 96) {
   const cv = document.createElement("canvas"); cv.width = cv.height = size; const g = cv.getContext("2d"), k = size / 16;
   const col = n => "#" + n.toString(16).padStart(6, "0"), r = (x, y, w, h, n) => { g.fillStyle = col(n); g.fillRect(x * k, y * k, w * k, h * k); };
   r(0, 0, 16, 16, 0xf3d9a4); r(0, 11, 16, 5, 0xd9a86a);           // sky and desert behind
