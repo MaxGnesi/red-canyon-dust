@@ -133,7 +133,7 @@ function updateCamera(dt) {
   for (let d = 0.2; d <= sh + 0.01; d += 0.2) { if (OPAQUE[get(Math.floor(_camT.x + rx * (d + 0.3)), Math.floor(_camT.y), Math.floor(_camT.z + rz * (d + 0.3)))]) break; so = d; }
   G.camSide = lerp(G.camSide ?? so, so, Math.min(1, dt * 6)); _camT.x += rx * G.camSide; _camT.z += rz * G.camSide;
   for (let d = 0.3; d <= want; d += 0.25) { const x = _camT.x + back.x * d, y = _camT.y + back.y * d, z = _camT.z + back.z * d; if (OPAQUE[get(Math.floor(x), Math.floor(y), Math.floor(z))]) { dist = Math.max(0.4, d - 0.35); break; } }
-  G.camDist = lerp(G.camDist || dist, dist, dist < (G.camDist || dist) ? 1 : Math.min(1, dt * 4));
+  G.camDist = lerp(G.camDist || dist, dist, dist < (G.camDist || dist) ? (P.onTrain || P.gliding || (P.riding && (P.riding.speed || 0) > 9) ? Math.min(1, dt * 9) : 1) : Math.min(1, dt * 4)); // moving fast (train roof, gliding, galloping), walls and trees flash past: ease in instead of snapping into the hero's back
   cam.position.set(_camT.x + back.x * G.camDist, _camT.y + back.y * G.camDist, _camT.z + back.z * G.camDist); }
 
 // ---------- Portraits for the character select screen ----------

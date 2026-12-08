@@ -275,7 +275,7 @@ function predatorAI(e, dt, d, dx, dz) {
     else e.state = "idle"; return d < 6 ? 0 : 0.3; }
   const aggro = sp.key === "bison" ? sp.charge : sp.key === "grizzly" ? 12 : 16;
   if (!angry || d > aggro) { e.state = "idle"; e.wanderT -= dt; if (e.wanderT <= 0) { e.wanderT = 3 + Math.random() * 4; e.walk = Math.random() < 0.5 ? 1.2 : 0; e.yaw = Math.random() * 6.28; } return e.walk; }
-  e.yaw = Math.atan2(-dx, -dz);
+  if (d > 0.8) e.yaw = Math.atan2(-dx, -dz);                                                                // keep heading while lunging right through you
   if (e.state === "lunge") { e.lungeT -= dt; if (d < 1.6 && !e.hit) { e.hit = true; hurtPlayer(sp.dmg, e, `The ${sp.name.toLowerCase()} got you!`); } if (e.lungeT <= 0) { e.state = "back"; e.backT = 1.5; } return sp.charge; }
   if (e.state === "back") { e.backT -= dt; if (e.backT <= 0) e.state = "idle"; e.yaw += Math.PI; return sp.speed * 0.6; }
   if (d < (sp.key === "grizzly" ? 5 : 6.5) && e.state !== "tell") { e.state = "tell"; e.hit = false; e.tellT = sp.tell === "rear" ? 0.9 : sp.tell === "paw" ? 1.0 : 0.6;

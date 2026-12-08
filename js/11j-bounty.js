@@ -184,7 +184,7 @@ function riderTick(e, dt, dist) { const t = SHOP.town; let tx, tz, sp;
   if (e.state === "charge") { tx = P.pos.x; tz = P.pos.z; sp = 9; e.t -= dt; if (dist < 1.6 && !e.hitP) { e.hitP = true; hurtPlayer(1, e, "Whoa! The rider's horse bumped you over!"); } if (e.t <= 0) { e.state = "circle"; e.chargeT = 5 + Math.random() * 3; } }
   else { e.ang += dt * 0.6; tx = t.cx + Math.cos(e.ang) * 9; tz = t.cz + Math.sin(e.ang) * 9; sp = 6; if ((e.chargeT -= dt) <= 0 && dist < 16) { e.state = "charge"; e.t = 1.6; e.hitP = false; say(e, "Yee-haw! Outta my way!", 1.2); SFX.neigh(); } }
   const dx = tx - e.pos.x, dz = tz - e.pos.z, d = Math.hypot(dx, dz) || 1, step = Math.min(d, sp * dt); e.pos.x += dx / d * step; e.pos.z += dz / d * step;
-  e.pos.y = surfaceY(Math.floor(e.pos.x), Math.floor(e.pos.z)); e.yaw = Math.atan2(-dx, -dz); e.mesh.g.position.copy(e.pos); e.mesh.g.rotation.y = e.yaw;
+  e.pos.y = surfaceY(Math.floor(e.pos.x), Math.floor(e.pos.z)); if (d > 0.3) e.yaw = Math.atan2(-dx, -dz); e.mesh.g.position.copy(e.pos); // no flip-flop when he reaches you e.mesh.g.rotation.y = e.yaw;
   if (e.rm.horse && e.rm.horse.knees) { horseGait(e, e.rm.horse, sp, dt); e.rm.horse.g.position.y = e.gaitBob || 0; } }
 function dismountRider(e) { const x = e.pos.x, y = e.pos.y, z = e.pos.z, look = OUTLAW_LOOK[e.look ?? 1]; tossHat(x, y + 3, z, look.hat); SFX.twang(); SFX.neigh();
   burst(x, y + 1, z, [200, 170, 120], 18, 3, 1); G.scene.remove(e.mesh.g); e.mesh.g.traverse(o => o.geometry && o.geometry.dispose());

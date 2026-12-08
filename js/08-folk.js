@@ -158,7 +158,7 @@ function spawnTownFolk(t) {
 function updateTownFolk(e, dt) {
   const t = placeOf(e.town), dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz), u = e.mesh.g.userData;
   let sp = 0;
-  if (d < 3.5 && !P.riding) e.yaw = Math.atan2(-dx, -dz);                                          // turn to greet you
+  if (d < 3.5 && d > 0.6 && !P.riding) e.yaw = Math.atan2(-dx, -dz);                                          // turn to greet you
   else { e.wanderT -= dt; if (e.wanderT <= 0) { e.wanderT = 2 + Math.random() * 5; e.walk = Math.random() < 0.55 ? 1.1 : 0; if (e.walk) e.yaw = Math.random() * 6.28; }
     if (Math.hypot(e.pos.x - t.cx, e.pos.z - t.cz) > t.r * 0.72) e.yaw = Math.atan2(-(t.cx - e.pos.x), -(t.cz - e.pos.z));
     sp = e.walk; }

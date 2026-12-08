@@ -230,11 +230,11 @@ function updateTrainGuards(dt, poses) {
       if (sees && !e.alert) { e.alert = true; say(e, "HEY! Get off the Baron's train!", 1.5); }
       if (!sees) e.alert = false;
       const lo = sec ? 3 * 8 - 3.4 : 1 * 8 - 3.2, hi = sec ? 5 * 8 + 3.4 : TR.split ? 2 * 8 + 3.4 : 5 * 8 + 3.4;
-      if (e.alert) { e.u += Math.sign(pu - e.u) * 2.8 * dt; if (Math.abs(pu - e.u) < 0.9 && P.onTrain) knockOff("A train guard shoved you off the roof!"); }
+      if (e.alert) { if (Math.abs(pu - e.u) > 0.1) e.u += Math.sign(pu - e.u) * 2.8 * dt; if (Math.abs(pu - e.u) < 0.9 && P.onTrain) knockOff("A train guard shoved you off the roof!"); }
       else { e.u += e.dir * 1.2 * dt; if (e.u < 2 * 8 - 3 || e.u > 2 * 8 + 3) e.dir = -e.dir; }
       e.u = clamp(e.u, lo, hi); setMark(e, e.alert ? "!" : null, "#ff4030"); }
     k = clamp(Math.round(e.u / 8), 1, 5); const c = poses[k], a = e.u - k * 8, w = toWorld(a, 0, c);
-    e.pos.set(w.x, c.y + CAR_ROOF[CARS[k]][2], w.z); if (!(e.dizzyT > 0)) e.yaw = Math.atan2(-c.dx, -c.dz) + (pu !== null && pu > e.u ? Math.PI : 0);
+    e.pos.set(w.x, c.y + CAR_ROOF[CARS[k]][2], w.z); if (!(e.dizzyT > 0) && !(pu !== null && Math.abs(pu - e.u) < 0.4)) e.yaw = Math.atan2(-c.dx, -c.dz) + (pu !== null && pu > e.u ? Math.PI : 0); // right next to you: keep facing, no flip-flop
     e.mesh.g.position.copy(e.pos); e.mesh.g.rotation.y = e.yaw; e.mesh.g.visible = TR.cars[k].visible; legSwing(u, e.alert ? Math.sin(G.clock * 9) * 0.6 : 0); tickBubble(e, dt); } }
 function trainAction() {
   if (!TR.on || !TR.hint) return false;
