@@ -89,6 +89,7 @@ const BUY = [
   { label: "4 lanterns", id: B.LANTERN, n: 4, cost: 3 }, { label: "2 hitching posts", id: B.HITCH_POST, n: 2, cost: 2 }, { label: "8 hay bales", id: B.HAY, n: 8, cost: 2 },
   { label: "8 turquoise blocks", id: B.TURQUOISE, n: 8, cost: 5 }, { label: "Forge (place your own)", id: B.FORGE, n: 1, cost: 12 }, { label: "8 tin roof", id: B.TIN_ROOF, n: 8, cost: 3 }, { label: "4 saloon doors", id: B.SALOON_DOOR, n: 4, cost: 3 },
 ];
+const PROVISIONS = [["can of beans", 1], ["beef jerky", 2], ["cornbread", 2]];
 let boardTown = null;
 function openBoard(b) {
   boardTown = b.town; if (b.town === "santafe") storyEvent("board_santafe");
@@ -103,6 +104,7 @@ function openBoard(b) {
   for (const [k, J] of Object.entries(JOBS)) { if (J.town !== b.town) continue; if (J.needsHunting && G.hunting === "peaceful") continue;
     h += `<div class="row"><b>${J.title}</b> <span class="small">${J.text}</span> <i>+${J.pay} gold</i> ${G.jobs.done[k] ? `✅×${G.jobs.done[k]}` : ""} ${!act ? `<button data-act="job" data-k="${k}">Take job</button>` : ""}</div>`; }
   const sellable = Object.entries(G.items).filter(([n, c]) => c > 0 && PRICES[n]);
+  h += `<h3>🥫 Provisions</h3><p class="small">Food heals ❤ when you eat it (G, or from your bag).</p><div class="grid">${PROVISIONS.map(([n, c]) => `<button data-act="food" data-k="${n}" ${G.gold < c ? "disabled" : ""}>${FOODS[n].icon} ${n}<br><small>${c} gold · ${heartsTxt(FOODS[n])}</small></button>`).join("")}</div>`;
   h += `<h3>🏪 Trading Post</h3><p class="small">You have <b>${G.gold}</b> gold.</p>`;
   h += sellable.length ? sellable.map(([n, c]) => `<div class="row">${n} ×${c} <button data-act="sell" data-k="${n}">Sell for ${PRICES[n] * c}</button></div>`).join("") : `<p class="small">Bring pelts, hides, antlers, fossils, turquoise, candy or tequila to sell.</p>`;
   if (b.town === "santafe") h += G.town.stage >= 2 ? `<div class="row">🐎 <b>Quarter horse</b> <span class="small">The fastest sprinter on the frontier, already tame and saddled.</span> <button data-act="qh" ${G.gold < 25 ? "disabled" : ""}>Buy: 25 gold</button></div>`
@@ -124,6 +126,7 @@ function openBoard(b) {
     if (act2 === "kit") buyKit(k);
     if (act2 === "ride") return rideTo(k);
     if (act2 === "quit") { G.jobs.active = null; }
+    if (act2 === "food") { const pr = PROVISIONS.find(p => p[0] === k); if (pr && G.gold >= pr[1]) { G.gold -= pr[1]; addItemInv(k, 1); SFX.coin(); } }
     if (act2 === "sell") { const c = G.items[k]; G.items[k] = 0; addGold(PRICES[k] * c); }
     if (act2 === "qh") { if (G.gold < 25) return; G.gold -= 25; const co = CORRALS[0], q = makeHorse((co.x0 + co.x1) / 2, (co.z0 + co.z1) / 2, -1, true, "quarter"); q.home = [q.pos.x, q.pos.z]; G.myHorse = q; SFX.neigh(); toast(`🐎 You bought ${q.name} the quarter horse! It's waiting in the ranch corral. ${BREEDS.quarter.fact}`); }
     if (act2 === "buy") { const o = BUY[+k]; if (G.gold < shopCost(o)) return; G.gold -= shopCost(o); G.saveDirty = true; addInv(o.id, o.n); SFX.coin(); }

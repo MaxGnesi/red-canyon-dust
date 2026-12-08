@@ -5,6 +5,17 @@
 // ============================================================================
 "use strict";
 G.lead = null; G.items = {}; G.journal = {}; G.camp = null; G.thief = null;
+// ---------- 🍽️ Food: you heal by eating, and food is never free (buy it, cook it, find it). heal: heart points (2 = 1 ❤), 99 = full ----------
+const FOODS = { "prickly pear candy": { heal: 2, icon: "🍬" }, "roasted agave": { heal: 2, icon: "🍠" }, "prickly pear tart": { heal: 2, icon: "🥧" },
+  "can of beans": { heal: 4, icon: "🥫" }, "beef jerky": { heal: 4, icon: "🥩" }, "cornbread": { heal: 4, icon: "🍞" }, "apple pie": { heal: 99, icon: "🥧", special: true } };
+const heartsTxt = f => f.heal >= 99 ? "full ❤" : `+${f.heal / 2} ❤`;
+function eatFood(name) { const f = FOODS[name]; if (!f || !(G.items[name] > 0)) return false;
+  if (P.hp >= P.maxHp) { tip("❤ You're already full of beans, partner! Save it for later."); return false; }
+  G.items[name]--; P.hp = Math.min(P.maxHp, P.hp + f.heal); G.saveDirty = true; SFX.coin(); refreshHud(); toast(`${f.icon} You eat the ${name}. ${P.hp}/${P.maxHp} ❤`); return true; }
+function eatBest() { const missing = P.maxHp - P.hp; if (missing <= 0) { tip("❤ You're at full health!"); return; }
+  const have = Object.keys(FOODS).filter(n => G.items[n] > 0); if (!have.length) { tip("🍽️ No food in your bag! Buy beans, jerky or cornbread at a Town Board, the bakery or the peddler."); return; }
+  have.sort((a, b) => { const fa = FOODS[a].heal, fb = FOODS[b].heal, ca = fa >= missing, cb = fb >= missing; return ca !== cb ? (ca ? -1 : 1) : ca ? fa - fb : fb - fa; }); // the smallest that fills you up, else the biggest
+  eatFood(have[0]); }
 function addItemInv(name, n) { G.items[name] = (G.items[name] || 0) + n; G.saveDirty = true;
   if (n > 0 && typeof PRICES !== "undefined" && PRICES[name] && !G.story.sellTip) { G.story.sellTip = true; setTimeout(() => tip(`💰 You can sell ${name} at any 📋 Town Board's Trading Post!`), 2600); } }
 function addInv(id, n) { G.inv[id] = (G.inv[id] || 0) + n; refreshHotbar(); }
@@ -116,9 +127,9 @@ function campClick(hit) {
     else toast("🪢 Hitching post ready. Ride up and get off next to it to tie your horse. Click again for beans & sleep.");
     return; }
   // stage 3: beans & sleep
-  P.hp = P.maxHp; SFX.fire(); refreshHud();
-  if (G.time > 0.22 && G.time < 0.72) { toast("🥫 Mmm, campfire beans! Fully healed. (You can only sleep once the sun goes down.)"); return; }
-  G.fadeT = 2.2; G.time = 0.26; toast("🌙 You eat your beans and sleep under the stars... Good morning!");
+  const beans = (G.items["can of beans"] || 0) > 0 && P.hp < P.maxHp; if (beans) { G.items["can of beans"]--; P.hp = P.maxHp; G.saveDirty = true; } SFX.fire(); refreshHud();   // hot campfire beans: a full heal, but you need a can
+  if (G.time > 0.22 && G.time < 0.72) { toast(beans ? "🔥 Hot campfire beans! Fully healed. (You can only sleep once the sun goes down.)" : P.hp >= P.maxHp ? "⛺ You're in full health. Sleep comes once the sun goes down." : "🥫 No can of beans to heat! Buy some at a Town Board or the peddler. (Sleep comes once the sun goes down.)"); return; }
+  G.fadeT = 2.2; G.time = 0.26; toast(beans ? "🌙 Hot beans, then a sleep under the stars... Fully healed. Good morning!" : "🌙 You sleep under the stars... Good morning! (Heat a can of beans here next time for a full heal.)");
   setTimeout(() => maybeHorseThief(c), 1600); }
 
 // ---------- 🐴 The horse-thief surprise ----------

@@ -83,7 +83,8 @@ function barrelAction() { const hit = barrelAt(3.6); if (!hit) return false; con
   burst(w.x, w.y + 0.6, w.z, [134, 92, 52], 18, 3.5, 1.5); burst(w.x, w.y + 0.6, w.z, [58, 58, 62], 6, 2.5, 1);       // planks and hoops fly
   const q = Math.random();
   if (q < 0.5) { const n = 1 + Math.floor(Math.random() * 3); addGold(n, w.x, w.y + 1, w.z); toast(`🛢️ Smash! ${n} gold coin${n > 1 ? "s were" : " was"} hidden inside.`); }
-  else if (q < 0.7) toast(["🛢️ Smash! Just dust... and a very surprised spider. 🕷️", "🛢️ Smash! Empty. Somebody got here first!", "🛢️ Smash! Only old horseshoe nails inside."][Math.floor(Math.random() * 3)]);
+  else if (q < 0.6) toast(["🛢️ Smash! Just dust... and a very surprised spider. 🕷️", "🛢️ Smash! Empty. Somebody got here first!", "🛢️ Smash! Only old horseshoe nails inside."][Math.floor(Math.random() * 3)]);
+  else if (q < 0.7) { const f = Math.random() < 0.1 ? "apple pie" : Math.random() < 0.5 ? "beef jerky" : "can of beans"; addItemInv(f, 1); toast(`🛢️ Smash! ${FOODS[f].icon} A ${f}${f === "apple pie" ? ", still warm?! Lucky you!" : " for the trail!"}`); }
   else if (q < 0.82) { addInv(B.HAY, 2); toast("🛢️ Smash! 2 hay bales for your horse were stuffed inside."); }
   else if (q < 0.92) { addInv(B.LANTERN, 1); toast("🛢️ Smash! A spare lantern!"); }
   else if (q < 0.97) { addItemInv("silver nugget", 1); SFX.fanfare(); toast("🛢️ Smash! A shiny SILVER NUGGET was hidden in the barrel!"); }

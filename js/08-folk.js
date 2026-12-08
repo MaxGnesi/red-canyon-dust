@@ -370,7 +370,7 @@ function talkFolk(e) {
   say(e, `${who}: ${body}`, 9); }
 function shooGang(b) { if (b.fleeT > 0) return; SFX.rope(); b.fleeT = 2.5; b.yaw = Math.atan2(b.pos.x - P.pos.x, b.pos.z - P.pos.z) + Math.PI; say(b, "Yikes! Let's skedaddle!", 2.5); }
 const PEDDLER = [
-  { label: "Can of beans (heals 2 ❤)", cost: 1, fn: () => { P.hp = Math.min(P.maxHp, P.hp + 4); } },
+  { label: "🥫 Can of beans (+2 ❤ when eaten)", cost: 1, fn: () => addItemInv("can of beans", 1) }, { label: "🥩 Beef jerky (+2 ❤ when eaten)", cost: 2, fn: () => addItemInv("beef jerky", 1) },
   { label: "8 lanterns", cost: 5, fn: () => addInv(B.LANTERN, 8) }, { label: "16 planks", cost: 2, fn: () => addInv(B.PLANKS, 16) },
   { label: "4 hitching posts", cost: 3, fn: () => addInv(B.HITCH_POST, 4) }, { label: "8 hay bales", cost: 2, fn: () => addInv(B.HAY, 8) },
 ];
@@ -493,23 +493,13 @@ function openShopCounter(sh, h) {
     return;
   }
   if (sh.kind === "bakery") {
-    const html = `<h2>🥖 ${sh.label || "Frontier Bakery"}</h2>
-      ${P.hp >= P.maxHp ? "<p><i>You're already full, partner. Come back hungry!</i></p>" : ""}<p>"Fresh out of the adobe horno oven! Smells like warm sourdough and desert honey."</p>
-      <div class="row"><button data-act="bread" ${G.gold < 2 || P.hp >= P.maxHp ? "disabled" : ""}>🥖 Warm Horno Bread (2 gold → full ❤)</button></div>
-      <div class="row"><button data-act="tart" ${G.gold < 1 || P.hp >= P.maxHp ? "disabled" : ""}>🥧 Prickly Pear Tart (1 gold → +2 ❤)</button></div>
+    const BAKE = [["prickly pear tart", 1], ["cornbread", 2], ["apple pie", 6]];
+    const html = `<h2>🥖 ${sh.label || "Frontier Bakery"}</h2><p>"Fresh out of the oven! Take some along for the trail, partner."</p><p class="small">You have <b>${G.gold}</b> gold. Eat it whenever you need (G, or from your bag).</p>
+      ${BAKE.map(([n, c]) => `<div class="row"><button data-act="buy" data-k="${n}" ${G.gold < c ? "disabled" : ""}>${FOODS[n].icon} ${n[0].toUpperCase() + n.slice(1)} (${c} gold · ${heartsTxt(FOODS[n])})</button></div>`).join("")}
       <button class="close" data-act="close">Close (Esc)</button>`;
-    openPanel(html, act => {
+    openPanel(html, (act, k) => {
       if (act === "close") return closePanel();
-      if (act === "bread" && G.gold >= 2 && P.hp < P.maxHp) {
-        G.gold -= 2; G.saveDirty = true; P.hp = P.maxHp; SFX.coin(); refreshHud();
-        toast(`🥖 Warm horno bread! Full health (${P.hp}/${P.maxHp} ❤)`);
-        openShopCounter(sh, h);
-      }
-      if (act === "tart" && G.gold >= 1 && P.hp < P.maxHp) {
-        G.gold -= 1; G.saveDirty = true; P.hp = Math.min(P.maxHp, P.hp + 2); SFX.coin(); refreshHud();
-        toast(`🥧 Sweet prickly pear tart! ${P.hp}/${P.maxHp} ❤`);
-        openShopCounter(sh, h);
-      }
+      const b = BAKE.find(x => x[0] === k); if (act === "buy" && b && G.gold >= b[1]) { G.gold -= b[1]; addItemInv(k, 1); SFX.coin(); refreshHud(); toast(`${FOODS[k].icon} A ${k}, wrapped for the trail!`); openShopCounter(sh, h); }
     });
   }
 }

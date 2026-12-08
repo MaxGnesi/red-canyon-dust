@@ -339,12 +339,15 @@ function openInventory() {
   const blocks = Object.entries(G.inv).filter(([, n]) => n > 0).map(([id]) => +id);
   let h = `<h2>🎒 Saddlebag</h2><p class="small">Click a block to put it in hotbar slot ${G.slot + 1}${G.slot < 5 ? " (pick one of slots 6–9 first)" : ""}.</p><div class="grid">`;
   h += blocks.map(id => `<button data-act="pick" data-k="${id}" ${G.slot < 5 ? "disabled" : ""}><img src="${blockIcon(id, 24)}"> ${BLOCK[id].name}<br><small>×${G.inv[id]}</small></button>`).join("") + "</div>";
-  const items = Object.entries(G.items).filter(([, n]) => n > 0);
+  const food = Object.keys(FOODS).filter(n => G.items[n] > 0);
+  h += `<h3>🍽️ Food <span class="small">(${P.hp}/${P.maxHp} ❤ · press G to eat the right thing)</span></h3>` + (food.length ? `<div class="finds">${food.map(n => `<button data-act="eat" data-k="${n}" ${P.hp >= P.maxHp ? "disabled" : ""}>${FOODS[n].icon} ${n} ×${G.items[n]} · ${heartsTxt(FOODS[n])}</button>`).join(" ")}</div>`
+    : `<p class="small">No food! Buy beans, jerky and cornbread at a Town Board, the bakery or the peddler. Smashed barrels sometimes hide some too.</p>`);
+  const items = Object.entries(G.items).filter(([n, c]) => c > 0 && !FOODS[n]);
   if (items.length) h += `<h3>Finds</h3><div class="finds">${items.map(([n, c]) => `<span class="find"><img src="${findIcon(n, 16)}"> ${n} <b>×${c}</b></span>`).join("")}</div>`;
   const jn = Object.keys(G.journal); h += `<h3>📔 Field Journal (${jn.length}/${Object.keys(SPECIES).length})</h3><p class="small">${jn.map(k => SPECIES[k].name).join(" · ") || "Use the 🔭 spyglass on animals to fill it."}</p>`;
   if (G.myHorse && !G.myHorse.gone) h += `<p>🐎 Your horse: <b>${G.myHorse.name}</b> (${COATS[G.myHorse.coat].name})</p>`;
   h += `<button class="close" data-act="close">Close (E)</button>`;
-  openPanel(h, (a, k) => { if (a === "close") return closePanel(); if (a === "pick") { G.hotbar[G.slot] = +k; refreshHotbar(); closePanel(); } }); }
+  openPanel(h, (a, k) => { if (a === "close") return closePanel(); if (a === "pick") { G.hotbar[G.slot] = +k; refreshHotbar(); closePanel(); } if (a === "eat") { eatFood(k); openInventory(); } }); }
 
 // ---------- Panels ----------
 let panelCb = null;
@@ -375,6 +378,7 @@ addEventListener("keydown", e => {
   if (e.code === "KeyB") { G.music = !G.music; toast(G.music ? "🎵 Music on" : "🔇 Music off"); }
   if (e.code === "KeyN") { G.sound = !G.sound; toast(G.sound ? "🔊 Sound on" : "🔇 All sound off"); }
   if (e.code === "KeyQ") { selectSlot(G.slot - 1); }
+  if (e.code === "KeyG") eatBest();
 });
 addEventListener("keyup", e => { keys[e.code] = false; if (e.code === "KeyW") G.runToggle = false; });
 addEventListener("mousemove", e => { if (document.pointerLockElement && !G.uiOpen) { P.yaw -= e.movementX * 0.0025 * G.sens; P.pitch = clamp(P.pitch - e.movementY * 0.0025 * G.sens, -1.5, 1.5); } });
@@ -583,7 +587,7 @@ const HELP = {
     ["🚶 Moving", [["W A S D", "walk"], ["Mouse", "look around"], ["Space", "jump (or climb a ladder)"], ["Space again in mid-air", "open the Canyon Glider (forge it at a Town Board)"], ["Ctrl, or double-tap W", "run"], ["V", "first / third person camera"]]],
     ["🐎 Riding", [["Left click a horse", "climb on (wild ones buck, hold on to tame them!)"], ["W + Ctrl", "gallop"], ["Shift", "get off"], ["R", "whistle for your horse"]]],
     ["✋ Doing things", [["Left click", "the smart action: use the tool in your hand, talk, open things"], ["Hold left click", "mine a block (with the pickaxe or a block in hand)"], ["Right click", "place a block / use something"], ["F", "read a sign or plaque"]]],
-    ["🎒 Menus", [["1 – 9, 0, −, =", "pick a hotbar slot (or Q)"], ["Wheel / two fingers", "zoom in and out"], ["E", "saddlebag (inventory)"], ["M", "big map"], ["Esc / P", "pause & settings"], ["F1 or ?", "this help"], ["B / N", "music / all sound on or off"]]],
+    ["🎒 Menus", [["1 – 9, 0, −, =", "pick a hotbar slot (or Q)"], ["Wheel / two fingers", "zoom in and out"], ["E", "saddlebag (inventory)"], ["G", "eat something (heals ❤)"], ["M", "big map"], ["Esc / P", "pause & settings"], ["F1 or ?", "this help"], ["B / N", "music / all sound on or off"]]],
     ["🤠 Rodeo & heists", [["A / D", "lean against the bucking animal"], ["Space", "grip the horn as it leaps"], ["X", "Dead Eye slow motion (needs the six-shooter)"], ["A / D + Space", "turn the vault dial, then try the number"]]],
     ["🔫 Quick-Draw", [["Wait for DRAW!", "then snap your aim up and click"], ["X after the bell", "a short Dead Eye"]]],
     ["🎯 Trick-Shot Gallery (behind the Tombstone Gunsmith)", [["Use the counter", "start a 30 s round with the six-shooter"], ["Hit 3 in a row", "combo ×2, then ×3; a miss ends the streak"], ["Bottles tossed in the air", "3 points each: try Dead Eye!"]]],

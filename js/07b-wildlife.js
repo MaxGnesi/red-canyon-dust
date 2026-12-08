@@ -289,14 +289,11 @@ function rattleSound() { for (let i = 0; i < 10; i++) noiseBurst(0.05, 0.08, 500
 function howl() { tone("sine", 380, 620, 0.6, 0.05); tone("sine", 620, 420, 1.1, 0.05, 0.6); }
 function hurtPlayer(n, e, msg) {
   if (G.peaceful || P.dead) return; P.hp = Math.max(0, P.hp - n); G.hurtT = 0.4; G.calmT = 0; tone("square", 200, 90, 0.2, 0.08);
-  if (!G.story.tipHeal && P.hp > 0) { G.story.tipHeal = true; setTimeout(() => tip("❤ Hurt? Stay out of trouble a moment and you'll get back up to half your hearts. For a full heal: campfire beans at your tent, or food at a saloon or the peddler."), 2500); }
+  if (!G.story.tipHeal && P.hp > 0) { G.story.tipHeal = true; setTimeout(() => tip("❤ Hurt? Eat something: press G or open your bag (E). Buy beans, jerky and cornbread at any Town Board; heat a can of beans at your campfire for a full heal."), 2500); }
   const k = P.riding && G.perks.irongrip ? 3 : 6, a = Math.atan2(P.pos.x - e.pos.x, P.pos.z - e.pos.z);
   if (P.riding) { P.riding.vel.x += Math.sin(a) * k; P.riding.vel.z += Math.cos(a) * k; } else { P.vel.x = Math.sin(a) * k; P.vel.y = 5; P.vel.z = Math.cos(a) * k; }
   toast(`💥 ${msg} (${P.hp}/${P.maxHp} ❤)`);
   if (P.hp <= 0) faint(); }
-// slow healing: after 10 quiet seconds, 1 heart point every 4 s, up to half your hearts (food and camp beans do the rest)
-function updateRegen(dt) { if (P.dead || !G.started) return; G.calmT = (G.calmT || 0) + dt; const cap = Math.ceil(P.maxHp / 2);
-  if (G.calmT < 10 || P.hp >= cap) { G.regenT = 0; return; } if ((G.regenT = (G.regenT || 0) + dt) >= 4) { G.regenT = 0; P.hp = Math.min(cap, P.hp + 1); refreshHud(); } }
 function faint() { // no harsh penalty: you wake up at your camp or hideout, a little poorer
   const lost = Math.floor(G.gold * 0.1); G.gold -= lost; if (P.riding) dismount();
   const s = G.camp && G.camp.stage >= 2 ? [G.camp.x + 0.5, G.camp.y + 0.2, G.camp.z + 2.5] : HIDEOUT.spawn;
