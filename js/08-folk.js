@@ -173,24 +173,26 @@ function roomKind(r) { if (r.kind) { const k = r.kind.startsWith("saloon") ? "ba
   for (const [k, v] of SALOON_SPOTS) if (v === "bar") { const [x, y, z] = k.split(",").map(Number); if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) return { kind: "bar", x, z }; } return null; }
 function roomCell(r, near) { const cells = [];                                  // free standing spots on the floor, not in the doorway
   for (let x = r.x0 + 1; x < r.x1; x++) for (let z = r.z0 + 1; z < r.z1; z++) { if (Math.abs(x - r.door[0]) <= 2 && Math.abs(z - r.door[1]) <= 2) continue;
-    if (!solidAt(x, r.L, z) || get(x, r.L + 1, z) || get(x, r.L + 2, z)) continue; cells.push([x, z]); }
+    if (!solidAt(x, r.L, z) || get(x, r.L + 1, z) || get(x, r.L + 2, z) || (r.used && r.used.has(x + "," + z))) continue; cells.push([x, z]); }
   if (!cells.length) return null; if (near) cells.sort((a, b) => Math.hypot(a[0] - near.x, a[1] - near.z) - Math.hypot(b[0] - near.x, b[1] - near.z)); return near ? cells[0] : cells[Math.floor(hash2(r.x0, r.z0, cells.length) * cells.length) % cells.length]; }
 function updateIndoorFolk(dt) { if ((indoorT -= dt) > 0 || !G.worldReady) return; indoorT = 1.2;
   for (const [key, r] of ROOMS) { const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, d = Math.hypot(P.pos.x - cx, P.pos.z - cz), t = TOWNS.find(t => Math.hypot(cx - t.cx, cz - t.cz) < t.r + 12);
     if (!t) continue;
-    if (d > 75) { if (r.folk) { for (const e of r.folk) removeEntity(e); r.folk = null; } continue; }
+    if (d > 75) { if (r.folk) { for (const e of r.folk) removeEntity(e); r.folk = null; } if (r.decor !== undefined && typeof clearRoomDecor === "function") clearRoomDecor(r); continue; }
     if (r.folk || d > 50 || r.boarded || !chunks.has(ck(Math.floor(cx / CH), Math.floor(cz / CH)))) continue;
+    if (typeof furnishRoom === "function") furnishRoom(r);
     const shop = roomKind(r), roll = hash2(r.x0 * 3, r.z0 * 7, 41); r.folk = [];
     const n = shop ? 1 : roll < 0.32 ? 1 : roll < 0.4 ? 2 : 0;                     // ~40% of homes have someone in; every shop has its keeper
     for (let i = 0; i < n; i++) { const c = roomCell(r, i === 0 && shop ? shop : null); if (!c) break; const seed = (hash2(r.x0, r.z0, 9 + i) * 1e6) | 0;
       const role = shop ? { store: "Shopkeeper", barber: "Barber", bakery: "Baker", blacksmith: "Blacksmith", bar: "Bartender", office: "Clerk", hotel: "Hotel clerk", bank: "Bank clerk", theatre: "Stage manager", sheriff: "Deputy", livery: "Stable hand" }[shop.kind] || "Shopkeeper" : i ? "Neighbour" : "Homesteader";
       const def = { role, lines: shop ? KEEP_LINES[shop.kind] || KEEP_LINES.shop : HOME_LINES.slice(Math.floor(hash2(r.x0, r.z0, 3) * 6)).concat(HOME_LINES.slice(0, 3)), o: {} };
-      const e = { kind: "folk", role, indoor: true, room: key, def, pos: new THREE.Vector3(c[0] + 0.5, r.L + 1, c[1] + 0.5), vel: new THREE.Vector3(), hw: 0.3, h: 1.8, phase: 0, line: 0,
+      const e = { kind: "folk", role, indoor: true, room: key, def, wander: !shop && hash2(r.x0, r.z0, 31 + i) < 0.5, pos: new THREE.Vector3(c[0] + 0.5, r.L + 1, c[1] + 0.5), vel: new THREE.Vector3(), hw: 0.3, h: 1.8, phase: 0, line: 0,
         yaw: Math.atan2(-(r.door[0] - c[0]), -(r.door[1] - c[1])) };            // facing the door, ready to greet you
       e.mesh = { g: personMesh(outfit({}, seed)), legs: [] }; e.mesh.g.position.copy(e.pos); e.mesh.g.rotation.y = e.yaw; G.scene.add(e.mesh.g); G.entities.push(e); r.folk.push(e); } } }
-function updateIndoorOne(e, dt) { const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz);
+function updateIndoorOne(e, dt) { const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz), u = e.mesh.g.userData; let sp = 0;
   if (d < 4 && d > 0.6) { const want = Math.atan2(-dx, -dz); let dy = want - e.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); e.yaw += dy * Math.min(1, dt * 5); }
-  e.phase += dt; const u = e.mesh.g.userData; if (u.armR) u.armR.rotation.x = -0.15 + Math.sin(e.phase * 1.3) * 0.12;   // a little idle movement
+  else if (e.wander && typeof indoorWander === "function") sp = indoorWander(e, dt);                       // some folks potter about the room
+  e.phase += dt * (sp ? 4 : 1); if (sp) legSwing(u, Math.sin(e.phase) * 0.5); else { legSwing(u, 0); if (u.armR) u.armR.rotation.x = -0.15 + Math.sin(e.phase * 1.3) * 0.12; } // a little idle movement
   e.mesh.g.position.copy(e.pos); e.mesh.g.rotation.y = e.yaw; }
 function updateTownFolk(e, dt) {
   const t = placeOf(e.town), dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz), u = e.mesh.g.userData;

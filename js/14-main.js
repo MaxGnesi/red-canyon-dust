@@ -352,6 +352,7 @@ function selfTest() { memReport("start");
     const rooms = [...ROOMS.values()].filter(r => Math.hypot((r.x0 + r.x1) / 2 - t.cx, (r.z0 + r.z1) / 2 - t.cz) < 50), shops = rooms.filter(r => roomKind(r)), staffed = shops.filter(r => r.folk && r.folk.length).length;
     const homes = rooms.filter(r => !roomKind(r) && !r.boarded), lived = homes.filter(r => r.folk && r.folk.length).length, e = shops.find(r => r.folk && r.folk.length)?.folk[0];
     if (e) talkFolk(e); if (!shops.length || staffed < shops.length - 1 || lived > homes.length) throw new Error([shops.length, staffed, homes.length, lived].join()); return [shops.length, staffed, homes.length, lived, e && e.role]; });
+  step("homes: furniture + pottering", () => homesSelfTest());
   step("music moods", () => { audioInit(); for (const m of ["canyon", "modern", "bigsky", "saloon", "campfire", "action"]) { startSession(m, 0); MUS.t = 0; G.musicMood = m; try { musicTick(); } catch (e) { throw new Error(m + ": " + e.message); } } return "ok"; });
   setTimeout(() => log("done"), 3000);
 }
