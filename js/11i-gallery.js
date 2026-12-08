@@ -59,7 +59,7 @@ function clearGallery() { for (const t of [...GAL.targets, ...GAL.air]) { G.scen
 function galleryUse(h) { const S = galSpot();
   if (h.z !== S.lineZ || h.y !== S.L + 1 || h.x < S.x0 || h.x > S.x1) return false;
   if (GAL.on) return true;
-  if (!G.kit.revolver) { tip("🎯 You'll need the trick-shot pop-revolver for the gallery. The Gunsmith right next door sells one!"); return true; }
+  if (!G.kit.revolver) { tip("🎯 You'll need the trick-shot six-shooter for the gallery. The Gunsmith right next door sells one!"); return true; }
   GAL.on = true; GAL.t = 30; GAL.score = 0; GAL.streak = 0; GAL.hits = 0; GAL.shots = 0; GAL.tossT = 4; clearGallery();
   const sl = galSlots().sort(() => Math.random() - 0.5); for (let i = 0; i < 5; i++) placeTarget(sl[i]);
   if (typeof selectTool === "function") selectTool("revolver"); else { const i = G.hotbar.indexOf("revolver"); if (i >= 0) selectSlot(i); }

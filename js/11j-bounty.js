@@ -54,7 +54,7 @@ function openBountyBoard() {
   let h = `<h3>📜 MOST WANTED</h3><p>${r[3]} Rank: <b>${r[1]}</b> · ${B_.n} caught${B_.best ? ` · fastest ${mmss(B_.best)}` : ""}${nx ? ` · ${nx[0] - B_.n} more for <b>${nx[1]}</b> (rewards ×${nx[2]})` : " · the top rank!"}</p>`;
   if (B_.active) { const a = B_.active;
     h += `<div class="row">🤠 <b>${a.name}</b> is camped near <b>${a.where}</b>. Reward: <b>${a.reward} gold</b>. Look for 🎯 on your map (M). Time so far: ${mmss(a.time)}.</div>
-      <p class="small">Pop their hats with the pop-revolver or bonk them dizzy and rope them. The boss needs a hat-shot and then a second shot (or the lasso).</p>
+      <p class="small">Pop their hats with the six-shooter or bonk them dizzy and rope them. The boss needs a hat-shot and then a second shot (or the lasso).</p>
       <button data-act="drop">Give up this bounty</button>`; }
   else { h += `<p class="small">Pick an outlaw. Their camp shows up on your map as 🎯. Ride there, or glide in!</p>`;
     const what = ["", "A quick warm-up: the boss needs 2 hat-shots.", "A dynamite lobber stays back (dodge the red ring!), and the boss dodges shots: use Dead Eye (X), smoke, or hit him right after he swings. 3 hits.", "A big gang: fast brawlers, a dynamite lobber, a sharpshooter (sidestep when he glints!) and a dodging boss who needs a moment between hits. 3 hits.",
@@ -143,7 +143,7 @@ function infamousSetup(S, a) { const boss = S.foes[0], tr = a.traits;
 function bossTraitsTick(dt) { if (!SHOP || SHOP.key !== "bounty" || SHOP.phase === "won") return; const b = SHOP.foes[0];
   if (!b || !b.bomber || outlawDone(b) || b.role === "rider" || b.state === "dizzy" || inSmoke(b.pos.x, b.pos.y + 1, b.pos.z)) return;
   if ((b.bombT -= dt) <= 0 && Math.hypot(P.pos.x - b.pos.x, P.pos.z - b.pos.z) > 3.5) { b.bombT = 5 + Math.random() * 2; lobDynamite(b, 0, 0); lobDynamite(b, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6); say(b, "Two for the price of one!", 1.4); } }
-// a tin-hat bruiser: a big shiny iron pot on his head. Corks CLANG off it unless you're in Dead Eye or he's in smoke
+// a tin-hat bruiser: a big shiny iron pot on his head. Shots CLANG off it unless you're in Dead Eye or he's in smoke
 function tinHat(e) { e.tin = true; const head = e.mesh.g.userData.head; if (!head) return;
   e.pot = new THREE.Group(); e.pot.add(cylMesh(0.3, 0.34, 0xc8ccd4, 10, 0, 0.66, 0), cylMesh(0.36, 0.05, 0xa8acb4, 10, 0, 0.5, 0), boxMesh(0.06, 0.06, 0.5, 0x8a8e96, 0, 0.86, 0));
   e.pot.position.y = 0.05; head.add(e.pot); }
@@ -158,7 +158,7 @@ function bountyPop(e) {
   const smoke = inSmoke(e.pos.x, e.pos.y + 1, e.pos.z) || inSmoke(P.pos.x, P.pos.y + 1, P.pos.z);
   if (e.dodgy && !G.deadEyeOn && !smoke && e.state !== "recover" && e.state !== "dizzy") { dodgeShot(e); return true; }
   if (e.tin && e.pot && e.pot.visible && !G.deadEyeOn && !smoke) { tone("square", 1900, 1750, 0.12, 0.06); tone("sine", 3100, 2900, 0.2, 0.04); burst(e.pos.x, e.pos.y + 2.4, e.pos.z, [255, 255, 255], 10, 2.5, 1.2); say(e, "Ha! Iron hat!", 1);
-    if (!G.tinTold) { G.tinTold = true; tip("🛡️ CLANG! Corks bounce off an iron hat. Bonk him dizzy (or use smoke), then rope him. Dead Eye can crack the pot too!"); } return true; }
+    if (!G.tinTold) { G.tinTold = true; tip("🛡️ CLANG! Shots bounce off an iron hat. Bonk him dizzy (or use smoke), then rope him. Dead Eye can crack the pot too!"); } return true; }
   if (e.tin && e.pot && e.pot.visible) { e.pot.visible = false; tossHat(e.pos.x, e.pos.y + 2.4, e.pos.z, 0xc8ccd4); }      // Dead Eye (or smoke): the pot goes flying
   bountyHit(e); return true; }
 function bountyHit(e) { e.hits = (e.hits || 0) + 1;

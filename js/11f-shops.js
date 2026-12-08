@@ -116,13 +116,13 @@ function shopAction() { // the duel owns the click while it runs
   const { o, d } = aimRay(), p = a.pos, hw = 0.42, bw = 0.34;
   const tHat = rayBox(o, d, [p.x - hw, p.y + 1.78, p.z - hw], [p.x + hw, p.y + 2.3, p.z + hw]), tBody = rayBox(o, d, [p.x - bw, p.y, p.z - bw], [p.x + bw, p.y + 1.78, p.z + bw]);
   if (tHat === null && tBody === null) { rodeoFlash("💨 Missed!"); return true; }
-  popHat(a); giveUp(a); SFX.cheer(); const tt = S.drawT; toast(`🎩 ${tHat !== null ? "HAT SHOT" : "CORK SHOT! It bounced off his vest and he dropped his pop-gun"}! ${tt.toFixed(2)} s: ${qdRating(tt)} But his crony vaults the counter!`); toBrawl(false); return true; }
+  popHat(a); giveUp(a); SFX.cheer(); const tt = S.drawT; toast(`🎩 ${tHat !== null ? "HAT SHOT" : "BUCKLE SHOT! It pinged off his belt buckle and he dropped his six-shooter"}! ${tt.toFixed(2)} s: ${qdRating(tt)} But his crony vaults the counter!`); toBrawl(false); return true; }
 function toBrawl(both) { const S = SHOP; S.phase = "brawl"; if (S.view !== undefined) { G.view = S.view; S.view = undefined; } $("rodeo").style.display = "none"; $("rodeo").style.top = "";
   const b = S.foes[1]; b.state = "vault"; b.t = 0; b.mesh.g.visible = true; say(b, "You leave the boss alone!", 2); if (both) S.foes[0].state = "approach"; }
 function shopBonk(e) { // click on an outlaw
   if (e.role === "rider") { tip("🐎 Knock the rider off his horse with a hat-shot first!"); return; }
   if (outlawDone(e) || e.state === "hidden" || (e.state === "duck" && SHOP && SHOP.phase === "ambush")) return;
-  if (Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) > 2.8) { tip("👊 Get closer to bonk him, or use the lasso or the pop-revolver."); return; }
+  if (Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) > 2.8) { tip("👊 Get closer to bonk him, or use the lasso or the six-shooter."); return; }
   if ((G.bonkCd || 0) > G.clock) return; G.bonkCd = G.clock + 0.35;
   const counter = e.state === "windup"; dizzy(e, counter ? 5 : 3.5); noiseBurst(0.08, 0.2, 400); tone("square", 160, 80, 0.12, 0.09);
   if (counter) rodeoFlash("👊 COUNTER-BONK!"); say(e, counter ? "Ooof! Didn't see THAT coming!" : "Ow! Stars...", 1.6); }
@@ -136,7 +136,7 @@ function shopRope(e, dist) {
   if (e.state === "dizzy" || e.state === "up" || e.state === "throw" || smoke) { tieUp(e); return; }
   if (Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) <= 2.8) return shopBonk(e); // up close the lasso hand bonks: no slot juggling
   say(e, "Ha! Missed me!", 1.2); tip("🪢 He ducks the loop! Get close and click to bonk him dizzy first, then rope him (or catch him in a smoke bomb)."); }
-function shopPop(e) { // pop-revolver hit
+function shopPop(e) { // six-shooter hit
   if (outlawDone(e) || e.state === "hidden" || e.state === "duck") return;
   if (SHOP && SHOP.key === "bounty" && bountyPop(e)) return;                                         // bounty gangs: hits, dodges and shields (11j-bounty.js)
   popHat(e); if (SHOP && SHOP.phase === "ambush") { giveUp(e); return; } dizzy(e, 4); say(e, "My HAT!", 1.4); }
@@ -270,7 +270,7 @@ function roofPerch(e, facadeZ) { const x = Math.floor(e.pos.x); let top = e.pos.
 const LOOKOUTS = [
   { town: "tombstone", side: "deputy", name: "Deputy Hank", a: [-35.5, -8.5], b: [-29.5, -8.5], face: [0, 1], show: () => true,
     look: { kind: "cowboy", shirt: 0xd8d0c0, vest: 0x3a2a1a, hat: 0xc8b08a, band: 0xd9a238, bandana: 0x2a5a9a },
-    lines: ["All quiet on Allen Street, partner.", "From up here I can see clear to the Dragoon Mountains!", "If trouble rides in, I'll holler.", "The sheriff says no gunplay in town. Corks only!"] },
+    lines: ["All quiet on Allen Street, partner.", "From up here I can see clear to the Dragoon Mountains!", "If trouble rides in, I'll holler.", "The sheriff says trick shots at hats only. Nobody gets hurt in my town!"] },
   { town: "cheyenne", side: "baron", name: "The Baron's lookout", a: [-7.5, -27.5], b: [-7.5, -23.5], face: [1, 0], show: () => !G.act4.baron,
     look: { kind: "cowboy", shirt: 0x2a2a30, vest: 0x18181c, hat: 0x18181c, band: 0x8a1a1a, bandana: 0x18181c, angry: true },
     lines: ["The Baron pays me to keep an eye on YOU, masked rider.", "Move along. Nothing to see on this roof.", "Nobody gets near the Baron's bank."] },

@@ -291,7 +291,7 @@ function storyHint(e) {
     hideout: "They say there's a secret hideout behind the waterfall in the striped cliffs. It's on your map (🏕️).",
     stage2: "Bring gold to Santa Fe's Town Board to rebuild the Stable.",
     gap1: "A rockslide buried the railroad between Santa Fe and Tombstone (🪨 on your map)! Mine the boulders, then lay rails in the gaps.",
-    kit: "The Gunsmith on Tombstone's Town Board sells a heist kit: a trick-shot pop-revolver, cartoon TNT and smoke bombs.",
+    kit: "The Gunsmith on Tombstone's Town Board sells a heist kit: a trick-shot six-shooter, cartoon TNT and smoke bombs.",
     ranch_windmill: "Dynamite Dan holds Windmill Silver Ranch, north of Tombstone. Step out of the red rings, then pop his hat while he catches his breath!",
     heist: R(HEIST_HINTS),
     gap2: "The Baron's cronies burned the trestle on the line to Montana (🔥 on your map). Mine the charred timber, patch the deck with planks, then lay rails.",
@@ -345,7 +345,7 @@ function removeFolk(e) { if (e.burro) { G.scene.remove(e.burro.g); } if (e.gang)
 // ---------- quick celebration after a ranch (and later, heists): hats in the air, the horse rears, a fanfare ----------
 const HATS = []; let CELEB = null;
 function celebrate(x, z, line) { SFX.fanfare(); SFX.cheer(); CELEB = { x, z, t: 0, waves: 0, line }; if (P.riding) { P.riding.rearT = 1.3; SFX.neigh(); } }
-function tossHat(x, y, z, col) { if (G.revShooting && typeof hatShotFx === "function") hatShotFx(x, y, z); // a clean hat-shot from the pop-revolver: PING!
+function tossHat(x, y, z, col) { if (G.revShooting && typeof hatShotFx === "function") hatShotFx(x, y, z); // a clean hat-shot from the six-shooter: PING!
   const g = new THREE.Group(); g.add(boxMesh(0.7, 0.06, 0.7, col), boxMesh(0.38, 0.28, 0.38, col, 0, 0.17, 0)); g.position.set(x, y, z); G.scene.add(g);
   HATS.push({ g, v: new THREE.Vector3((Math.random() - 0.5) * 2, 7 + Math.random() * 3, (Math.random() - 0.5) * 2), t: 2.2 }); }
 function updateCelebration(dt) {

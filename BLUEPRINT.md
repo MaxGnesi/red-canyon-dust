@@ -145,7 +145,7 @@ Reserved for later phases: `08b-train.js` (Phase 3) and heist code in `10b-ai.js
   Tuning was checked with a simulated rider (0.2–0.4 s reaction, on/off keys, sloppy jump timing): a careful rider wins the bull ~80% of the time, a sloppy one ~50%. Real players will do worse than the sim. The grandstand fills with about 26 cheering spectators when you're near.
 - **Act 2: Under the Vault** (`11b-heist.js`). Story steps: clear the rockslide → buy a heist kit → clear Windmill Ranch → the bank heist.
   - **Railroad Gap #1, the Red Canyon rockslide** (on the line between Santa Fe and Tombstone, 🪨 on the map): red boulders bury about 6 blocks of track and its rails. Mine or blast them, then lay rails in the empty slots (the railroad crew gives 16 rails; placed rails turn to match the track). Done when every rail is back and nothing blocks the bed.
-  - **Heist kit** (Tombstone Gunsmith, on the Town Board): trick-shot pop-revolver 15 gold (corks pop hats off guards and posse riders, dizzy 6 s; also unlocks Dead Eye), cartoon TNT ×3 8 gold (2.6 s fuse, radius 2.6; breaks boulders and cracked brick, never protected buildings, rails or vault steel; LOUD), smoke bombs ×3 6 gold (7 s cloud; nobody can see in or through it). The hotbar grows to 12 slots (keys 1–9, 0, −, =).
+  - **Heist kit** (Tombstone Gunsmith, on the Town Board): trick-shot six-shooter 15 gold (corks pop hats off guards and posse riders, dizzy 6 s; also unlocks Dead Eye), cartoon TNT ×3 8 gold (2.6 s fuse, radius 2.6; breaks boulders and cracked brick, never protected buildings, rails or vault steel; LOUD), smoke bombs ×3 6 gold (7 s cloud; nobody can see in or through it). The hotbar grows to 12 slots (keys 1–9, 0, −, =).
   - **Dead Eye** (X, 🎯, D-pad ←): the world runs at 35% speed while the gauge drains (~3 s); it refills slowly and +15% per trick shot.
   - **The Frontier Bank**: lobby, teller cage, staff area, steel vault with a 2-high dial door. Three ways in: the old boarded-up mine tunnel (from the silver mine, dig through a cave-in, climb the ladder, break the loose floorboard into the vault), the skylight (drop into the staff area), or TNT the cracked back wall (goes straight into the vault, but the bang raises the alarm).
   - **Guards** (3: lobby staff area, back alley, roof) only care about restricted areas (behind the cage, the vault, the roof, the back alley). Yellow vision cone (8 blocks, ±34°, 6.5 at night) → ? (suspicious, comes to look) → ! (alarm, shouts HALT for 0.8 s then chases). Counterplay: timing, smoke, lasso (tied 20 s), trick shot (dizzy 6 s).
@@ -268,7 +268,7 @@ Reserved for later phases: `08b-train.js` (Phase 3) and heist code in `10b-ai.js
 2. *The Baron's armoured engine, 3 phases:*
    - **Phase 1:** TNT the armoured boiler and coal shields, and use smoke to slip past brass-hat guards and steam blasts.
    - **Phase 2:** when the engine overheats, lasso the glowing pressure valve (a rodeo-style tug) to blow the hatch.
-   - **Phase 3:** the Baron jumps down swinging a golden cane. Use Dead Eye and pop his top hat off with the pop-revolver; his orange hair flies out, and he flees on a handcar shouting "I'll be back!"
+   - **Phase 3:** the Baron jumps down swinging a golden cane. Use Dead Eye and pop his top hat off with the six-shooter; his orange hair flies out, and he flees on a handcar shouting "I'll be back!"
 3. *Golden Spike:* hammer it at Cheyenne, then a night fireworks festival. The train becomes a rideable passenger express, all four towns cheer, and free exploring continues.
 
 **Main Street Quick-Draw (skilled edition, built: `11d-quickdraw.js`).** Stand on the sandstone X in Cheyenne's Main Street (🔫 on the map) and click; the announcer stands beside it.
@@ -293,7 +293,7 @@ Reserved for later phases: `08b-train.js` (Phase 3) and heist code in `10b-ai.js
 
 
 **Phase 2 — The first bank heist (Tombstone)**
-- **Gunsmith** at the Trading Post: trick-shot pop-revolver (knocks hats off and leaves guards dizzy for 6 s), Twin Peacemakers, then a Repeater upgrade.
+- **Gunsmith** at the Trading Post: trick-shot six-shooter (knocks hats off and leaves guards dizzy for 6 s), Twin Peacemakers, then a Repeater upgrade.
   - Ammo types: blanks, whistle-shots (distract guards), flare rounds (light up mines and scare wolves).
   - Gear: smoke bombs, cartoon TNT (red bundle with a sizzling fuse), Dead Eye slow motion (gauge refills on stunts and perfect dodges), saddlebags. (Spurs, the fur coat and the grappling lasso now come from the ranches.)
 - **Baron's guards** with vision cones that go ? → !. Counterplay: sneak, smoke, lasso (they hop around tied up), or trick-shot their hats.

@@ -53,7 +53,7 @@ function updateAnnouncer(dt) { const S = qdSpot(), x = S.cx + 4.5, z = S.cz - 15
 function duelAction() {
   if (QD) { qdShoot(); return true; }
   const S = qdSpot(); if (P.riding || P.onTrain || Math.hypot(P.pos.x - S.px, P.pos.z - S.pz) > 1.6) return false;
-  if (!G.kit.revolver) { if (QD_ANN) say(QD_ANN, "You'll need a pop-revolver, partner! The Tombstone gunsmith sells 'em.", 3); else tip("🔫 You need the pop-revolver for the Quick-Draw."); return true; }
+  if (!G.kit.revolver) { if (QD_ANN) say(QD_ANN, "You'll need a six-shooter, partner! The Tombstone gunsmith sells 'em.", 3); else tip("🔫 You need the six-shooter for the Quick-Draw."); return true; }
   qdStart(qdNextRound()); return true; }
 function qdStart(k) { const S = qdSpot(), RR = QD_ROUNDS[k];
   const view = QD ? QD.view : G.view; qdClearRival();

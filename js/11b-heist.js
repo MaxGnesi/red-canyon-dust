@@ -1,6 +1,6 @@
 "use strict";
 // 11b-heist.js — Act 2 "Under the Vault": Railroad Gap #1 (the Red Canyon rockslide), the heist kit
-// (cartoon TNT, smoke bombs, the trick-shot pop-revolver, Dead Eye), and the Tombstone Frontier Bank heist:
+// (cartoon TNT, smoke bombs, the trick-shot six-shooter, Dead Eye), and the Tombstone Frontier Bank heist:
 // Baron's guards with ?/! vision cones, three ways in (mine tunnel, skylight, TNT the cracked wall),
 // a dial safe, then a Wanted posse to outride or hide from. Nobody gets hurt: guards and riders only catch you.
 
@@ -40,20 +40,20 @@ function railFor(x, z) { const tc = TRACK.cells.get(x + z * WX); if (tc && tc.ki
 
 // ---------- The heist kit (Tombstone Gunsmith, on the Town Board) ----------
 const KIT = [
-  { k: "revolver", icon: "🔫", name: "Trick-shot pop-revolver", text: "Fires corks! Pops hats off guards and posse riders (dizzy for 6 s). Unlocks Dead Eye: press X (or 🎯) to slow time.", cost: 15 },
+  { k: "revolver", icon: "🔫", name: "Trick-shot six-shooter", text: "Fires harmless trick shots! Pops hats off guards and posse riders (dizzy for 6 s). Unlocks Dead Eye: press X (or 🎯) to slow time.", cost: 15 },
   { k: "tnt", icon: "🧨", name: "Cartoon TNT ×3", text: "Blasts boulders and cracked brick. LOUD: guards will hear it!", cost: 8 },
   { k: "smoke", icon: "💨", name: "Smoke bombs ×3", text: "A thick cloud for 7 s. Guards and riders can't see through it.", cost: 6 },
 ];
 function addTool(name) { if (!G.hotbar.includes(name)) { const at = Math.max(0, G.hotbar.findIndex(x => typeof x === "number")); G.hotbar.splice(at < 0 ? G.hotbar.length : at, 0, name); G.hotbar = G.hotbar.slice(0, 12); } refreshHotbar(); }
 function kitHtml(town) {
-  if (town !== "tombstone") return `<p class="small">🔫 The Gunsmith in Tombstone sells the heist kit: pop-revolver, TNT and smoke bombs.</p>`;
+  if (town !== "tombstone") return `<p class="small">🔫 The Gunsmith in Tombstone sells the heist kit: six-shooter, TNT and smoke bombs.</p>`;
   let h = `<h3>🔫 Gunsmith: heist kit</h3><p class="small">You have ${G.kit.tnt} TNT and ${G.kit.smoke} smoke bombs.</p>`;
   for (const it of KIT) { const owned = it.k === "revolver" && G.kit.revolver;
     h += `<div class="row ${owned ? "done" : ""}">${it.icon} <b>${it.name}</b> <span class="small">${it.text}</span> ${owned ? "✅" : `<button data-act="kit" data-k="${it.k}" ${G.gold < it.cost ? "disabled" : ""}>Buy: ${it.cost} gold</button>`}</div>`; }
   return h; }
 function buyKit(k) { const it = KIT.find(i => i.k === k); if (!it || G.gold < it.cost || (k === "revolver" && G.kit.revolver)) return;
   G.gold -= it.cost; SFX.coin();
-  if (k === "revolver") { G.kit.revolver = true; G.deadEye = 1; addTool("revolver"); tip("🔫 Pop-revolver! Pop hats off guards. Press X (or 🎯) for Dead Eye slow motion."); }
+  if (k === "revolver") { G.kit.revolver = true; G.deadEye = 1; addTool("revolver"); tip("🔫 Six-shooter! Pop hats off guards. Press X (or 🎯) for Dead Eye slow motion."); }
   else { G.kit[k] += 3; addTool(k); }
   G.saveDirty = true; storyEvent("kit"); }
 
@@ -101,7 +101,7 @@ function updateSmoke(dt) {
   for (let i = TNTS.length - 1; i >= 0; i--) { const b = TNTS[i]; b.t -= dt; b.spark.visible = Math.sin(G.clock * 30) > 0; if (Math.random() < dt * 12) burst(b.x, b.y + 0.65, b.z, [255, 220, 80], 1, 1);
     if (b.t <= 0) { G.scene.remove(b.g); TNTS.splice(i, 1); explode(b.x, b.y, b.z); } } }
 
-// ---------- The trick-shot pop-revolver & Dead Eye ----------
+// ---------- The trick-shot six-shooter & Dead Eye ----------
 let revT = 0;
 function shootRevolver() {
   if (revT > 0) return; revT = revDelay(); G.revShooting = true; tone("square", 900, 300, 0.06, 0.06); noiseBurst(0.06, 0.15, 2000);
@@ -110,16 +110,16 @@ function shootRevolver() {
   if (!te) return; const e = te.e;
   if (e.kind === "baron") return baronShot(e);
   if (e.kind === "outlaw") return shopPop(e);
-  if (e.kind === "lookout") { tip("🙅 Leave the lookout be! Corks are for outlaws' hats."); return; }
+  if (e.kind === "lookout") { tip("🙅 Leave the lookout be! Your trick shots are for outlaws' hats."); return; }
   if (e.kind === "guard" || e.kind === "posse") return trickShot(e);
   if (e.kind === "boss") return e.role === "crony" ? ranchLasso(e) : ranchShot(e);
   if (e.kind === "folk" && e.role === "gang") return shooGang(e);
-  tip(e.kind === "folk" ? "🙅 Never aim at friendly folks!" : "🍾 The pop-revolver only fires corks. It's for trick shots on hats, not animals."); }
+  tip(e.kind === "folk" ? "🙅 Never aim at friendly folks!" : "🍾 The six-shooter is only for trick shots on hats, not animals."); }
 function trickShot(e) {
   if (e.dizzyT > 0) return; tossHat(e.pos.x, e.pos.y + (e.kind === "posse" ? 3 : 2), e.pos.z, 0x18181c); e.dizzyT = 6; SFX.twang();
   G.deadEye = Math.min(1, G.deadEye + 0.15); if (e.kind === "posse") e.beaten = true; say(e, e.kind === "posse" ? "My hat! That's it, I'm ridin' home!" : "Huh?! My HAT!", 1.5); }
 function toggleDeadEye() {
-  if (!G.kit.revolver) { tip("🎯 Dead Eye comes with the trick-shot pop-revolver (Tombstone Gunsmith)."); return; }
+  if (!G.kit.revolver) { tip("🎯 Dead Eye comes with the trick-shot six-shooter (Tombstone Gunsmith)."); return; }
   if (G.rodeo) return; if (QD && QD.phase !== "draw") { tip("🎯 In a duel, Dead Eye only works after the DRAW! bell."); return; }
   if (!G.deadEyeOn && G.deadEye < 0.15) { tip("🎯 Dead Eye is still recharging. Trick shots fill it faster."); return; }
   G.deadEyeOn = !G.deadEyeOn; tone("sine", G.deadEyeOn ? 300 : 600, G.deadEyeOn ? 120 : 900, 0.3, 0.08); }

@@ -2,7 +2,7 @@
 // 11e-finale.js — Act 4: Frontier Days → Baron Ironjaw's armoured engine (3 phases) → the Golden Spike, fireworks and free train travel.
 // Phase 1: blow the 3 armour plates off with TNT (plant it while the engine vents after a steam blast); smoke hides you from steam and brass-hat guards.
 // Phase 2: the engine overheats. Lasso the glowing pressure valve and win the rodeo-style tug to blow the hatch.
-// Phase 3: the Baron jumps down swinging a golden cane. Dead Eye + pop-revolver: monocle, cane, then his top hat. He topples and bursts, Sakura-style.
+// Phase 3: the Baron jumps down swinging a golden cane. Dead Eye + six-shooter: monocle, cane, then his top hat. He topples and bursts, Sakura-style.
 
 G.act4 = { fight: 0, shields: [1, 1, 1], baron: false, spike: false, hammer: 0, marshal: false, cheered: {} };
 const FIN = { on: false, eng: null, guards: [], baron: null, cyc: 0, state: "roll", stT: 0, tug: null, rope: null, flee: null, s: 0, spikeMesh: null, fest: 0 };
