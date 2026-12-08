@@ -187,7 +187,7 @@ function selfTest() { memReport("start");
   setTimeout(() => step("lasso pete", () => { if (!G.thief) return "no thief"; lassoBandit(G.thief.pete); return [G.myHorse.stolen, G.gold]; }), 2500);
   step("board + donate", () => { G.gold += 100; openBoard(BOARDS.find(b => b.town === "santafe")); panelCb("donate"); return [G.town.stage, G.story.step]; });
   step("rebuild regen", () => { const t = sf; return get(t.cx - 16, t.L + 3, t.cz - 30); });
-  step("mine silver", () => { breakBlock(sf.cx + 60, 10, sf.cz); setBlock(sf.cx + 60, 10, sf.cz, B.SILVER_ORE); breakBlock(sf.cx + 60, 10, sf.cz); return G.gold; });
+  step("mine silver", () => { breakBlock(sf.cx + 60, 10, sf.cz); setBlock(sf.cx + 60, 10, sf.cz, B.SILVER_ORE); const s0 = G.inv[B.SILVER_ORE] || 0; breakBlock(sf.cx + 60, 10, sf.cz); if ((G.inv[B.SILVER_ORE] || 0) !== s0 + 1) throw new Error("no ore in bag"); return G.gold; });
   step("rodeo", () => { closePanel(); G.jobs.active = null; startJob("rodeo"); const ride = (bot, secs) => { setupRodeo(); mount(G.bronco); updateRodeo(0.05); const k = G.rodeo.k; let res = null;
       for (let i = 0; i < secs * 20 && G.rodeo; i++) { const R = G.rodeo; G.input.strafe = bot ? clamp(-(R.b * 2.2 + R.v * 0.8 + R.push * 0.45), -1, 1) : 0;
         G.input.jump = bot && R.leapAt >= 0 && !R.gripped && !G.input.jump; updateRodeo(0.05); res = R; }

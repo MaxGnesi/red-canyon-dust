@@ -108,7 +108,7 @@ function breakBlock(x, y, z) {
   const b = get(x, y, z); if (!b) return;
   setBlock(x, y, z, 0); SFX.breakBlock(); burst(x + 0.5, y + 0.5, z + 0.5, TOPCOL[b], 10, 3);
   if (b === B.GOLD_ORE) { addGold(3, x, y, z); toast("✨ Gold nuggets! +3 gold"); }
-  else if (b === B.SILVER_ORE) { addGold(2, x, y, z); toast("🥈 Silver! Worth +2 gold"); jobEvent("silver"); }
+  else if (b === B.SILVER_ORE) { addGold(2, x, y, z); addInv(B.SILVER_ORE, 1); toast("🥈 Silver! +2 gold, and a chunk of silver ore for the forge"); jobEvent("silver"); }
   else if (b === B.GOLD_GRAVEL) { addGold(1, x, y, z); addInv(B.GRAVEL, 1); toast("✨ A gold flake in the creek gravel! +1 gold"); }
   else if (b === B.FOSSIL) { G.fossils++; addItemInv("fossil", 1); toast("🦴 A fossil! Sell it at a Town Board, or keep digging."); jobEvent("fossil"); }
   else if (b === B.TURQUOISE) { addItemInv("turquoise", 1); toast("💎 Turquoise! The Pueblo peoples of New Mexico have treasured it for over 1,000 years."); }

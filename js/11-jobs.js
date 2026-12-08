@@ -76,10 +76,10 @@ let boardTown = null;
 function openBoard(b) {
   boardTown = b.town; if (b.town === "santafe") storyEvent("board_santafe");
   const town = TOWNS.find(t => t.key === b.town), act = G.jobs.active && JOBS[G.jobs.active];
-  let h = `<h2>📋 ${town.name} Town Board</h2>`;
+  let h = `<h2>📋 ${town.name} Town Board</h2><p class="small">👋 Here you can ${b.town === "santafe" ? "rebuild the town, " : ""}take paid Frontier Jobs, sell what you find and buy supplies. Scroll down for everything!</p>`;
   if (b.town === "santafe") { const st = G.town.stage, nx = STAGES[st];
     h += `<h3>🏗️ Rebuild Santa Fe <small>(${st}/${STAGES.length})</small></h3><p class="small">Baron Ironjaw's railroad taxes left the town dry and boarded up. Every bit of gold you bring helps!</p>`;
-    h += STAGES.map((s, i) => `<div class="row ${i < st ? "done" : ""}">${s.icon} <b>${s.name}</b> <span class="small">${s.text}</span> ${i < st ? "✅" : i === st ? `<button data-act="donate" ${G.gold < s.cost ? "disabled" : ""}>Build: ${s.cost} gold</button>` : `🔒 ${s.cost}`}</div>`).join("");
+    h += STAGES.map((s, i) => `<div class="row ${i < st ? "done" : ""}">${s.icon} <b>${s.name}</b> <span class="small">${s.text}</span> ${i < st ? "✅" : i === st ? (G.gold < s.cost ? `<button disabled>Build: ${s.cost} gold</button> <span class="small">💰 You have ${G.gold}. Need ${s.cost - G.gold} more: mine silver or gold, or take a Frontier Job below!</span>` : `<button data-act="donate">Build: ${s.cost} gold</button>`) : `🔒 ${s.cost}`}</div>`).join("");
     if (!nx) h += `<p>🎉 Santa Fe is fully rebuilt!</p>`; }
   h += `<h3>🤠 Frontier Jobs</h3>`;
   if (act) h += `<div class="row">Working on: <b>${act.title}</b> (${G.jobs.n}/${act.goal}) <button data-act="quit">Give up</button></div>`;
