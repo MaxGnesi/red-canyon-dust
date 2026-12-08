@@ -104,7 +104,8 @@ function updateSmoke(dt) {
 // ---------- The trick-shot pop-revolver & Dead Eye ----------
 let revT = 0;
 function shootRevolver() {
-  if (revT > 0) return; revT = 0.4; tone("square", 900, 300, 0.06, 0.06); noiseBurst(0.06, 0.15, 2000);
+  if (revT > 0) return; revT = revDelay(); G.revShooting = true; tone("square", 900, 300, 0.06, 0.06); noiseBurst(0.06, 0.15, 2000);
+  if (galleryShot()) return;
   const te = targetEntity(45); heistNoise(P.pos.x, P.pos.z, 6, 0.3);
   if (!te) return; const e = te.e;
   if (e.kind === "baron") return baronShot(e);
@@ -116,16 +117,16 @@ function shootRevolver() {
   tip(e.kind === "folk" ? "🙅 Never aim at friendly folks!" : "🍾 The pop-revolver only fires corks. It's for trick shots on hats, not animals."); }
 function trickShot(e) {
   if (e.dizzyT > 0) return; tossHat(e.pos.x, e.pos.y + (e.kind === "posse" ? 3 : 2), e.pos.z, 0x18181c); e.dizzyT = 6; SFX.twang();
-  G.deadEye = Math.min(1, G.deadEye + 0.15); say(e, e.kind === "posse" ? "My hat! Whoa, horsey!" : "Huh?! My HAT!", 1.5); }
+  G.deadEye = Math.min(1, G.deadEye + 0.15); if (e.kind === "posse") e.beaten = true; say(e, e.kind === "posse" ? "My hat! That's it, I'm ridin' home!" : "Huh?! My HAT!", 1.5); }
 function toggleDeadEye() {
   if (!G.kit.revolver) { tip("🎯 Dead Eye comes with the trick-shot pop-revolver (Tombstone Gunsmith)."); return; }
   if (G.rodeo) return; if (QD && QD.phase !== "draw") { tip("🎯 In a duel, Dead Eye only works after the DRAW! bell."); return; }
   if (!G.deadEyeOn && G.deadEye < 0.15) { tip("🎯 Dead Eye is still recharging. Trick shots fill it faster."); return; }
   G.deadEyeOn = !G.deadEyeOn; tone("sine", G.deadEyeOn ? 300 : 600, G.deadEyeOn ? 120 : 900, 0.3, 0.08); }
-function updateDeadEye(dt) { revT -= dt;
-  if (G.deadEyeOn) { G.deadEye -= dt * 0.3; if (G.deadEye <= 0) { G.deadEye = 0; G.deadEyeOn = false; } } else if (G.kit.revolver) G.deadEye = Math.min(1, G.deadEye + dt * (G.perks.fastgun ? 0.1 : 0.05));
+function updateDeadEye(dt) { revT -= dt; hatSlowTick(dt);
+  if (G.deadEyeOn) { G.deadEye -= dt * 0.3; if (G.deadEye <= 0) { G.deadEye = 0; G.deadEyeOn = false; } } else if (G.kit.revolver) G.deadEye = Math.min(1, G.deadEye + dt * deadEyeRate());
   const el = $("deadeye"); if (el) el.style.display = G.deadEyeOn ? "block" : "none"; }
-function worldDt(dt) { return dt * (G.deadEyeOn ? 0.35 : 1); }
+function worldDt(dt) { return dt * (G.deadEyeOn ? 0.35 : G.hatSlowT > 0 ? 0.3 : 1); } // Dead Eye, or the short slow-mo after a clean hat-shot
 
 // ---------- The Frontier Bank: geometry helpers ----------
 function bankT() { return TOWNS.find(t => t.key === "tombstone"); }
@@ -213,7 +214,7 @@ function playerHidden() {
   return false; }
 function updatePosse(dt) {
   for (const e of HST.posse) { if (e.gone) continue; const d = Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z);
-    if (e.dizzyT > 0) { e.dizzyT -= dt; e.yaw += dt * 3; }
+    if (e.dizzyT > 0) { e.dizzyT -= dt; e.yaw += dt * 3; if (e.dizzyT <= 0 && e.beaten) { burst(e.pos.x, e.pos.y + 1.5, e.pos.z, [200, 160, 110], 16, 4, 1); SFX.poof(); removeEntity(e); continue; } } // hatless riders head home
     else { const sees = d < 7 || (d < 45 && !playerHidden()); if (sees) { e.last = P.pos.clone(); HST.seenT = 0; }
       let tx = e.last.x, tz = e.last.z; if (!sees && Math.hypot(tx - e.pos.x, tz - e.pos.z) < 2) { e.last.x += (Math.random() - 0.5) * 16; e.last.z += (Math.random() - 0.5) * 16; }
       const a = Math.atan2(-(tx - e.pos.x), -(tz - e.pos.z)); let dy = a - e.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); e.yaw += clamp(dy, -3 * dt, 3 * dt);
@@ -223,6 +224,7 @@ function updatePosse(dt) {
       if (sees && Math.random() < dt * 0.25 && !e.bubble) say(e, ["Halt, in the name of the Baron!", "There goes the masked rider!", "Head 'em off at the pass!"][Math.floor(Math.random() * 3)], 2); }
     if (e.horse && e.horse.knees) { const pp = e.pp || (e.pp = e.pos.clone()), v = Math.hypot(e.pos.x - pp.x, e.pos.z - pp.z) / Math.max(dt, 1e-3); pp.copy(e.pos); horseGait(e, e.horse, Math.min(v, 16), dt); e.horse.g.position.y = e.gaitBob || 0; e.horse.g.rotation.x = e.gaitRock || 0; }
     else e.legs.forEach((l, i) => l.rotation.x = Math.sin(G.clock * 14 + i * 1.6) * 0.7); e.mesh.g.position.copy(e.pos); e.mesh.g.rotation.y = e.yaw; tickBubble(e, dt); }
+  if (HST.posse.length && HST.posse.every(p => p.gone)) { HST.posse = []; if (G.heat > 0) { G.heat = 0; refreshWanted(); SFX.cheer(); toast("🎩 Every rider lost his hat and rode home. The posse gave up!"); } }
   if (G.heat > 0) { HST.seenT += dt;
     if (HST.seenT > 7) { G.heat--; HST.seenT = 0; const far = HST.posse.filter(p => !p.gone).sort((a, b) => Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z) - Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z))[0];
       if (far) { removeEntity(far); HST.posse = HST.posse.filter(p => p !== far); }

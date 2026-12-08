@@ -20,6 +20,8 @@ const UPGRADES = [
   { key: "steelpick", icon: "⛏️", name: "Steel pickaxe", cost: { gold: 25, [B.COAL_ORE]: 8 }, text: "A tempered steel head: your pickaxe breaks rock, ore and fossils twice as fast." },
   { key: "horseshoes", icon: "🧲", name: "Lucky horseshoes", cost: { gold: 20, [B.SILVER_ORE]: 3, [B.COAL_ORE]: 4 }, text: "Silver-nailed shoes: your horse gallops a bit faster and jumps higher over fences and gaps." },
   { key: "brassglass", icon: "🔭", name: "Brass spyglass", cost: { gold: 22, [B.GLASS]: 3, [B.COAL_ORE]: 2 }, text: "Polished brass and better lenses: zooms in further and studies wildlife twice as fast." },
+  { key: "quickfan", icon: "🔫", name: "Quick-fan cylinder", cost: { gold: 30, [B.SILVER_ORE]: 2, [B.COAL_ORE]: 6 }, text: "For the pop-revolver: fan off 6 quick corks, then a short reload." },
+  { key: "brasssight", icon: "🎯", name: "Brass sight", cost: { gold: 20, [B.GLASS]: 2, [B.COAL_ORE]: 2 }, text: "For the pop-revolver: Dead Eye refills faster, and every clean hat-shot gives a big boost." },
   { key: "brasslantern", icon: "🏮", name: "Miner's brass lantern", cost: { gold: 18, [B.COAL_ORE]: 4, [B.GLASS]: 2 }, text: "Hangs on your belt and glows warmly around you at night, in mines and in tunnels." },
 ];
 const costText = c => Object.entries(c).map(([k, v]) => k === "gold" ? `${v} gold` : `${v} ${BLOCK[k].name.toLowerCase()}`).join(" + ");

@@ -345,7 +345,8 @@ function removeFolk(e) { if (e.burro) { G.scene.remove(e.burro.g); } if (e.gang)
 // ---------- quick celebration after a ranch (and later, heists): hats in the air, the horse rears, a fanfare ----------
 const HATS = []; let CELEB = null;
 function celebrate(x, z, line) { SFX.fanfare(); SFX.cheer(); CELEB = { x, z, t: 0, waves: 0, line }; if (P.riding) { P.riding.rearT = 1.3; SFX.neigh(); } }
-function tossHat(x, y, z, col) { const g = new THREE.Group(); g.add(boxMesh(0.7, 0.06, 0.7, col), boxMesh(0.38, 0.28, 0.38, col, 0, 0.17, 0)); g.position.set(x, y, z); G.scene.add(g);
+function tossHat(x, y, z, col) { if (G.revShooting && typeof hatShotFx === "function") hatShotFx(x, y, z); // a clean hat-shot from the pop-revolver: PING!
+  const g = new THREE.Group(); g.add(boxMesh(0.7, 0.06, 0.7, col), boxMesh(0.38, 0.28, 0.38, col, 0, 0.17, 0)); g.position.set(x, y, z); G.scene.add(g);
   HATS.push({ g, v: new THREE.Vector3((Math.random() - 0.5) * 2, 7 + Math.random() * 3, (Math.random() - 0.5) * 2), t: 2.2 }); }
 function updateCelebration(dt) {
   if (CELEB) { CELEB.t += dt;

@@ -544,6 +544,7 @@ const HELP = {
     ["🎒 Menus", [["1 – 9, 0, −, =", "pick a hotbar slot (or Q)"], ["Wheel / two fingers", "zoom in and out"], ["E", "saddlebag (inventory)"], ["M", "big map"], ["Esc / P", "pause & settings"], ["F1 or ?", "this help"], ["B / N", "music / all sound on or off"]]],
     ["🤠 Rodeo & heists", [["A / D", "lean against the bucking animal"], ["Space", "grip the horn as it leaps"], ["X", "Dead Eye slow motion (needs the pop-revolver)"], ["A / D + Space", "turn the vault dial, then try the number"]]],
     ["🔫 Quick-Draw", [["Wait for DRAW!", "then snap your aim up and click"], ["X after the bell", "a short Dead Eye"]]],
+    ["🎯 Trick-Shot Gallery (behind the Tombstone Gunsmith)", [["Use the counter", "start a 30 s round with the pop-revolver"], ["Hit 3 in a row", "combo ×2, then ×3; a miss ends the streak"], ["Bottles tossed in the air", "3 points each: try Dead Eye!"]]],
     ["🚂 Train heist", [["Space while galloping beside it", "LEAP onto the train"], ["Hold Shift", "duck in tunnels"], ["Left click on the coupling", "uncouple the vault car"]]],
   ] },
   pad: { tab: "🎮 Controller", groups: [
@@ -553,6 +554,7 @@ const HELP = {
     ["🎒 Menus", [["L / R (LB / RB)", "previous / next hotbar slot"], ["X", "saddlebag"], ["D-pad ↑", "big map"], ["Start / +", "pause & settings"], ["Select / −", "this help"], ["B", "close a menu"]]],
     ["🤠 Rodeo & heists", [["Left stick ← →", "lean against the bucking animal"], ["A", "grip the horn as it leaps"]]],
     ["🔫 Quick-Draw", [["Wait for DRAW!", "then snap the right stick up and pull ZR"]]],
+    ["🎯 Trick-Shot Gallery (behind the Tombstone Gunsmith)", [["Use the counter", "start a 30 s round with the pop-revolver"], ["Hit 3 in a row", "combo ×2, then ×3; a miss ends the streak"], ["Bottles tossed in the air", "3 points each: try Dead Eye!"]]],
     ["🚂 Train heist", [["A while galloping beside it", "LEAP onto the train"], ["Hold B", "duck in tunnels"], ["ZR on the coupling", "uncouple the vault car"]]],
   ] },
   touch: { tab: "📱 Touch", groups: [
@@ -561,6 +563,7 @@ const HELP = {
     ["✋ Doing things", [["⛏", "smart action (hold to mine)"], ["✋", "place a block / use something"], ["Tap a sign", "read it"], ["🎯", "Dead Eye slow motion"]]],
     ["🎒 Menus", [["Tap a hotbar slot", "pick it"], ["🎒 🗺️ ⏸", "saddlebag, map, pause"], ["❓", "this help"]]],
     ["🔫 Quick-Draw", [["Wait for DRAW!", "then tap the rival's hat"]]],
+    ["🎯 Trick-Shot Gallery (behind the Tombstone Gunsmith)", [["Use the counter", "start a 30 s round with the pop-revolver"], ["Hit 3 in a row", "combo ×2, then ×3; a miss ends the streak"], ["Bottles tossed in the air", "3 points each: try Dead Eye!"]]],
     ["🚂 Train heist", [["⬆️ while galloping beside it", "LEAP onto the train"], ["Hold 🐎", "duck in tunnels"], ["⛏ on the coupling", "uncouple the vault car"]]],
   ] },
 };

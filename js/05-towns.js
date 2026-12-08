@@ -651,4 +651,4 @@ function buildChurchesAndClocks() {
     addFeature(cx - 20, cz - 20, cx + 20, cz + 20, ctx => { const T = tb(ctx), R = rng(1610);
       for (let k = -16; k <= 16; k += 4) if (Math.abs(k) > 4) for (const [x, z] of [[cx - 19, cz + k], [cx + 19, cz + k], [cx + k, cz - 19], [cx + k, cz + 19]]) if (R() < 0.6) T.set(x, L + 1, z, [B.AGAVE, B.PRICKLY_PEAR, B.SAGE][Math.floor(R() * 3)]); }); }
 }
-function initTownsAndLandmarks() { buildSantaFe(); buildTombstone(); buildVirginia(); buildCheyenne(); buildChurchesAndClocks(); buildHideout(); buildLandmarks(); buildRanches(); buildRockslide(); buildTrestleGap(); }
+function initTownsAndLandmarks() { buildSantaFe(); buildTombstone(); buildVirginia(); buildCheyenne(); buildChurchesAndClocks(); if (typeof buildGallery === "function") buildGallery(); buildHideout(); buildLandmarks(); buildRanches(); buildRockslide(); buildTrestleGap(); }
