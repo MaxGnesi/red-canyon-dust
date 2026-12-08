@@ -17,7 +17,7 @@ const HORSE_NAMES = ["Dusty", "Pepper", "Biscuit", "Comet", "Sagebrush", "Mesa",
 const TAME_TRUST = 7;
 // Three kinds of riding animals. speed: walk/trot, gallop: top speed, tame: seconds of riding to earn trust, seat: saddle height
 const BREEDS = {
-  mustang: { name: "mustang", trot: 7.5, gallop: 13, jump: 10.5, tame: 7, buck: 0.32, seat: 1.12, eye: 2.85, coats: [0, 1, 2, 3, 4, 5, 6],
+  mustang: { name: "mustang", trot: 7.5, gallop: 13, jump: 10.8, tame: 7, buck: 0.32, seat: 1.12, eye: 2.85, coats: [0, 1, 2, 3, 4, 5, 6],
     fact: "Mustangs are free-roaming horses descended from horses brought by the Spanish more than 400 years ago." },
   quarter: { name: "quarter horse", trot: 8.5, gallop: 16, jump: 10, tame: 9, buck: 0.38, seat: 1.2, eye: 2.95, coats: [0, 1, 2, 3, 6],
     fact: "Quarter horses are named for winning quarter-mile races: no horse sprints faster. Cowboys loved them for working cattle." },
