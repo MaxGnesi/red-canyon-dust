@@ -16,6 +16,7 @@ const OUTLAW_LOOK = [
   { kind: "cowboy", shirt: 0xe8b830, vest: 0x8a5a1a, pants: 0x3a3020, hat: 0xf0d050, band: 0xc02020, bandana: 0xc02020, angry: true },
   { kind: "cowboy", shirt: 0xb81e1e, vest: 0xe0b040, pants: 0x1e1a18, hat: 0xf4f0e4, band: 0xe0b040, bandana: 0xe0b040, angry: true },
   { kind: "cowboy", shirt: 0x4a5a6a, vest: 0x2a2a2e, pants: 0x2a2a30, hat: 0x9aa0aa, band: 0x5a5e66, bandana: 0x3a3e46, angry: true },
+  { kind: "cowboy", shirt: 0x2a2a2e, vest: 0x6a6a72, pants: 0x1a1a1e, hat: 0x101012, band: 0xd8d8e0, bandana: 0xd8d8e0, angry: true },   // 6 sharpshooter: long grey duster, black hat, silver band
 ];
 const TRAPS = {
   santafe: { shop: "Adobe Curios", type: "brawl", reward: 12, ready: () => G.town.stage >= 3,

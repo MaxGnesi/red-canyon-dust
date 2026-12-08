@@ -28,7 +28,7 @@ function findCamp(site, seed) {
     for (let dx = -8; dx <= 8; dx += 4) for (let dz = -8; dz <= 8; dz += 4) { const t = terrain(x + dx, z + dz); lo = Math.min(lo, t.h); hi = Math.max(hi, t.h); if (t.wl) wet = true; }
     if (!wet && hi - lo <= 2) return { x: x + 0.5, z: z + 0.5 }; }
   return { x: site.x + 30.5, z: site.z + 0.5 }; }
-// three gang tiers: ⭐ a quick warm-up, ⭐⭐ an egg thrower and a boss who dodges, ⭐⭐⭐ a big gang with fast brawlers and a shielded boss
+// three gang tiers: ⭐ a quick warm-up, ⭐⭐ a dynamite lobber and a boss who dodges, ⭐⭐⭐ a big gang with fast brawlers and a shielded boss
 const TIERS = [null,
   { stars: "⭐", label: "Easy", mult: 1, loot: "" },
   { stars: "⭐⭐", label: "Medium", mult: 1.5, loot: " + a gem" },
@@ -48,8 +48,8 @@ function openBountyBoard() {
       <p class="small">Pop their hats with the pop-revolver or bonk them dizzy and rope them. The boss needs a hat-shot and then a second shot (or the lasso).</p>
       <button data-act="drop">Give up this bounty</button>`; }
   else { h += `<p class="small">Pick an outlaw. Their camp shows up on your map as 🎯. Ride there, or glide in!</p>`;
-    const what = ["", "A quick warm-up: the boss needs 2 hat-shots.", "An egg thrower stays back, and the boss dodges shots: use Dead Eye (X), smoke, or hit him right after he swings. 3 hits.", "A big gang: fast brawlers, two egg throwers, and a dodging boss who needs a moment between hits. 3 hits.",
-      "The Baron's toughest crew: a rider circling the camp, fast brawlers, two egg throwers, and a 4-hit boss who vanishes in smoke!"];
+    const what = ["", "A quick warm-up: the boss needs 2 hat-shots.", "A dynamite lobber stays back (dodge the red ring!), and the boss dodges shots: use Dead Eye (X), smoke, or hit him right after he swings. 3 hits.", "A big gang: fast brawlers, a dynamite lobber, a sharpshooter (sidestep when he glints!) and a dodging boss who needs a moment between hits. 3 hits.",
+      "The Baron's toughest crew: a rider circling the camp, fast brawlers, a dynamite lobber, a sharpshooter, and a 4-hit boss who vanishes in smoke!"];
     for (const [k, o] of bountyOffers().entries()) h += `<div class="row">${TIERS[o.tier].stars} <b>${TIERS[o.tier].label}: ${o.name}</b> <span class="small">wanted ${o.crime}. Seen near ${o.where} with ${o.crew} cron${o.crew > 1 ? "ies" : "y"}. ${what[o.tier]}</span> <button data-act="take" data-k="${k}">${o.reward} gold${TIERS[o.tier].loot}</button></div>`; }
   h += `<button class="close" data-act="close">Close (Esc)</button>`;
   openPanel(h, (act, k) => { if (act === "close") return closePanel();
@@ -74,8 +74,8 @@ function buildCamp(a) { const g = new THREE.Group(), y = surfaceY(Math.floor(a.x
   g.add(boxMesh(0.5, 0.5, 0.5, 0x8a5a2a, 3.2, 0.25, -1.6)); g.add(boxMesh(0.12, 0.7, 0.12, 0x6b4423, 2.6, 0.35, -2.6));  // a crate and a stake
   g.position.set(a.x, y, a.z); G.scene.add(g); return { g, flames, a }; }
 function updateBounty(dt) {
-  const a = G.bounty.active; if (!a || !G.worldReady) { if (CAMP && !a) dropCamp(); return; }
-  a.time += dt; const d = Math.hypot(a.x - P.pos.x, a.z - P.pos.z);
+  const a = G.bounty.active; if (!a || !G.worldReady) { if (CAMP && !a) dropCamp(); if (BSHOTS.length && (!SHOP || SHOP.key !== "bounty")) clearBShots(); return; }
+  a.time += dt; updateBShots(worldDt(dt)); const d = Math.hypot(a.x - P.pos.x, a.z - P.pos.z);
   if (!CAMP && d < 120 && chunks.has(ck(Math.floor(a.x / CH), Math.floor(a.z / CH))) && settleCamp(a)) CAMP = buildCamp(a);
   else if (CAMP && d > 160) dropCamp();
   if (CAMP) { CAMP.flames.forEach((f, i) => { f.scale.y = 1 + Math.sin(G.clock * (9 + i * 3) + i) * 0.25; f.rotation.y += dt * (1 + i); });
@@ -103,26 +103,27 @@ TRAPS.bounty = { raid: true, type: "brawl", leash: 45,
     const crony = ["Snake-Eye Sam", "Lefty Lou", "Muddy Mike", "Patches Pete"];
     const tier = a.tier || 1, throwers = tier === 2 ? 1 : tier >= 3 ? 2 : 0;
     for (let k = 0; k < a.crew; k++) { const far = k >= a.crew - throwers, ang = k * 2.1;              // throwers start at the edge of camp
-      out.push([crony[(a.i + k) % crony.length] + (far ? " (egg thrower)" : ""), far ? 3 : tier >= 2 ? 5 : (w[1] + 1 + k) % 3, t.cx + (far ? Math.cos(ang) * 8 : -2 + k * 3), t.cz + (far ? Math.sin(ang) * 8 : -2)]); } return out; },
+      const sharp = far && tier >= 3 && k === a.crew - 1;                                                   // hard gangs: the last one is a sharpshooter
+      out.push([crony[(a.i + k) % crony.length] + (sharp ? " the Sharpshooter" : far ? " (dynamite)" : ""), sharp ? 6 : far ? 3 : tier >= 2 ? 5 : (w[1] + 1 + k) % 3, t.cx + (far ? Math.cos(ang) * 8 : -2 + k * 3), t.cz + (far ? Math.sin(ang) * 8 : -2)]); } return out; },
   get thanks() { const a = G.bounty.active; return a ? `🎉 You brought in ${a.name}! The sheriff pays the ${a.reward} gold bounty.` : "🎉 Bounty collected!"; } };
-// ---------- tough gangs: hit counts, dodging bosses, shields between hits, egg throwers ----------
+// ---------- tough gangs: hit counts, dodging bosses, shields between hits, dynamite lobbers and sharpshooters ----------
 function bountySetup(S) { const a = G.bounty.active, tier = (a && a.tier) || 1, n = S.foes.length, throwers = tier === 2 ? 1 : tier >= 3 ? 2 : 0;
   S.foes.forEach((e, k) => { if (k === 0) { e.boss = true; e.need = tier === 1 ? 2 : tier === 4 ? 4 : 3; e.dodgy = tier >= 2; e.shieldT = tier >= 3 ? 1.5 : 0.6; e.fast = tier >= 3; e.smoky = tier === 4; return; }
-    if (k >= n - throwers) { e.role = "thrower"; e.need = 1; e.t = 1.5 + k * 0.7; e.state = "approach"; return; }
+    if (k >= n - throwers) { e.role = "thrower"; e.sharp = tier >= 3 && k === n - 1; e.need = 1; e.t = 1.5 + k * 0.7; e.state = "approach"; return; }
     if (tier === 4 && k === 1) return mountRider(e, S.town);
     e.need = tier === 1 ? 1 : 2; e.fast = tier >= 3; e.shieldT = 0.6; if (tier >= 2) tinHat(e); });
   const bm = S.foes[0]; bm.mesh.g.scale.setScalar(1.15); bm.h = 2.1; const ub = bm.mesh.g.userData;                                  // the boss: taller, with a red-and-gold poncho
   if (ub.body) { ub.body.add(boxMesh(0.66, 0.36, 0.5, 0xc0282a, 0, 0.5, 0)); ub.body.add(boxMesh(0.68, 0.07, 0.52, 0xe0b040, 0, 0.42, 0)); }
   const boss = S.foes[0]; if (tier === 4) { say(boss, "The Baron's gone, but HIS gang ain't! Ride 'em down, boys!", 3); toast("⭐⭐⭐⭐ The Baron's last gang! Pop the rider's hat to knock him off his horse. The boss vanishes in smoke when hit: 4 hits to bring him in!"); return; }
   say(boss, tier === 3 ? "You'll never catch me, lawman! Get 'em, boys!" : tier === 2 ? "Think you can outdraw ME?" : "Uh-oh... it's the Canyon Mask!", 2.5);
-  if (tier >= 2) toast(`${TIERS[tier].stars} ${boss.sp.name}'s gang! The boss dodges normal shots: catch him in Dead Eye (X), a smoke bomb, or right after he swings. Watch out for eggs!`); }
+  if (tier >= 2) toast(`${TIERS[tier].stars} ${boss.sp.name}'s gang! The boss dodges normal shots: catch him in Dead Eye (X), a smoke bomb, or right after he swings. Dodge the dynamite rings!`); }
 // a tin-hat bruiser: a big shiny iron pot on his head. Corks CLANG off it unless you're in Dead Eye or he's in smoke
 function tinHat(e) { e.tin = true; const head = e.mesh.g.userData.head; if (!head) return;
   e.pot = new THREE.Group(); e.pot.add(cylMesh(0.3, 0.34, 0xc8ccd4, 10, 0, 0.66, 0), cylMesh(0.36, 0.05, 0xa8acb4, 10, 0, 0.5, 0), boxMesh(0.06, 0.06, 0.5, 0x8a8e96, 0, 0.86, 0));
   e.pot.position.y = 0.05; head.add(e.pot); }
 function bountyLabel(e, it) { if (!SHOP || SHOP.key !== "bounty" || outlawDone(e)) return "";
   if (e.role === "rider") return "🐎 Rider: pop his hat to knock him off!";
-  if (e.role === "thrower") return "🥚 Egg thrower: pop his hat!";
+  if (e.role === "thrower") return e.sharp ? "✨ Sharpshooter: pop his hat! Sidestep when he glints" : "🧨 Dynamite lobber: pop his hat!";
   if (e.tin) return e.state === "dizzy" ? "🪢 Dizzy! Rope him now!" : "🛡️ Iron hat: bonk or smoke, then rope!";
   if (e.boss) { const l = (e.need || 1) - (e.hits || 0); return `👑 Boss: ${l} hit${l === 1 ? "" : "s"} left${e.dodgy ? " (Dead Eye or smoke!)" : ""}`; }
   return ""; }
@@ -173,10 +174,38 @@ function throwerTick(e, dt, dist, smoke, u) {
   faceTo(e, P.pos.x, P.pos.z); const ux = (P.pos.x - e.pos.x) / (dist || 1), uz = (P.pos.z - e.pos.z) / (dist || 1);
   let mv = dist < 7 ? -3.4 : dist > 13 ? 2.6 : 0; const side = Math.sin(G.clock * 0.9 + e.pos.x) * 1.6;          // keep their distance, shuffle sideways
   e.vel.x = ux * mv - uz * side; e.vel.z = uz * mv + ux * side;
-  if (e.state === "aim") { e.vel.x = e.vel.z = 0; u.armR.rotation.x = 2.9; if (e.t <= 0) { if (!smoke) throwEgg(e); u.armR.rotation.x = 0.6; e.state = "approach"; e.t = 2.0 + Math.random() * 1.4; } }
-  else if (e.t <= 0 && dist < 20 && !smoke) { e.state = "aim"; e.t = 0.55; if (Math.random() < 0.4) say(e, ["Eat egg, lawman!", "Fresh from the henhouse!", "Incoming!"][Math.floor(Math.random() * 3)], 1); }
+  if (e.state === "aim") { e.vel.x = e.vel.z = 0; u.armR.rotation.x = e.sharp ? 1.5 : 2.9;
+    if (e.sharp) { if (e.t < 0.3 && !e.lock) e.lock = eyePos().clone(); if (Math.random() < dt * 30) burst(e.pos.x - Math.sin(e.mesh.g.rotation.y) * 0.6, e.pos.y + 1.5, e.pos.z - Math.cos(e.mesh.g.rotation.y) * 0.6, [255, 255, 230], 1, 0.3, 0.2); } // the glint
+    if (e.t <= 0) { if (!smoke) e.sharp ? fireTracer(e) : lobDynamite(e); e.lock = null; u.armR.rotation.x = 0.6; e.state = "approach"; e.t = (e.sharp ? 2.6 : 2.4) + Math.random() * 1.4; } }
+  else if (e.t <= 0 && dist < 22 && !smoke) { e.state = "aim"; e.t = e.sharp ? 0.9 : 0.6;
+    if (e.sharp) { tone("sine", 3200, 3400, 0.25, 0.04); if (!G.glintTold) { G.glintTold = true; tip("✨ A glint! The sharpshooter is aiming: sidestep now!"); } }
+    else if (Math.random() < 0.4) say(e, ["Fire in the hole!", "Catch, lawman!", "Here comes a present!"][Math.floor(Math.random() * 3)], 1); }
   else u.armR.rotation.x = 0.3;
   e.vel.y -= GRAV * dt; moveEntity(e, dt, true); e.mesh.g.position.copy(e.pos); legSwing(u, Math.hypot(e.vel.x, e.vel.z) > 0.3 ? Math.sin(G.clock * 12) * 0.6 : 0); }
+
+// ---------- cartoon dynamite and tracer shots (no damage to blocks; a hit costs 1 ❤, none in peaceful mode) ----------
+const BSHOTS = [];
+function lobDynamite(e) { const tx = P.pos.x, tz = P.pos.z, ty = surfaceY(Math.floor(tx), Math.floor(tz)), o = new THREE.Vector3(e.pos.x, e.pos.y + 1.8, e.pos.z), T = 1.25;
+  const m = new THREE.Group(); m.add(boxMesh(0.13, 0.42, 0.13, 0xc8201a), boxMesh(0.14, 0.06, 0.14, 0xe8d8b0, 0, 0.12, 0)); const spark = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), new THREE.MeshBasicMaterial({ color: 0xfff060 })); spark.position.y = 0.26; m.add(spark);
+  m.position.copy(o); G.scene.add(m);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.7, 2.1, 24), new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(tx, ty + 0.06, tz); G.scene.add(ring);
+  BSHOTS.push({ k: "dyn", m, ring, spark, v: new THREE.Vector3((tx - o.x) / T, (ty - o.y) / T + 7 * T, (tz - o.z) / T), t: 0, T, tx, ty, tz, from: e }); tone("triangle", 260, 520, 0.2, 0.05); }
+function fireTracer(e) { const o = new THREE.Vector3(e.pos.x, e.pos.y + 1.5, e.pos.z), tgt = e.lock || eyePos(), d = tgt.clone().sub(o).normalize();
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.9), new THREE.MeshBasicMaterial({ color: 0xffe880 })); m.position.copy(o); m.lookAt(o.clone().add(d)); G.scene.add(m);
+  BSHOTS.push({ k: "tracer", m, v: d.multiplyScalar(30), t: 0, from: e }); tone("square", 1400, 300, 0.12, 0.07); noiseBurst(0.08, 0.15, 2200); }
+function clearBShots() { for (const s of BSHOTS) { G.scene.remove(s.m); if (s.ring) G.scene.remove(s.ring); } BSHOTS.length = 0; }
+function updateBShots(dt) {
+  if (!SHOP || SHOP.key !== "bounty") { if (BSHOTS.length) clearBShots(); return; }
+  for (let i = BSHOTS.length - 1; i >= 0; i--) { const s = BSHOTS[i]; s.t += dt; let done = false;
+    if (s.k === "dyn") { s.v.y -= 14 * dt; s.m.position.addScaledVector(s.v, dt); s.m.rotation.z += dt * 8; s.ring.material.opacity = 0.45 + Math.sin(s.t * 18) * 0.3;
+      if (Math.random() < dt * 40) burst(s.m.position.x, s.m.position.y + 0.3, s.m.position.z, [255, 220, 90], 1, 0.6, 0.4);
+      if (s.t >= s.T) { const p = new THREE.Vector3(s.tx, s.ty, s.tz); burst(p.x, p.y + 0.5, p.z, [255, 150, 40], 26, 5, 2); burst(p.x, p.y + 0.8, p.z, [70, 66, 62], 18, 3, 2); SFX.poof(); noiseBurst(0.5, 0.35, 260);
+        if (Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 2.1 && Math.abs(P.pos.y - p.y) < 2.5) hurtPlayer(1, s.from, "KA-BOOM! You're covered in soot!"); done = true; } }
+    else { s.m.position.addScaledVector(s.v, dt); const p = s.m.position, eye = eyePos();
+      if (Math.hypot(p.x - eye.x, (p.y - eye.y + 0.5) * 0.7, p.z - eye.z) < 0.6) { burst(p.x, p.y, p.z, [255, 230, 120], 12, 2.5, 1); hurtPlayer(1, s.from, "PING! A shot spun your hat around!"); done = true; }
+      else if (solidAt(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)) || s.t > 1.2) { burst(p.x, p.y, p.z, [255, 230, 120], 5, 1.5, 0.5); done = true; } }
+    if (done) { G.scene.remove(s.m); if (s.ring) { G.scene.remove(s.ring); s.ring.geometry.dispose(); } BSHOTS.splice(i, 1); } } }
 
 function bountyWon() { const a = G.bounty.active; if (!a) return; const before = bountyRank(), tier = a.tier || 1;
   if (tier === 2) { const gem = ["turquoise stone", "moss agate", "red jasper"][Math.floor(Math.random() * 3)]; addItemInv(gem, 1); setTimeout(() => toast(`💎 The gang's loot bag held a ${gem}!`), 1300); }
@@ -202,6 +231,8 @@ function bountySelfTest() {
   P.pos.set(h.x + 5, surfaceY(Math.floor(h.x + 5), Math.floor(h.z)), h.z); updateShops(0.1); if (!SHOP || SHOP.foes.length !== 5) throw new Error("hard gang " + (SHOP && SHOP.foes.length));
   const B2 = SHOP.foes[0], thr = SHOP.foes.filter(e => e.role === "thrower").length; G.deadEyeOn = false; B2.state = "approach"; shopPop(B2); const dodged = !B2.hits;
   G.deadEyeOn = true; shopPop(B2); const hit1 = B2.hits === 1; shopPop(B2); const shielded = B2.hits === 1; B2.immuneT = 0; shopPop(B2); B2.immuneT = 0; shopPop(B2); G.deadEyeOn = false;
+  const lob = SHOP.foes.find(e => e.role === "thrower" && !e.sharp), sh = SHOP.foes.find(e => e.sharp); lobDynamite(lob); fireTracer(sh); const nShots = BSHOTS.length, hp0 = P.hp;
+  for (let i = 0; i < 20; i++) updateBShots(0.1); const shotsDone = BSHOTS.length === 0; P.hp = hp0; if (nShots !== 2 || !shotsDone) throw new Error(["shots", nShots, shotsDone].join());
   const tinB = SHOP.foes.find(e => e.tin); shopPop(tinB); const clanged = !tinB.hits && tinB.pot.visible; shopBonk(tinB); P.pos.set(tinB.pos.x + 1, tinB.pos.y, tinB.pos.z); G.bonkCd = 0; shopBonk(tinB); shopRope(tinB, 1); const roped = tinB.state === "tied";
   G.deadEyeOn = true; for (const e of SHOP.foes.slice(1)) for (let i = 0; i < 2; i++) { e.immuneT = 0; shopPop(e); } G.deadEyeOn = false; const loot0 = G.kit.tnt; for (let i = 0; i < 40; i++) updateShops(0.1);
   if (!clanged || !roped) throw new Error(["tin", clanged, roped].join());
