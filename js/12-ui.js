@@ -481,13 +481,14 @@ const MAP_MARKS = () => [...TOWNS.map(t => ({ x: t.cx, z: t.cz, icon: REGIONS.fi
   ...RANCHES.map(r => ({ x: r.cx, z: r.cz, icon: cleared(r.key) ? "🏡" : "🏚️", name: r.name })), ...(GAP1.rails.length && !G.act2.gap1 ? [{ x: GAP1.x, z: GAP1.z, icon: "🪨", name: "Rockslide" }] : []), ...(GAP2.cells.length && !G.act3.gap2 ? [{ x: GAP2.x, z: GAP2.z, icon: "🔥", name: "Burned trestle" }] : []),
   ...(() => { const ev = STORY[G.story.step] && STORY[G.story.step].ev, S = finSite(); return ev === "baron" ? [{ x: S.ax, z: S.az, icon: "🚂", name: "Baron's Railyard" }] : ev === "spike" ? [{ x: S.sx, z: S.sz, icon: "✨", name: "Golden Spike" }] : []; })(),
   { ...(() => { const S = qdSpot(); return { x: S.px, z: S.pz, icon: "🔫", name: "Quick-Draw" }; })() }, ...(TR.on ? [(() => { const c = carPose(0); return { x: c.x, z: c.z, icon: "🚂", name: "Gold Express" }; })()] : []),
-  { x: bankT().cx - 29, z: bankT().cz + 16, icon: G.act2.heistDone ? "🏦" : "💰", name: "Frontier Bank" }, { x: LM.monument.cx, z: LM.monument.cz, icon: "🗿", name: "Monument buttes" }, { x: LM.tent.cx, z: LM.tent.cz, icon: "⛰️", name: "Tent Rocks" }, { x: LM.ghost.cx, z: LM.ghost.cz - 20, icon: "🏜️", name: "Striped cliffs" }];
+  { x: bankT().cx - 29, z: bankT().cz + 16, icon: G.act2.heistDone ? "🏦" : "💰", name: "Frontier Bank" }, { x: LM.monument.cx, z: LM.monument.cz, icon: "🗿", name: "Monument buttes" }, { x: LM.tent.cx, z: LM.tent.cz, icon: "⛰️", name: "Tent Rocks" }, { x: LM.ghost.cx, z: LM.ghost.cz - 20, icon: "🏜️", name: "Striped cliffs" }, ...(typeof bountyMarks === "function" ? bountyMarks() : [])];
 function drawMinimap() {
   if (!mapCanvas) return; const c = $("minimap"), g = c.getContext("2d"), S = c.width, px = P.pos.x / MS, pz = P.pos.z / MS, half = 80 / MS;
   g.imageSmoothingEnabled = false; g.clearRect(0, 0, S, S); g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 2, 0, 6.29); g.clip();
   g.drawImage(mapCanvas, px - half, pz - half, half * 2, half * 2, 0, 0, S, S);
   const k = S / (half * 2); g.font = "13px sans-serif"; g.textAlign = "center";
   for (const m of [...MAP_MARKS(), ...FOLK_MARKS()]) { const x = (m.x / MS - px) * k + S / 2, y = (m.z / MS - pz) * k + S / 2; if (x > -10 && y > -10 && x < S + 10 && y < S + 10) g.fillText(m.icon, x, y + 5); }
+  for (const b of typeof bountyMarks === "function" ? bountyMarks() : []) { const x = (b.x / MS - px) * k + S / 2, y = (b.z / MS - pz) * k + S / 2; g.fillText(b.icon, clamp(x, 8, S - 8), clamp(y, 8, S - 8)); } // the bounty camp, pinned to the edge when far
   if (G.thief) { const x = (G.thief.x / MS - px) * k + S / 2, y = (G.thief.z / MS - pz) * k + S / 2; g.fillText("🤠", clamp(x, 8, S - 8), clamp(y, 8, S - 8)); }
   if (G.myHorse && !G.myHorse.gone && P.riding !== G.myHorse) { const x = (G.myHorse.pos.x / MS - px) * k + S / 2, y = (G.myHorse.pos.z / MS - pz) * k + S / 2; g.fillText("🐎", clamp(x, 8, S - 8), clamp(y, 8, S - 8)); }
   g.restore(); g.save(); g.translate(S / 2, S / 2); g.rotate(-P.yaw); g.fillStyle = "#fff"; g.strokeStyle = "#000"; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(0, 3); g.lineTo(-5, 6); g.closePath(); g.fill(); g.stroke(); g.restore(); }

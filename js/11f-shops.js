@@ -46,7 +46,7 @@ function defeatBurst(x, y, z, boss) { const C = [[255, 213, 74], [255, 90, 168],
   if (boss) { SFX.fanfare(); for (let i = 0; i < 5; i++) setTimeout(() => burst(x, y + 2, z, C[i % 3], 24, 5, 1), i * 200); } }
 function fallOver(e, k) { e.mesh.g.rotation.z = Math.min(1, k) * 1.5; } // tip over sideways
 let SHOP = null; const EGGS = [], SHOP_CD = {}, SHOP_WARNED = {};
-function trapTown(k) { const T = TRAPS[k]; return TOWNS.find(t => t.key === (T && T.town || k)); }
+function trapTown(k) { if (k === "bounty") return typeof bountySite === "function" ? bountySite() : null; const T = TRAPS[k]; return TOWNS.find(t => t.key === (T && T.town || k)); }
 function shopDiscount(town) { return G.shops[town] ? 0.75 : 1; }
 function shopCost(o) { return Math.max(1, Math.round(o.cost * shopDiscount(typeof boardTown !== "undefined" ? boardTown : null))); }
 function inBox(b, x, z, pad = 0) { return x >= b[0] - pad && x < b[2] + 1 + pad && z >= b[1] - pad && z < b[3] + 1 + pad; }
@@ -96,7 +96,7 @@ function clearShopFoes() { if (!SHOP) return; for (const e of [...SHOP.foes, SHO
 function endShopTrap(win, msg) { const S = SHOP; if (!S) return;
   if (S.view !== undefined) G.view = S.view; $("rodeo").style.display = "none"; $("rodeo").style.top = "";
   if (win) { if (S.T.raid) SHOP_CD[S.key] = 480; else { G.shops[S.key] = true; G.saveDirty = true; } addGold(S.T.reward, P.pos.x, P.pos.y + 1, P.pos.z); if (S.key === "virginia") addItemInv("silver nugget", 1);
-    SFX.fanfare(); SFX.cheer(); toast(S.T.thanks); 
+    SFX.fanfare(); SFX.cheer(); toast(S.T.thanks); if (S.key === "bounty") bountyWon();
     for (const e of S.foes) if (!e.gone) { e.leaveT = 2.5; } S.phase = "won"; S.t = 0; return; }
   clearShopFoes(); SHOP_CD[S.key] = S.T.raid ? 90 : 25; toast(msg); SHOP = null; }
 
@@ -128,6 +128,7 @@ function shopRope(e, dist) {
   say(e, "Ha! Missed me!", 1.2); tip("🪢 He ducks the loop! Get close and click to bonk him dizzy first, then rope him (or catch him in a smoke bomb)."); }
 function shopPop(e) { // pop-revolver hit
   if (outlawDone(e) || e.state === "hidden" || e.state === "duck") return;
+  if (SHOP && SHOP.key === "bounty" && (e.hatless || e !== SHOP.foes[0])) { if (e.hatless) { tone("sine", 2700, 2450, 0.2, 0.06); burst(e.pos.x, e.pos.y + 1.8, e.pos.z, [255, 226, 90], 10, 2, 1); } popHat(e); giveUp(e); return; } // bounty: cronies give up after one hat-shot, the boss after two
   popHat(e); if (SHOP && SHOP.phase === "ambush") { giveUp(e); return; } dizzy(e, 4); say(e, "My HAT!", 1.4); }
 function freeHostage(h) {
   if (!SHOP || SHOP.hostage !== h) return;
@@ -245,6 +246,7 @@ function shopObjective() {
   const S = SHOP, left = S.foes.filter(e => !outlawDone(e)).length, total = S.foes.length;
   if (S.phase === "chase") return { name: "📯 Catch Sluice-Box Sid: rope him within 8 steps!", left, total };
   if (S.phase === "ambush") return left ? { name: "🥚 Pop hats 🎩 or rope 🪢 when they pop up", left, total } : { name: "🪢 Untie the shopkeeper!", left: 1, total: 1 };
+  if (S.key === "bounty") return { name: `🤠 BOUNTY: ${S.T.shop.toUpperCase()} · pop hats 🎩 or bonk + rope 🪢`, left, total };
   return { name: "👊 Bonk them dizzy, then 🪢 rope them", left, total }; }
 
 // an outlaw perched behind a false front: "up" shows him from the waist up over the trim, "duck" hides him completely

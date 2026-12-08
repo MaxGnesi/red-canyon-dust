@@ -414,7 +414,7 @@ const PAN_RUMORS = [
   "\"Shiny but hard and brittle? That's pyrite, fool's gold. Real gold dents.\"",
 ];
 function readRumors() { toast(`📌 Rumour board: ${PAN_RUMORS[Math.floor(Math.random() * PAN_RUMORS.length)]}`); SFX.click(); }
-function wantedPoster() { toast(["📜 WANTED: Coyote Pete, for horse thievin'. Reward: one stern talking-to.", "📜 WANTED: the Canyon Mask, for being too heroic. Signed, Baron Ironjaw.", "📜 WANTED: whoever ate the Baron's pie. Last seen grinning."][Math.floor(Math.random() * 3)]); }
+function wantedPoster() { if (typeof openBountyBoard === "function") return openBountyBoard(); toast(["📜 WANTED: Coyote Pete, for horse thievin'. Reward: one stern talking-to.", "📜 WANTED: the Canyon Mask, for being too heroic. Signed, Baron Ironjaw.", "📜 WANTED: whoever ate the Baron's pie. Last seen grinning."][Math.floor(Math.random() * 3)]); }
 
 // ---------- Shop counters: trading posts, barbers, bakeries, the blacksmith (from Gemini's interior proposal) ----------
 function openShopCounter(sh, h) {

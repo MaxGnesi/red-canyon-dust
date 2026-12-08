@@ -137,7 +137,7 @@ function frame(now) {
   if (G.started && !G.paused) {
     readInput(dt);
     if (!G.uiOpen) { updatePlayer(dt); updateMining(dt); }
-    const wdt = worldDt(dt); updateAnimals(wdt); updateFolk(wdt); updateBaron(wdt); updateRanches(wdt); updateHeist(wdt); updateTrain(wdt); updateAct2(dt); updateAct3(dt); updateAct4(wdt); updateSpawner(dt); updateGadgets(dt); updateRodeo(dt); updateQuickdraw(dt); updateShops(dt); updateSwingDoors(dt); updateTownProps(dt); updateGallery(dt); updateStory(dt); updateGeysers(dt); updateRegion(dt);
+    const wdt = worldDt(dt); updateAnimals(wdt); updateFolk(wdt); updateBaron(wdt); updateRanches(wdt); updateHeist(wdt); updateTrain(wdt); updateAct2(dt); updateAct3(dt); updateAct4(wdt); updateSpawner(dt); updateGadgets(dt); updateRodeo(dt); updateQuickdraw(dt); updateShops(dt); updateSwingDoors(dt); updateTownProps(dt); updateGallery(dt); updateBounty(dt); updateStory(dt); updateGeysers(dt); updateRegion(dt);
     G.hurtT -= dt; G.fadeT -= dt;
     saveT += dt; if (saveT > 20 && G.saveDirty) { saveT = 0; saveGame(); }
     if (G.town.stage >= 5 && G.night && Math.random() < dt * 0.7) { const sf = TOWNS.find(t => t.key === "santafe"); if (Math.hypot(P.pos.x - sf.cx, P.pos.z - sf.cz) < 120) { const fx = sf.cx + (Math.random() - 0.5) * 30, fz = sf.cz + (Math.random() - 0.5) * 30, col = [[255, 90, 90], [255, 220, 90], [120, 200, 255], [200, 120, 255]][Math.floor(Math.random() * 4)]; burst(fx, sf.L + 26 + Math.random() * 8, fz, col, 40, 9); noiseBurst(0.4, 0.08, 400); } }
@@ -310,6 +310,7 @@ function selfTest() { memReport("start");
   for (const k of ["santafe", "tombstone", "virginia", "cheyenne", "roofraid"]) step("shop trap " + k, () => { const r = shopTrapSelfTest(k); if (!r[0] || r[r.length - 1] !== true || r[r.length - 2] !== true) throw new Error(JSON.stringify(r)); return r; });
   step("canyon glider", () => gliderSelfTest());
   step("trick-shot gallery", () => gallerySelfTest());
+  step("bounty hunt", () => bountySelfTest());
   step("forge block + upgrades", () => { G.gold += 200; G.inv[B.PLANKS] = 64; G.inv[B.COAL_ORE] = 40; G.inv[B.SILVER_ORE] = 10; G.inv[B.GLASS] = 10; for (const u of UPGRADES) forgeUpgrade(u.key); const t0 = G.kit.tnt; forgeMake("tnt"); forgeMake("smoke"); if (G.kit.tnt !== t0 + 2) throw new Error("make tnt"); if (!UPGRADES.every(u => G.perks[u.key])) throw new Error("upgrades"); openForge(); const ok = $("panel").innerHTML.includes("Canyon Glider") && $("panel").innerHTML.includes("pan"); closePanel(); if (!ok || BLOCK[B.FORGE].name !== "Blacksmith's forge") throw new Error("forge"); return UPGRADES.map(u => u.key); });
   step("smash a barrel", () => { const t = TOWNS.find(t => t.key === "tombstone"), p = TOWN_PROPS.find(p => p.town === "tombstone" && p.kind === "barrels"); P.pos.set(t.cx + p.dx + 2, t.L + 1, t.cz + p.dz + 0.5); streamChunks(P.pos.x, P.pos.z, 3000);
     propScanT = 0; updateTownProps(0.1); const b = p.barrels[0], w = new THREE.Vector3(); b.m.getWorldPosition(w); G.camera.position.copy(eyePos()); G.camera.lookAt(w.x, w.y + 0.5, w.z); G.camera.updateMatrixWorld();
