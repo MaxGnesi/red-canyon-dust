@@ -72,7 +72,7 @@ function scheduleFolkRock() {
   if (bar >= 4 && bar < 14) { let b = MUS.themeB || 0, i = MUS.themeI || 0; const TH = MUS.folkTune;                       // the tune comes in after the intro
     while (b < 4) { const [n, len] = TH[i % TH.length]; leadNote(semi(S.root * 2, n), w + b * step * 2, step * 2 * len * 0.92, 0.055, musicGain); b += len; i++; } MUS.themeB = b - 4; MUS.themeI = i; }
   else { MUS.themeB = 0; MUS.themeI = 0; if (bar === 15) { snare(w + step * 6, 0.04); snare(w + step * 7, 0.05); } }       // a little fill back to the top
-  MUS.t += step * 8; MUS.bar++; }
+  MUS.t += step * 8; MUS.bar++; if (MUS.ending && MUS.bar % 4 === 0) musicEnd(S.root, [0, 4, 7]); }
 
 // ---------- Sound effects ----------
 const SFX = {
@@ -126,6 +126,10 @@ const TUNES = {
     [0,1.5],[0,.5],[4,1],[7,1],[12,4],[9,1.5],[9,.5],[12,1],[9,1],[7,4],
     [7,1],[7,1],[4,1],[4,1],[7,1],[7,1],[4,1],[4,1],[2,1],[4,1],[2,1],[0,1],[0,4]], chords: [0, 0, 0, 7, 0, 0, 7, 0, 0, 5, 0, 7, 0, 0, 7, 0] },
 };
+TUNES["Oh My Darling, Clementine (1884)"] = { bpm: 150, cpb: 3, pick: 1, notes: [[0,.75],[0,.25],[0,1],[-5,2],[4,.75],[4,.25],[4,1],[0,2],[0,.75],[4,.25],[7,1.5],[7,.5],[5,.5],[4,.5],[2,3],
+  [2,.75],[4,.25],[5,1],[5,2],[4,.75],[2,.25],[4,1],[0,2],[0,.75],[4,.25],[2,1.5],[-5,.5],[-1,.5],[2,.5],[0,3]], chords: [0, 0, 0, 7, 7, 0, 7, 0] };
+TUNES["Yankee Doodle (1780s)"] = { bpm: 200, cpb: 4, notes: [[0,1],[0,1],[2,1],[4,1],[0,1],[4,1],[2,2],[0,1],[0,1],[2,1],[4,1],[0,2],[-1,2],
+  [0,1],[0,1],[2,1],[4,1],[5,1],[4,1],[2,1],[0,1],[-1,1],[-5,1],[-3,1],[-1,1],[0,2],[0,2]], chords: [0, 7, 0, 7, 0, 0, 7, 0] };
 const CAMPFIRE_TUNE = { name: "Red River Valley (traditional)", bpm: 84, notes: [[-5,.5],[0,.5],[4,1],[4,1],[4,1],[2,.5],[4,.5],[2,1],[0,3],
   [-5,.5],[0,.5],[4,1],[0,1],[4,1],[7,1],[5,1],[4,1],[2,3],
   [7,.5],[5,.5],[4,1],[4,1],[2,1],[0,.5],[2,.5],[4,1],[7,1],[5,2],[9,.5],[9,.5],[7,1],[7,1],[5,1],[4,.5],[2,.5],[4,1],[2,1],[0,4]], chords: [0, 0, 7, 7, 7, 7, 0, 0, 5, 5, 0, 0, 7, 7, 0, 0] };
@@ -184,10 +188,13 @@ function musicTick() {
   const mood = G.musicMood, urgent = mood === "action";
   if (MUS.mode === "rest") { if (now < MUS.until && !urgent) return; startSession(mood, now); }
   if (MUS.mood !== mood && (urgent || MUS.mood === "action" || mood === "saloon" || mood === "campfire" || MUS.mood === "saloon" || MUS.mood === "campfire")) startSession(mood, now);
-  if (now > MUS.until && !urgent) { MUS.mode = "rest"; MUS.until = now + 30 + Math.random() * 40; return; } // a quiet stretch: just the wind
-  while (MUS.t < now + 0.4) { if (MUS.t < now) MUS.t = now + 0.05; MUS.tune ? scheduleTune() : scheduleBar(); }
+  if (now > MUS.until && !urgent && !MUS.ending) MUS.ending = true;                             // time's up: finish the phrase first
+  if (MUS.ending && now > MUS.until + 14) { MUS.ending = false; musicEnd(220, [0, 3, 7]); return; } // (safety net)
+  while (MUS.mode === "play" && MUS.t < now + 0.4) { if (MUS.t < now) MUS.t = now + 0.05; MUS.tune ? scheduleTune() : scheduleBar(); }
 }
 function startSession(mood, now) {
+  MUS.ending = false; MUS.beatAcc = 0; MUS.trail = false;
+  if (musicGain) { const g = musicGain.gain; g.cancelScheduledValues(now); g.setValueAtTime(Math.max(0.0001, g.value), now); g.linearRampToValueAtTime(0.32, now + (mood === "action" ? 0.3 : 2.5)); }
   MUS.mode = "play"; MUS.mood = mood; MUS.until = now + (mood === "action" ? 30 : 40 + Math.random() * 10);   // each piece: 40–50 s, then a pause and something different
   const pick = a => a[Math.floor(Math.random() * a.length)];                                     // every piece: its own chords, key, tempo and melody
   MUS.prog = PROGS[mood] ? pick(PROGS[mood]) : null; MUS.key = mood === "action" ? 0 : pick([-3, -2, 0, 0, 2, 3]); MUS.bpmK = mood === "action" ? 1 : 0.9 + Math.random() * 0.2;
@@ -199,28 +206,40 @@ function startSession(mood, now) {
   if (mood === "saloon") { const names = Object.keys(TUNES); const n = MUS.forceTune || names[Math.floor(Math.random() * names.length)]; MUS.forceTune = null; MUS.tune = TUNES[n]; MUS.tuneName = n; }
   else if (mood === "campfire") { MUS.tune = CAMPFIRE_TUNE; MUS.tuneName = CAMPFIRE_TUNE.name + (Math.random() < 0.6 ? " — on harmonica" : ""); MUS.harpTune = MUS.tuneName.includes("harmonica"); }
   else if (mood === "modern" && Math.random() < 0.35) { const names = Object.keys(TUNES); const n = names[Math.floor(Math.random() * names.length)]; MUS.tune = TUNES[n]; MUS.tuneName = n + " — trail remix"; MUS.remix = true; }
+  else if ((mood === "canyon" || mood === "bigsky") && !MUS.pure && Math.random() < 0.18) { const n = pick([...Object.keys(TUNES), CAMPFIRE_TUNE.name]); MUS.tune = TUNES[n] || CAMPFIRE_TUNE; MUS.trail = true; MUS.style = null;
+    MUS.voice = pick(["harmonica", "harmonica", "whistle"]); MUS.tuneName = n + " — on the trail"; }
   else MUS.tune = null;
   if (!(mood === "modern" && MUS.tune)) MUS.remix = false;
   if (MUS.tuneName && MUS.tune && G.started) toast(`🎵 ${MUS.tuneName}`); MUS.tuneName = null; }
-function scheduleTune() { // one phrase of a melody (8 beats) with an oom-pah / strum accompaniment
-  const T = MUS.tune, beat = 60 / (MUS.remix ? 150 : T.bpm), root = MUS.mood === "campfire" ? 261.6 : 523.25, w = MUS.t - AC.currentTime; let b = 0;
+function scheduleTune() { // one phrase of a melody (about 8 beats) with an oom-pah / strum accompaniment
+  const T = MUS.tune, bpm = MUS.remix ? 150 : MUS.trail ? T.bpm * (T.bpm > 140 ? 0.62 : 1) : T.bpm, beat = 60 / bpm, root = MUS.mood === "campfire" || MUS.trail ? 261.6 : 523.25, w = MUS.t - AC.currentTime; let b = 0;
   while (b < 8) { const [n, len] = T.notes[MUS.note % T.notes.length];
     if (MUS.remix) { whistleNote(semi(root, n), w + b * beat, beat * len * 0.9, 0.05, musicGain); pluck(semi(root / 2, n), w + b * beat, 0.03, musicGain); }
+    else if (MUS.trail) leadNote(semi(root * 2, n), w + b * beat, beat * len * 0.92, 0.055, musicGain);
     else if (MUS.mood === "campfire") { if (MUS.harpTune) harmonica(semi(root, n), w + b * beat, beat * len * 0.92, 0.045, musicGain, len >= 2); else pluck(semi(root, n), w + b * beat, 0.08, musicGain); } else { piano(semi(root, n), w + b * beat, 0.05); if (Math.random() < 0.5) pluck(semi(root * 2, n), w + b * beat, 0.02, musicGain); }
     b += len; MUS.note++; }
-  const ch = T.chords[MUS.bar % T.chords.length], tri = ch === 7 ? [7, 11, 14] : ch === 5 ? [5, 9, 12] : [0, 4, 7];
-  for (let i = 0; i < 8; i++) { const t = w + i * beat;
+  const cpb = T.cpb || 8, chordAt = B => { const ch = T.chords[Math.floor(Math.max(0, B - (T.pick || 0)) / cpb) % T.chords.length]; return [ch, ch === 7 ? [7, 11, 14] : ch === 5 ? [5, 9, 12] : [0, 4, 7]]; };
+  const nb = Math.round(b);
+  for (let i = 0; i < nb; i++) { const t = w + i * beat, [ch, tri] = chordAt((MUS.beatAcc || 0) + i), inBar = cpb === 3 ? i % 3 : i % 2;
     if (MUS.remix) { if (i === 0 || i === 3) sub808(semi(65.4, ch), t); if (i === 2 || i === 6) clap(t, 0.06); hat(t, 0.025); if (i === 7 && MUS.bar % 2) { hat(t + beat / 3, 0.02); hat(t + beat * 2 / 3, 0.02); } continue; }
+    if (MUS.trail) { if (inBar === 0) pluck(semi(root / 4, ch + ((MUS.beatAcc + i) % (cpb * 2) >= cpb ? 7 : 0)), t, 0.11, musicGain); else strum(tri.map(k => semi(root / 2, k)), t, 0.03, false); continue; } // boom-chick guitar
     if (MUS.mood === "campfire") { if (i % 2 === 0) pluck(semi(root / 2, tri[(i / 2) % 3]), t, 0.04, musicGain); }
-    else if (i % 2 === 0) piano(semi(root / 4, ch + (i % 4 === 2 ? 7 : 0)), t, 0.06); else for (const k of tri) piano(semi(root / 2, k), t, 0.025); }
-  MUS.t += b * beat; MUS.bar++; }
+    else if (inBar === 0) piano(semi(root / 4, ch + (i % 4 === 2 ? 7 : 0)), t, 0.06); else for (const k of tri) piano(semi(root / 2, k), t, 0.025); }
+  MUS.beatAcc = (MUS.beatAcc || 0) + nb; MUS.t += b * beat; MUS.bar++;
+  if (MUS.ending && (MUS.note % T.notes.length === 0 || MUS.bar % 2 === 0)) musicEnd(root / 2, [0, 4, 7]); }
+// ---------- Endings: finish the phrase, land on a home chord, let it ring and fade; the next piece fades in ----------
+function musicEnd(root, tri) { const w = MUS.t - AC.currentTime;
+  if (MUS.mood !== "action") { strum([...tri.map(k => semi(root, k)), semi(root, 12)], w, 0.05, false); pluck(semi(root / 2, 0), w, 0.12, musicGain);
+    if (MUS.mood === "canyon" && !MUS.style) bell(semi(root, 12), w + 0.3); else leadNote(semi(root * 2, 0), w + 0.05, 2.6, 0.05, musicGain); }
+  const t = AC.currentTime + w, g = musicGain.gain; g.cancelScheduledValues(AC.currentTime); g.setValueAtTime(g.value, AC.currentTime); g.setValueAtTime(g.value, t + 0.8); g.linearRampToValueAtTime(0.0001, t + 4.5);
+  MUS.mode = "rest"; MUS.ending = false; MUS.until = AC.currentTime + w + 30 + Math.random() * 40; }
 function scheduleBar() {
   if (MUS.style === "folkrock") return scheduleFolkRock();
   const mood = MUS.mood, K = KEYS[mood] || KEYS.canyon, S = { ...K, root: K.root * Math.pow(2, (MUS.key || 0) / 12), bpm: K.bpm * (MUS.bpmK || 1) }, step = 60 / S.bpm / 2,
     chord = (MUS.prog || S.prog)[MUS.bar % 4], w = MUS.t - AC.currentTime, night = G.night, soft = night ? 0.6 : 1;
   // every 4 bars the band changes what it's doing: full gallop, just bass and choir, the melody almost alone, or a breath of silence
   if (MUS.bar % 4 === 0 && mood !== "action" && mood !== "modern" && !MUS.pure) { const r = Math.random(); MUS.tex = MUS.bar === 0 || r < 0.45 ? "full" : r < 0.7 ? "sparse" : r < 0.9 ? "solo" : "breath"; }
-  if (MUS.tex === "breath" && MUS.bar % 4 < 2) { if (MUS.bar % 4 === 0 && mood === "canyon") bell(semi(S.root, chord[0] + 12), w + step * 2); MUS.t += step * 8; MUS.bar++; return; }
+  if (MUS.tex === "breath" && MUS.bar % 4 < 2) { if (MUS.bar % 4 === 0 && mood === "canyon") bell(semi(S.root, chord[0] + 12), w + step * 2); MUS.t += step * 8; MUS.bar++; if (MUS.ending && MUS.bar % 4 === 0) musicEnd(S.root, mood === "bigsky" ? [0, 4, 7] : [0, 3, 7]); return; }
   const tex = mood === "action" || mood === "modern" ? "full" : MUS.tex;
   if (mood === "modern") {
     for (let i = 0; i < 8; i++) { const t = w + i * step;
@@ -247,7 +266,7 @@ function scheduleBar() {
     if ((MUS.bar >> 2) % 2 === 1 && mood !== "action" && mood !== "canyon") { const R = rng(MUS.bar * 31 + 7);
       for (let i = 0; i < 4; i++) if (R() < 0.75) leadNote(semi(S.root * 2, S.scale[Math.floor(R() * S.scale.length)]), w + i * step * 2, step * (R() < 0.3 ? 3.5 : 1.8), mood === "bigsky" ? 0.06 : 0.05, musicGain); }
   }
-  MUS.t += step * 8; MUS.bar++; }
+  MUS.t += step * 8; MUS.bar++; if (MUS.ending && MUS.bar % 4 === 0) musicEnd(S.root, mood === "bigsky" ? [0, 4, 7] : [0, 3, 7]); }
 
 // ---------- Ambience (always on, quietly): wind, crickets, birds, a far-off howl ----------
 let ambT = 0;
