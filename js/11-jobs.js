@@ -134,6 +134,14 @@ function closeBoard() { closePanel(); }
 let storyT = 0;
 // ---------- One-line tips at the right moment (they replaced longer tutorial steps) ----------
 function trailDig() { if (G.story.tipDig) return; G.story.tipDig = true; setTimeout(() => tip("⛏️ Coal feeds the forge, turquoise sells at any Town Board. Deeper rock hides silver (Arizona) and gold (Montana)!"), 1500); }
+let herdT = 0;
+function ensureMustangs(dt) { const ev = STORY[G.story.step] && STORY[G.story.step].ev; if (ev !== "tame" && ev !== "pen") return; if ((herdT -= dt) > 0) return; herdT = 12;
+  if (G.entities.some(e => e.kind === "horse" && !e.tame && !e.gone && !e.penned && e.breed === "mustang" && Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) < 110)) return;
+  const sf = TOWNS.find(t => t.key === "santafe"), home = Math.hypot(P.pos.x - sf.cx, P.pos.z - sf.cz) < sf.r + 80;   // near Santa Fe: a ring just outside town
+  for (let tries = 0; tries < 16; tries++) { const a = Math.random() * 6.283, r = home ? sf.r + 15 + Math.random() * 20 : 40 + Math.random() * 25, cx = home ? sf.cx : P.pos.x, cz = home ? sf.cz : P.pos.z, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r;
+    if (x < 8 || z < 8 || x > WX - 8 || z > WZ - 8 || nearTown(x, z, 6)) continue; const { t } = regionKeyAt(x, z); if (t.wl) continue;
+    for (let i = 0; i < 3; i++) spawnAnimal(SPECIES.mustang, x + (Math.random() - 0.5) * 6, z + (Math.random() - 0.5) * 6);
+    toast("🐎 You hear hooves... a herd of wild mustangs is grazing nearby! (⭐ on your map)"); return; } }
 function storyTips() { const S = G.story; if (!G.started || G.uiOpen || G.story.step < 2) return;
   if (!S.tipCamp && G.night && !nearTown(P.pos.x, P.pos.z, 4)) { S.tipCamp = true; return tip("⛺ Night falls! Pick the tent (slot 5) and click the ground: campfire, then tent. You wake up there if you faint, and beans & sleep skip the night."); }
   if (!S.tipForge && (G.town.stage >= 1 || G.gold >= 20)) { S.tipForge = true; return tip("🔨 Got gold? The Blacksmith's forge in Santa Fe's smithy makes a Canyon Glider, upgrades, TNT and smoke bombs. Right-click it!"); }
@@ -141,6 +149,6 @@ function storyTips() { const S = G.story; if (!G.started || G.uiOpen || G.story.
     S.tipSpy = true; return tip(`🔭 A ${e.sp.name.toLowerCase()}! Pick the spyglass (slot 4) and hold right-click on it: a Field Journal page, and gold from the Naturalists' Society.`); } }
 function updateStory(dt) {
   storyT -= dt; if (storyT > 0) return; storyT = 0.5;
-  storyCatchUp(); storyTips();
+  storyCatchUp(); storyTips(); ensureMustangs(0.5);
   if (Math.hypot(P.pos.x - HIDEOUT.x, P.pos.z - (HIDEOUT.z - 8)) < 8) { if (!G.foundHideout) { G.foundHideout = true; toast("🏜️ The Canyon Hideout! Your secret base behind the waterfall."); } storyEvent("hideout"); }
 }

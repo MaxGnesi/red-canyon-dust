@@ -336,6 +336,16 @@ function selfTest() { memReport("start");
       G.story = { step: 3, v: 3 }; const g0 = G.started, n0 = G.night; G.started = true; G.uiOpen = false; G.night = true; P.pos.set(sf.cx + 200, sf.L + 1, sf.cz); storyTips(); out.push(!!G.story.tipCamp); G.night = n0; G.started = g0;
     } finally { G.story = JSON.parse(keep); }
     if (out[0] !== "Town Board" || !["stage1", "hideout"].includes(out[1]) || out[2] !== false || out[3] !== 4 || out.slice(4).includes(false)) throw new Error(JSON.stringify(out)); return out; });
+  step("mustangs at night + riders avoid houses", () => { const keep = JSON.stringify(G.story), n0 = G.night, out = []; if (P.riding) dismount();
+    try { const sf = TOWNS.find(t => t.key === "santafe"); P.pos.set(sf.cx + 100, sf.L + 1, sf.cz + 60); streamChunks(P.pos.x, P.pos.z, 3000);
+      for (const e of G.entities) if (e.kind === "horse" && !e.tame) removeEntity(e); G.story = { step: 0, v: 3 }; G.night = true; herdT = 0; ensureMustangs(0.5);
+      out.push(G.entities.filter(e => e.kind === "horse" && !e.tame && !e.gone).length >= 3, storyTarget() && storyTarget().name);
+      const S = TRACK.samples; let blocked = 0, checked = 0; P.pos.set(sf.cx, sf.L + 1, sf.cz); streamChunks(P.pos.x, P.pos.z, 3000);
+      for (let i = 0; i < S.length; i += 3) { if (Math.hypot(S[i].x - sf.cx, S[i].z - sf.cz) > 70) continue; for (const dir of [1, -1]) { const e = { ti: i, dir, lane: dir > 0 ? 3 : -3, hw: 0.5 }; const p = trailPos(e, true); checked++;
+        const y = Math.floor(p.y); if (solidAt(Math.floor(p.x), y + 1, Math.floor(p.z)) || solidAt(Math.floor(p.x), y + 2, Math.floor(p.z))) blocked++; } }
+      out.push(checked, blocked);
+    } finally { G.story = JSON.parse(keep); G.night = n0; }
+    if (!out[0] || out[1] !== "Wild mustang" || out[3] > 0) throw new Error(JSON.stringify(out)); return out; });
   step("music moods", () => { audioInit(); for (const m of ["canyon", "modern", "bigsky", "saloon", "campfire", "action"]) { startSession(m, 0); MUS.t = 0; G.musicMood = m; try { musicTick(); } catch (e) { throw new Error(m + ": " + e.message); } } return "ok"; });
   setTimeout(() => log("done"), 3000);
 }

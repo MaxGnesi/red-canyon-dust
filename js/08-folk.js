@@ -170,9 +170,16 @@ function updateTownFolk(e, dt) {
 
 // ---------- Travellers on the trail beside the railroad ----------
 function nearestTrackIndex(x, z) { const S = TRACK.samples; let bi = 0, bd = 1e9; for (let i = 0; i < S.length; i += 4) { const d = (S[i].x - x) ** 2 + (S[i].z - z) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; }
-function trailPos(e) { // a lane beside the rails, at rail-bed height (so trestles and tunnels just work)
-  const S = TRACK.samples, N = S.length, i = ((Math.floor(e.ti) % N) + N) % N, s = S[i];
-  return { x: s.x - s.dz * e.lane, z: s.z + s.dx * e.lane, y: s.y, yaw: Math.atan2(-s.dx * e.dir, -s.dz * e.dir) }; }
+const LANE_OK = new Map();   // "sample|offset|wide" -> is that spot beside the rails free of buildings?
+function laneFree(i, off, wide) { const S = TRACK.samples, N = S.length, s = S[((i % N) + N) % N], key = `${s.x | 0},${s.z | 0}|${off}|${wide}`; if (LANE_OK.has(key)) return LANE_OK.get(key);
+  const x = s.x - s.dz * off, z = s.z + s.dx * off, y = Math.floor(s.y); if (!chunks.has(ck(Math.floor(x / CH), Math.floor(z / CH)))) return true; // not loaded yet: assume free, ask again later
+  let ok = true; for (const w of wide ? [-1.2, 0, 1.2] : [0]) { const bx = Math.floor(x + s.dx * w), bz = Math.floor(z + s.dz * w); for (let yy = y + 1; yy <= y + 2; yy++) if (solidAt(bx, yy, bz)) ok = false; }
+  LANE_OK.set(key, ok); return ok; }
+function trailPos(e, snap) { // a lane beside the rails, at rail-bed height (so trestles and tunnels just work); swings round houses and walls by the tracks
+  const S = TRACK.samples, N = S.length, i = ((Math.floor(e.ti) % N) + N) % N, s = S[i], wide = e.hw > 1, step = e.dir > 0 ? 1 : -1;
+  let want = e.lane; for (const L of [e.lane, e.lane * 1.7, -e.lane, -e.lane * 1.7, 0]) { let ok = true; for (let k = -2; k <= 14 && ok; k += 2) ok = laneFree(i + step * k, L, wide); if (ok) { want = L; break; } }
+  if (e.laneNow === undefined || snap) e.laneNow = want; else e.laneNow += clamp(want - e.laneNow, -0.12, 0.12);
+  return { x: s.x - s.dz * e.laneNow, z: s.z + s.dx * e.laneNow, y: s.y, yaw: Math.atan2(-s.dx * e.dir, -s.dz * e.dir) }; }
 function riderMesh(c, coat, extra) {
   const g = new THREE.Group(), horse = horseMesh("mustang", COATS[coat]);
   g.add(horse.g); setSaddle({ mesh: horse, tame: true, breed: "mustang" });
@@ -209,7 +216,7 @@ function makeTraveller(type, ti, dir, forceEvent) {
   else if (type === "prospector") { e.speed = 1.4; e.h = 1.8; e.bubbleY = 2.3; e.mesh = { g: new THREE.Group(), legs: [] };
     const p = personMesh(outfit({ kind: "cowboy", hair: 0xd0d0d0, hat: 0x6a5a4a, shirt: 0x8a7a5a, vest: 0x4a3a2a }, seed), 0x8a8a8a); e.mesh.g.add(p); e.person = p;
     e.burro = burroMesh(); G.scene.add(e.burro.g); }
-  const tp = trailPos(e); e.pos.set(tp.x, tp.y, tp.z); e.yaw = tp.yaw;
+  const tp = trailPos(e, true); e.pos.set(tp.x, tp.y, tp.z); e.yaw = tp.yaw;
   G.scene.add(e.mesh.g); G.entities.push(e);
   if (e.event === "gang") { e.speed = 0; e.gang = [0, 1].map(k => { const b = { kind: "folk", role: "gang", wagon: e, k, pos: e.pos.clone(), vel: new THREE.Vector3(), hw: 0.3, h: 1.8, yaw: 0, phase: 0, bubbleY: 2.3 };
       b.mesh = { g: buildCharacter(outfit({ kind: "cowboy", hat: 0x1a1a1a, band: 0xc0392b, vest: 0x1a1a1a, shirt: 0x5a2a2a, bandana: 0xc0392b, angry: true, bandit: true }, seed + k + 1)), legs: [] };
