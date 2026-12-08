@@ -567,7 +567,7 @@ function renderPause() {
   for (const s of $("pausebox").querySelectorAll("select")) s.onchange = () => { const k = s.dataset.set, v = s.value; G[k] = v === "true" ? true : v === "false" ? false : isNaN(+v) ? v : +v; G.saveDirty = true; if (k === "renderDist") applyRenderDist(); };
   $("bExport").onclick = exportSave; $("bImport").onclick = () => $("importFile").click();
   $("bChar").onclick = () => { $("pause").style.display = "none"; showTitle(true); };
-  $("bReset").onclick = () => { if (confirm("Start the whole adventure again? Your world, gold and horse will be gone.") && confirm("Really? Make a backup first if you might want it back.")) { localStorage.removeItem(SAVE_KEY); location.reload(); } }; }
+  $("bReset").onclick = () => { if (confirm("Start the whole adventure again? Your world, gold and horse will be gone.") && confirm("Really? Make a backup first if you might want it back.")) { G.resetting = true; G.started = false; localStorage.removeItem(SAVE_KEY); location.reload(); } }; } // resetting: no last-second save on the way out
 
 // ---------- Title & character select ----------
 function showTitle(changing) {

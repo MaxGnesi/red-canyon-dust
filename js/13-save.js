@@ -14,7 +14,7 @@ function saveData() {
     gold: G.gold, fossils: G.fossils, inv: G.inv, items: G.items, hotbar: G.hotbar, slot: G.slot, journal: G.journal, town: G.town, story: G.story,
     jobs: { done: G.jobs.done }, time: G.time, character: G.character, camp: G.camp, buckle: G.buckle, foundHideout: !!G.foundHideout, ranches: G.ranches, perks: G.perks, act2: G.act2, act3: G.act3, act4: G.act4, kit: G.kit, rodeoBest: G.rodeoBest, qdRound: G.qdRound, qdBest: G.qdBest, qdNext: G.qdNext, qdStar: G.qdStar, rodeoNext: G.rodeoNext, panSpots: G.panSpots, sluiceT: G.sluiceT, shops: G.shops, gallery: G.gallery, bounty: G.bounty,
     settings: { view: G.view, renderDist: G.renderDist, hunting: G.hunting, peaceful: G.peaceful, music: G.music, autoJump: G.autoJump, sens: G.sens } }; }
-function saveGame() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); G.saveDirty = false; } catch (e) { console.warn("save failed", e); tip("⚠️ Couldn't save (browser storage full?). Make a 💾 backup from the pause menu."); } }
+function saveGame() { if (G.resetting) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); G.saveDirty = false; } catch (e) { console.warn("save failed", e); tip("⚠️ Couldn't save (browser storage full?). Make a 💾 backup from the pause menu."); } }
 // Step 1 (before any chunk exists): read the save so edits and town stages shape the world.
 function loadSaveEarly() {
   let d = null; try { d = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch (e) { d = null; }
