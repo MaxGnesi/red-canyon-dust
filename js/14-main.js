@@ -323,6 +323,8 @@ function selfTest() { memReport("start");
     out.push(Math.abs(dx * c - dz * s) >= 1.24 || Math.abs(dx * s + dz * c) >= 2.04);
     const w = new THREE.Vector3(); pb.barrels[0].m.getWorldPosition(w); P.pos.set(w.x + 0.1, pb.m.position.y, w.z); propPush(P, 0.3); out.push(Math.hypot(P.pos.x - w.x, P.pos.z - w.z) >= 0.69);
     if (!out.every(Boolean)) throw new Error(out.join()); return out; });
+  step("story goal star on the map", () => { const s0 = G.story.step, out = []; try { for (let i = 0; i < STORY.length; i++) { G.story.step = i; const t = storyTarget(); out.push(t ? t.name : "-"); if (t && !(isFinite(t.x) && isFinite(t.z))) throw new Error("bad " + i); drawMinimap(); } } finally { G.story.step = s0; }
+    if (out[1] !== "Town Board" || out.filter(n => n !== "-").length < 12) throw new Error(out.join()); return out; });
   step("music moods", () => { audioInit(); for (const m of ["canyon", "modern", "bigsky", "saloon", "campfire", "action"]) { startSession(m, 0); MUS.t = 0; G.musicMood = m; try { musicTick(); } catch (e) { throw new Error(m + ": " + e.message); } } return "ok"; });
   setTimeout(() => log("done"), 3000);
 }

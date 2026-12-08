@@ -477,12 +477,30 @@ function buildMapImage(cb) { // the whole frontier at 1 pixel = MS blocks, paint
     g.putImageData(im, 0, 0); g.strokeStyle = "#3a2a1a"; g.lineWidth = 1.2; g.beginPath(); TRACK.samples.forEach((s, i) => { if (i % 8) return; i ? g.lineTo(s.x / MS, s.z / MS) : g.moveTo(s.x / MS, s.z / MS); }); g.closePath(); g.stroke();
     mapCanvas = c; cb(); };
   step(); }
-const MAP_MARKS = () => [...TOWNS.map(t => ({ x: t.cx, z: t.cz, icon: REGIONS.find(r => r.key === t.region).icon, name: t.name })),
+const MAP_MARKS = () => [...TOWNS.map(t => ({ x: t.cx, z: t.cz, icon: REGIONS.find(r => r.key === t.region).icon, name: t.name + " 📋" })),
   { x: HIDEOUT.x, z: HIDEOUT.z, icon: "🏕️", name: "Canyon Hideout" }, { x: LM.yellow.cx, z: LM.yellow.cz, icon: "♨️", name: "Geyser basin" }, { x: LM.hell.cx, z: LM.hell.cz, icon: "🦖", name: "Hell Creek" },
   ...RANCHES.map(r => ({ x: r.cx, z: r.cz, icon: cleared(r.key) ? "🏡" : "🏚️", name: r.name })), ...(GAP1.rails.length && !G.act2.gap1 ? [{ x: GAP1.x, z: GAP1.z, icon: "🪨", name: "Rockslide" }] : []), ...(GAP2.cells.length && !G.act3.gap2 ? [{ x: GAP2.x, z: GAP2.z, icon: "🔥", name: "Burned trestle" }] : []),
   ...(() => { const ev = STORY[G.story.step] && STORY[G.story.step].ev, S = finSite(); return ev === "baron" ? [{ x: S.ax, z: S.az, icon: "🚂", name: "Baron's Railyard" }] : ev === "spike" ? [{ x: S.sx, z: S.sz, icon: "✨", name: "Golden Spike" }] : []; })(),
   { ...(() => { const S = qdSpot(); return { x: S.px, z: S.pz, icon: "🔫", name: "Quick-Draw" }; })() }, ...(TR.on ? [(() => { const c = carPose(0); return { x: c.x, z: c.z, icon: "🚂", name: "Gold Express" }; })()] : []),
   { x: bankT().cx - 29, z: bankT().cz + 16, icon: G.act2.heistDone ? "🏦" : "💰", name: "Frontier Bank" }, { x: LM.monument.cx, z: LM.monument.cz, icon: "🗿", name: "Monument buttes" }, { x: LM.tent.cx, z: LM.tent.cz, icon: "⛰️", name: "Tent Rocks" }, { x: LM.ghost.cx, z: LM.ghost.cz - 20, icon: "🏜️", name: "Striped cliffs" }, ...(typeof bountyMarks === "function" ? bountyMarks() : [])];
+// ---------- The current story goal: a ⭐ on the minimap (pinned to the edge when far) and the big map ----------
+function storyTarget() { const ev = STORY[G.story.step] && STORY[G.story.step].ev; if (!ev) return null;
+  const board = k => { const b = BOARDS.find(b => b.town === k); return b && { x: b.x + 0.5, z: b.z + 0.5, name: "Town Board" }; }, ranch = k => { const r = RANCHES.find(r => r.key === k); return r && { x: r.cx, z: r.cz, name: r.name }; };
+  switch (ev) {
+    case "board_santafe": case "stage1": case "jobdone": case "stage2": return board("santafe");
+    case "hideout": return { x: HIDEOUT.x, z: HIDEOUT.z, name: "Canyon Hideout" };
+    case "gap1": return GAP1.rails.length ? { x: GAP1.x, z: GAP1.z, name: "Rockslide" } : null;
+    case "kit": return board("tombstone");
+    case "ranch_windmill": return ranch("windmill");
+    case "heist": return { x: bankT().cx - 29, z: bankT().cz + 16, name: "Frontier Bank" };
+    case "gap2": return GAP2.cells.length ? { x: GAP2.x, z: GAP2.z, name: "Burned trestle" } : null;
+    case "montana": return { x: LM.hell.cx, z: LM.hell.cz, name: "Hell Creek" };
+    case "ranch_bigsky": return ranch("bigsky");
+    case "train": if (TR.on) { const c = carPose(0); return { x: c.x, z: c.z, name: "Gold Express" }; } return board("virginia");
+    case "frontier": { const S = qdSpot(); return { x: S.px, z: S.pz, name: "Quick-Draw" }; }
+    case "baron": { const S = finSite(); return { x: S.ax, z: S.az, name: "Baron's Railyard" }; }
+    case "spike": { const S = finSite(); return { x: S.sx, z: S.sz, name: "Golden Spike" }; }
+  } return null; }
 function drawMinimap() {
   if (!mapCanvas) return; const c = $("minimap"), g = c.getContext("2d"), S = c.width, px = P.pos.x / MS, pz = P.pos.z / MS, half = 80 / MS;
   g.imageSmoothingEnabled = false; g.clearRect(0, 0, S, S); g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 2, 0, 6.29); g.clip();
@@ -490,6 +508,7 @@ function drawMinimap() {
   const k = S / (half * 2); g.font = "13px sans-serif"; g.textAlign = "center";
   for (const m of [...MAP_MARKS(), ...FOLK_MARKS()]) { const x = (m.x / MS - px) * k + S / 2, y = (m.z / MS - pz) * k + S / 2; if (x > -10 && y > -10 && x < S + 10 && y < S + 10) g.fillText(m.icon, x, y + 5); }
   for (const b of typeof bountyMarks === "function" ? bountyMarks() : []) { const x = (b.x / MS - px) * k + S / 2, y = (b.z / MS - pz) * k + S / 2; g.fillText(b.icon, clamp(x, 8, S - 8), clamp(y, 8, S - 8)); } // the bounty camp, pinned to the edge when far
+  { const t = storyTarget(); if (t) { const x = (t.x / MS - px) * k + S / 2, y = (t.z / MS - pz) * k + S / 2; g.font = "17px sans-serif"; g.fillText("⭐", clamp(x, 9, S - 9), clamp(y, 9, S - 9) + 6); g.font = "13px sans-serif"; } } // your next story goal
   if (G.thief) { const x = (G.thief.x / MS - px) * k + S / 2, y = (G.thief.z / MS - pz) * k + S / 2; g.fillText("🤠", clamp(x, 8, S - 8), clamp(y, 8, S - 8)); }
   if (G.myHorse && !G.myHorse.gone && P.riding !== G.myHorse) { const x = (G.myHorse.pos.x / MS - px) * k + S / 2, y = (G.myHorse.pos.z / MS - pz) * k + S / 2; g.fillText("🐎", clamp(x, 8, S - 8), clamp(y, 8, S - 8)); }
   g.restore(); g.save(); g.translate(S / 2, S / 2); g.rotate(-P.yaw); g.fillStyle = "#fff"; g.strokeStyle = "#000"; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(0, 3); g.lineTo(-5, 6); g.closePath(); g.fill(); g.stroke(); g.restore(); }
@@ -499,9 +518,10 @@ function toggleMap() {
   const c = $("bigmapc"), g = c.getContext("2d"); c.width = c.height = 512; g.imageSmoothingEnabled = false; g.drawImage(mapCanvas, 0, 0, 512, 512);
   g.font = "bold 14px sans-serif"; g.textAlign = "center";
   for (const m2 of MAP_MARKS()) { const x = m2.x / BMS, y = m2.z / BMS; g.font = "20px sans-serif"; g.fillText(m2.icon, x, y + 6); g.font = "bold 12px sans-serif"; g.fillStyle = "#fff"; g.strokeStyle = "#000"; g.lineWidth = 3; g.strokeText(m2.name, x, y + 22); g.fillText(m2.name, x, y + 22); g.fillStyle = "#000"; }
+  { const t = storyTarget(); if (t) { const x = t.x / BMS, y = t.z / BMS; g.font = "26px sans-serif"; g.fillText("⭐", x + 10, y - 8); g.font = "bold 12px sans-serif"; g.fillStyle = "#ffd84a"; g.strokeStyle = "#000"; g.lineWidth = 3; g.strokeText("Goal: " + t.name, x + 10, y - 30); g.fillText("Goal: " + t.name, x + 10, y - 30); g.fillStyle = "#000"; } }
   for (const r of REGIONS) { g.font = "bold 18px serif"; g.fillStyle = "rgba(60,30,10,0.55)"; g.fillText(r.name.toUpperCase(), r.cx / BMS, r.cz / BMS - 40); }
   g.fillStyle = "#e33"; g.beginPath(); g.arc(P.pos.x / BMS, P.pos.z / BMS, 6, 0, 6.29); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke();
-  $("mapinfo").textContent = "🔴 You · 🐎 the railroad loops past every town · tap or press M to close"; }
+  $("mapinfo").textContent = "🔴 You · ⭐ your next story goal · 🐎 the railroad loops past every town · tap or press M to close"; }
 $("bigmap").addEventListener("click", () => toggleMap());
 
 // ---------- Pause menu ----------
