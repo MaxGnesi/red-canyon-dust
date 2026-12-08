@@ -5,15 +5,27 @@
 // ============================================================================
 "use strict";
 G.jobs = { active: null, n: 0, done: {} };
-G.story = { step: 0 };
+G.story = { step: 0, v: 2 };
 G.buckle = false;
 
 // ---------- Act 1 — The Masked Rider ----------
-const STORY = [
-  { text: "Tame a wild mustang (click one to climb on, and hold on!)", ev: "tame" },
-  { text: "Ride to the Santa Fe Town Board in the plaza (⭐ on your map), then press F or right-click it", ev: "board_santafe" },
-  { text: "Earn 15 gold (mine silver or gold, do Frontier Jobs) and rebuild Santa Fe's Water Tower", ev: "stage1" },
-  { text: "Finish a Frontier Job from any Town Board", ev: "jobdone" },
+const STORY = [ // the first steps are the "First Trail": each one teaches one thing, with a ⭐ on the map
+  { text: "First Trail 1/8 · Tame a wild mustang (⭐ on your map): walk up slowly, right-click it to climb on, and hold on while it bucks!", ev: "tame",
+    learned: "Riding! Press R anytime to whistle your horse over." },
+  { text: "First Trail 2/8 · Ride to the Santa Fe Town Board in the plaza (⭐ on your map), then press F or right-click it", ev: "board_santafe",
+    learned: "Town Boards! Every town (Santa Fe, Tombstone, Virginia City, Cheyenne) has one in its main square, with its own jobs, a shop and a trading post." },
+  { text: "First Trail 3/8 · Take the 🐎 Mustang Roundup on the board, then rope a wild mustang with your lasso (slot 2) and lead it into the ranch corral west of the plaza (⭐)", ev: "pen",
+    learned: "Frontier Jobs! Finish the roundup (3 mustangs) for 20 gold. Jobs are the best way to earn gold." },
+  { text: "First Trail 4/8 · Visit the Blacksmith's forge by the smithy (⭐) and right-click it", ev: "forge",
+    learned: "The forge! Come back with gold, planks and coal for the Canyon Glider, upgrades, TNT and smoke bombs." },
+  { text: "First Trail 5/8 · Find the rocky outcrop outside town (⭐) and dig 5 blocks of coal or turquoise: hold left-click with your pickaxe (slot 1)", ev: "dig",
+    learned: "Digging! Coal feeds the forge and turquoise sells at the Town Board. Deeper rock hides silver (Arizona) and gold (Montana)." },
+  { text: "First Trail 6/8 · Study an animal: pick the spyglass (slot 4) and hold right-click on any animal until the bar fills", ev: "study",
+    learned: "The Field Journal! Every new animal pays a little gold. Open it from your bag (E)." },
+  { text: "First Trail 7/8 · Make camp out in the wild: pick the tent (slot 5), click flat ground for a campfire, then click again for the tent", ev: "camp",
+    learned: "Camping! If you faint you wake up at your tent. Click twice more for a hitching post and beans & sleep (skips the night)." },
+  { text: "First Trail 8/8 · Earn 15 gold (finish the Mustang Roundup, sell turquoise, smash barrels in town) and rebuild Santa Fe's Water Tower on the Town Board", ev: "stage1",
+    learned: "You rebuilt your first building! 🎓 The First Trail is done. Now for the real adventure…" },
   { text: "Find your Canyon Hideout behind the waterfall (it's on your map)", ev: "hideout" },
   { text: "Rebuild Santa Fe's Stable", ev: "stage2" },
   { text: "Act 2 — Under the Vault! A rockslide buried the railroad between Santa Fe and Tombstone (🪨 on your map). Clear the boulders and lay rails in the gap", ev: "gap1" },
@@ -29,7 +41,18 @@ const STORY = [
   { text: "Hammer the Golden Spike into the rails at the Cheyenne depot (✨ on your map)", ev: "spike" },
   { text: "🌟 The West is free, Golden Marshal! Ride the Frontier Express free from any Town Board, finish your ranches and jobs, and keep exploring!", ev: null },
 ];
-function storyEvent(ev) { const s = STORY[G.story.step]; if (s && s.ev === ev) { G.story.step++; SFX.fanfare(); toast(`⭐ Story: done! Next: ${STORY[G.story.step].text}`); G.saveDirty = true; refreshHud(); } }
+function storyEvent(ev) { const s = STORY[G.story.step]; if (!s || s.ev !== ev) return; G.story.step++; storyCatchUp(); SFX.fanfare();
+  const nx = STORY[G.story.step]; toast(s.learned ? `✅ Learned: ${s.learned}${nx ? ` ⭐ Next: ${trailText(nx.text)}` : ""}` : `⭐ Story: done! Next: ${nx ? nx.text : ""}`); G.saveDirty = true; refreshHud(); }
+const trailText = t => t.replace(/^First Trail \d\/\d · /, "");
+// a step you already did earlier (built it, found it) ticks itself off
+function storyDone(ev) { return ev === "tame" ? !!G.myHorse : ev === "stage1" ? G.town.stage >= 1 : ev === "stage2" ? G.town.stage >= 2 : ev === "hideout" ? !!G.foundHideout : false; }
+function storyCatchUp() { while (STORY[G.story.step] && storyDone(STORY[G.story.step].ev)) G.story.step++; }
+// saves from before the First Trail: map the old step numbers onto the new list
+function migrateStory() { if (G.story.v === 2) return; const o = G.story.step || 0; G.story.step = o <= 1 ? o : o === 2 ? 7 : o === 3 ? 8 : o + 4; G.story.v = 2; }
+function inTrail() { return G.story.step < STORY.findIndex(s => s.ev === "stage1"); }
+function skipTrail() { const k = STORY.findIndex(s => s.ev === "stage1"); if (G.story.step >= k) return; G.story.step = k; storyCatchUp(); G.saveDirty = true; refreshHud();
+  toast(`⏭️ First Trail skipped. ⭐ Next: ${trailText(STORY[G.story.step].text)}`); }
+
 
 // ---------- Frontier Jobs ----------
 // type: what counts. setup(): spawns what the job needs.
@@ -46,6 +69,7 @@ const JOBS = {
 function jobEvent(ev, e) {
   if (ev === "tame") storyEvent("tame");
   if (ev === "thief") storyEvent("thief");
+  if (ev === "pen") storyEvent("pen"); if (ev === "study") storyEvent("study");
   const k = G.jobs.active, J = k && JOBS[k]; if (!J || J.ev !== ev) return;
   if (J.match && !J.match(e)) return;
   if (ev === "study" && J.seen) { if (J.seen.has(e.sp.key)) return; J.seen.add(e.sp.key); }
@@ -115,7 +139,19 @@ function closeBoard() { closePanel(); }
 
 // ---------- story checks every half second ----------
 let storyT = 0;
+// ---------- First Trail 5: a little rocky outcrop of coal and turquoise just outside Santa Fe ----------
+function trailDig() { if (!STORY[G.story.step] || STORY[G.story.step].ev !== "dig") return; G.story.dug = (G.story.dug || 0) + 1;
+  if (G.story.dug < 5) tip(`⛏️ ${G.story.dug} of 5 dug! Keep going.`); else storyEvent("dig"); }
+function outcropSpot() { if (G.story.oc) return G.story.oc; const t = TOWNS.find(t => t.key === "santafe");
+  for (let r = t.r + 10; r < t.r + 40; r += 4) for (let a = 0; a < 24; a++) { const x = Math.floor(t.cx + Math.cos(a / 24 * 6.283 + 0.7) * r), z = Math.floor(t.cz + Math.sin(a / 24 * 6.283 + 0.7) * r);
+    if (!chunks.has(ck(Math.floor(x / CH), Math.floor(z / CH)))) continue; if (nearTown(x, z, 3) || nearRail(x, surfaceY(x, z), z, 4)) continue;
+    const y = surfaceY(x, z); let ok = y > 2; for (let a2 = -1; a2 <= 1 && ok; a2++) for (let b2 = -1; b2 <= 1 && ok; b2++) { const yy = surfaceY(x + a2, z + b2); if (Math.abs(yy - y) > 1 || liquidAt(x + a2 + 0.5, yy - 0.5, z + b2 + 0.5)) ok = false; }
+    if (ok) return { x, y, z }; } return null; }
+function buildOutcrop() { const o = outcropSpot(); if (!o) return; G.story.oc = o; if (G.story.ocBuilt) return; G.story.ocBuilt = true; const C = B.COAL_ORE, T = B.TURQUOISE, S = B.SANDSTONE;
+  [[C, T, C], [T, S, T], [C, T, C]].forEach((row, i) => row.forEach((b, j) => setBlock(o.x + i - 1, o.y, o.z + j - 1, b)));
+  for (const [dx, dz, b] of [[0, 0, S], [1, 0, C], [-1, 0, T], [0, 1, T], [0, -1, C]]) setBlock(o.x + dx, o.y + 1, o.z + dz, b); setBlock(o.x, o.y + 2, o.z, S); G.saveDirty = true; }
 function updateStory(dt) {
   storyT -= dt; if (storyT > 0) return; storyT = 0.5;
+  storyCatchUp(); if (STORY[G.story.step] && STORY[G.story.step].ev === "dig" && !G.story.ocBuilt) buildOutcrop();
   if (Math.hypot(P.pos.x - HIDEOUT.x, P.pos.z - (HIDEOUT.z - 8)) < 8) { if (!G.foundHideout) { G.foundHideout = true; toast("🏜️ The Canyon Hideout! Your secret base behind the waterfall."); } storyEvent("hideout"); }
 }

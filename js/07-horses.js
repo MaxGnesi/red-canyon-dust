@@ -105,6 +105,7 @@ function mount(h) {
   SFX.neigh(); }
 function dismount(push = 0) {
   const h = P.riding; if (!h) return; P.riding = null;
+  if (h.tame && !G.story.whistleTip) { G.story.whistleTip = true; setTimeout(() => tip("🐎 Your horse waits here. Press R (or the 🐎 button) anytime to whistle it over!"), 800); }
   const side = new THREE.Vector3(Math.cos(h.yaw), 0, -Math.sin(h.yaw));
   P.pos.set(h.pos.x + side.x * 1.2, h.pos.y + 0.6, h.pos.z + side.z * 1.2);
   if (boxHits(P.pos.x, P.pos.y, P.pos.z, P.hw, P.h)) P.pos.set(h.pos.x, h.pos.y + 1.7, h.pos.z);

@@ -116,7 +116,7 @@ function gallerySelfTest() {
   const aim = (x, y, z) => { const e = eyePos(), dx = x - e.x, dy = y - e.y, dz = z - e.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(dy, Math.hypot(dx, dz)); G.camera.position.copy(e); G.camera.rotation.set(P.pitch, P.yaw, 0, "YXZ"); G.camera.updateMatrixWorld(); };
   for (let i = 0; i < 3; i++) { const t = GAL.targets.find(t => !t.dead); aim(t.x, t.y, t.z); revT = 0; shootRevolver(); }
   aim(S.cx + 14, S.L + 12, S.lineZ - 30); revT = 0; shootRevolver(); const missReset = GAL.streak === 0;
-  tossBottle(); const a = GAL.air[GAL.air.length - 1]; aim(a.pos.x, a.pos.y + 0.4, a.pos.z); revT = 0; shootRevolver();
+  tossBottle(); const a = GAL.air[GAL.air.length - 1]; a.pos.y += 4; a.m.position.copy(a.pos); aim(a.pos.x, a.pos.y + 0.4, a.pos.z); revT = 0; shootRevolver();
   const sc = GAL.score; GAL.t = 0.01; updateGallery(0.05);
   if (sc !== 7 || !missReset || GAL.on) throw new Error([sc, missReset, GAL.on].join());
   G.perks.quickfan = true; G.cyl = 6; lastRevT = -9; const ds = []; for (let i = 0; i < 6; i++) ds.push(revDelay()); G.perks.quickfan = false;

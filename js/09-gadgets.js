@@ -5,7 +5,8 @@
 // ============================================================================
 "use strict";
 G.lead = null; G.items = {}; G.journal = {}; G.camp = null; G.thief = null;
-function addItemInv(name, n) { G.items[name] = (G.items[name] || 0) + n; G.saveDirty = true; }
+function addItemInv(name, n) { G.items[name] = (G.items[name] || 0) + n; G.saveDirty = true;
+  if (n > 0 && typeof PRICES !== "undefined" && PRICES[name] && !G.story.sellTip) { G.story.sellTip = true; setTimeout(() => tip(`💰 You can sell ${name} at any 📋 Town Board's Trading Post!`), 2600); } }
 function addInv(id, n) { G.inv[id] = (G.inv[id] || 0) + n; refreshHotbar(); }
 function addGold(n, x, y, z) { G.gold += n; SFX.coin(); if (x !== undefined) burst(x + 0.5, y + 0.5, z + 0.5, [255, 210, 60], 12, 3); refreshHud(); G.saveDirty = true; }
 
@@ -107,7 +108,7 @@ function campClick(hit) {
       const ox = fwd[0] ? k : 0, oz = fwd[0] ? 0 : k; // tent runs away from the fire
       for (const [a, b, yy] of [[-1, 0, 0], [1, 0, 0], [0, 0, 1]]) { const px = tx + ox + (fwd[0] ? 0 : a), pz = tz + oz + (fwd[0] ? a : 0);
         if (!get(px, c.y + yy, pz)) setBlock(px, c.y + yy, pz, B.CANVAS); } }
-    c.stage = 2; P.spawn = [c.x + 0.5, c.y, c.z + 2.5]; SFX.place(); toast("⛺ Tent pitched! If you faint, you'll wake up here. Click again for a hitching post."); return; }
+    c.stage = 2; P.spawn = [c.x + 0.5, c.y, c.z + 2.5]; SFX.place(); toast("⛺ Tent pitched! If you faint, you'll wake up here. Click again for a hitching post."); if (typeof storyEvent === "function") storyEvent("camp"); return; }
   if (c.stage === 2) {
     const hx = c.x - 2 * fwd[1] || c.x - 2, hz = c.z - 2 * fwd[0];
     if (!get(hx, c.y, hz)) setBlock(hx, c.y, hz, B.HITCH_POST); c.stage = 3; c.post = [hx, c.y, hz];

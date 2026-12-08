@@ -328,6 +328,15 @@ function selfTest() { memReport("start");
   step("F opens the Town Board beside the monument", () => { const s0 = G.story.step, b = BOARDS.find(b => b.town === "santafe"); if (P.riding) dismount(); P.pos.set(b.x - 1.5, b.y - 1, b.z - 1.5); G.story.step = 1;
     const nb = nearBoardSpot(); readInfo(); const open = G.uiOpen, step = G.story.step; closePanel(); G.story.step = Math.max(s0, 0);
     if (!nb || step !== 2 || !open) throw new Error([!!nb, step, open].join()); return [!!nb, step, open]; });
+  step("first trail", () => { const keep = JSON.stringify(G.story), out = []; if (P.riding) dismount();
+    try { const sf = TOWNS.find(t => t.key === "santafe"); P.pos.set(sf.cx, sf.L + 1, sf.cz); streamChunks(P.pos.x, P.pos.z, 3000);
+      G.story = { step: STORY.findIndex(s => s.ev === "pen"), v: 2 }; out.push(storyTarget().name); jobEvent("pen"); out.push(STORY[G.story.step].ev, storyTarget().name);
+      openForge(); closePanel(); out.push(STORY[G.story.step].ev); buildOutcrop(); const o = G.story.oc; if (!o) throw new Error("no outcrop");
+      out.push(storyTarget().name); let dug = 0; for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const b = get(o.x + dx, o.y, o.z + dz); if ((b === B.COAL_ORE || b === B.TURQUOISE) && dug < 5) { breakBlock(o.x + dx, o.y, o.z + dz); dug++; } }
+      out.push(dug, STORY[G.story.step].ev); jobEvent("study"); out.push(STORY[G.story.step].ev); storyEvent("camp"); out.push(STORY[G.story.step].ev, inTrail());
+      for (const [old, want] of [[1, "board_santafe"], [2, "stage1"], [3, "hideout"], [5, "stage2"], [6, "gap1"]]) { G.story = { step: old }; migrateStory(); out.push(STORY[G.story.step].ev === want); }
+    } finally { G.story = JSON.parse(keep); }
+    const want = ["Town Board", "forge", "Blacksmith's forge", "dig", "Rocky outcrop", 5, "study", "camp"]; if (want.some((w, i) => out[i] !== w) || out[9] !== false || out.slice(10).includes(false)) throw new Error(JSON.stringify(out)); return out; });
   step("music moods", () => { audioInit(); for (const m of ["canyon", "modern", "bigsky", "saloon", "campfire", "action"]) { startSession(m, 0); MUS.t = 0; G.musicMood = m; try { musicTick(); } catch (e) { throw new Error(m + ": " + e.message); } } return "ok"; });
   setTimeout(() => log("done"), 3000);
 }

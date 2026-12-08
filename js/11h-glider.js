@@ -45,7 +45,7 @@ function forgeExtrasHtml() { return gliderForgeHtml() + upgradesHtml() + makeHtm
 function forgeAct(act, k) { if (act === "glider") forgeGlider(); else if (act === "upgrade") forgeUpgrade(k); else if (act === "make") forgeMake(k); else return false; return true; }
 
 // ---------- Forge blocks: in the Santa Fe smithy, in your Canyon Hideout, or one you buy and place yourself ----------
-function openForge() {
+function openForge() { if (typeof storyEvent === "function") storyEvent("forge");
   const h = forgeHtml() + forgeExtrasHtml() + `<p class="small">🔥 The same forge as on every Town Board, right here.</p><button class="close" data-act="close">Close (Esc)</button>`;
   openPanel(h, (act, k) => { if (act === "close") return closePanel(); if (act === "forge") forge(+k); else forgeAct(act, k); openForge(); });
   tone("square", 880, 860, 0.08, 0.04); }

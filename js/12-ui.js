@@ -489,6 +489,11 @@ const MAP_MARKS = () => [...TOWNS.map(t => ({ x: t.cx, z: t.cz, icon: REGIONS.fi
 function storyTarget() { const ev = STORY[G.story.step] && STORY[G.story.step].ev; if (!ev) return null;
   const board = k => { const b = BOARDS.find(b => b.town === k); return b && { x: b.x + 0.5, z: b.z + 0.5, name: "Town Board" }; }, ranch = k => { const r = RANCHES.find(r => r.key === k); return r && { x: r.cx, z: r.cz, name: r.name }; };
   switch (ev) {
+    case "tame": { let best = null, bd = 160; for (const e of G.entities) if (e.kind === "horse" && !e.tame && !e.gone && !e.penned && e.breed !== "burro") { const d = Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z); if (d < bd) { bd = d; best = e; } }
+      return best ? { x: best.pos.x, z: best.pos.z, name: "Wild mustang" } : null; }
+    case "pen": { if (!G.jobs.active) return board("santafe"); const c = CORRALS.find(c => c.name === "Santa Fe ranch corral"); return c && { x: (c.x0 + c.x1) / 2, z: (c.z0 + c.z1) / 2, name: "Ranch corral" }; }
+    case "forge": { const t = TOWNS.find(t => t.key === "santafe"); return { x: t.cx + 28.5, z: t.cz + 18.5, name: "Blacksmith's forge" }; }
+    case "dig": { const o = G.story.oc || (typeof outcropSpot === "function" && outcropSpot()); return o ? { x: o.x + 0.5, z: o.z + 0.5, name: "Rocky outcrop" } : null; }
     case "board_santafe": case "stage1": case "jobdone": case "stage2": return board("santafe");
     case "hideout": return { x: HIDEOUT.x, z: HIDEOUT.z, name: "Canyon Hideout" };
     case "gap1": return GAP1.rails.length ? { x: GAP1.x, z: GAP1.z, name: "Rockslide" } : null;
@@ -554,8 +559,10 @@ function renderPause() {
       ${opt("autoJump", "Auto-jump", [[false, "Off"], [true, "On"]])}
       ${opt("sens", "Look speed", [[0.6, "Slow"], [1, "Normal"], [1.5, "Fast"]])}
     </div>
+    ${typeof inTrail === "function" && inTrail() ? `<div class="row2"><button id="bSkipTrail">⏭️ Skip the First Trail (I know how to play)</button></div>` : ""}
     <div class="row2"><button id="bHelp">❓ How to play</button><button id="bExport">💾 Back up my game</button><button id="bImport">📂 Load a backup</button><button id="bChar">🤠 Change hero</button><button id="bReset">🗑 Start over</button></div>
     <div class="small controls">All the controls for keyboard, controller and touch: <b>❓ How to play</b> (F1, or Select on a controller).</div>`;
+  if ($("bSkipTrail")) $("bSkipTrail").onclick = () => { skipTrail(); resumeGame(); };
   $("resume").onclick = resumeGame; $("bHelp").onclick = () => { resumeGame(); openHelp(); };
   for (const s of $("pausebox").querySelectorAll("select")) s.onchange = () => { const k = s.dataset.set, v = s.value; G[k] = v === "true" ? true : v === "false" ? false : isNaN(+v) ? v : +v; G.saveDirty = true; if (k === "renderDist") applyRenderDist(); };
   $("bExport").onclick = exportSave; $("bImport").onclick = () => $("importFile").click();

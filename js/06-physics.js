@@ -106,6 +106,7 @@ G.mine = null; // { x, y, z, t, need }
 function hardness(b) { const it = heldItem(); const h = BLOCK[b].hard; return it === "pick" ? h / (G.perks.steelpick ? 6 : 3) : h; } // the forged steel pickaxe is twice as fast
 function breakBlock(x, y, z) {
   const b = get(x, y, z); if (!b) return;
+  if ((b === B.COAL_ORE || b === B.TURQUOISE) && typeof trailDig === "function") trailDig();
   setBlock(x, y, z, 0); SFX.breakBlock(); burst(x + 0.5, y + 0.5, z + 0.5, TOPCOL[b], 10, 3);
   if (b === B.GOLD_ORE) { addGold(3, x, y, z); toast("✨ Gold nuggets! +3 gold"); }
   else if (b === B.SILVER_ORE) { addGold(2, x, y, z); addInv(B.SILVER_ORE, 1); toast("🥈 Silver! +2 gold, and a chunk of silver ore for the forge"); jobEvent("silver"); }
