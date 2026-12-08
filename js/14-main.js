@@ -148,7 +148,7 @@ function frame(now) {
   const it = heldItem(), h = G.started && !G.uiOpen && (it === "pick" || typeof it === "number" || it === "camp") ? targetBlock() : null;
   G.hl.visible = !!h; if (h) G.hl.position.set(h.x + 0.5, h.y + 0.5, h.z + 0.5);
   streamChunks(P.pos.x, P.pos.z, G.touch ? 4 : 6);
-  if (G.started) { updateHud(); updateToasts(dt); mmT -= dt; if (mmT <= 0) { mmT = 0.15; drawMinimap(); } musicTick(); }
+  if (G.started) { updateHud(); updateToasts(dt); mmT -= dt; if (mmT <= 0) { mmT = 0.15; drawMinimap(); } updateBigMap(dt); musicTick(); }
   G.renderer.render(G.scene, G.camera); }
 // ---------- automated smoke test of the gameplay systems (index.html?fresh=1&autostart=1&selftest=1) ----------
 function memBreakdown() { let chunkB = 0, otherB = 0, meshes = 0; const geos = new Set(), mats = new Set(), chunkGeos = new Set();

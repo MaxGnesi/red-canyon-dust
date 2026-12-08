@@ -360,6 +360,7 @@ addEventListener("keydown", e => {
   if (e.repeat && !["KeyW", "KeyA", "KeyS", "KeyD", "Space"].includes(e.code)) return; audioInit();
   if (G.uiOpen) { if (e.code === "Escape" || e.code === "KeyE" || e.code === "KeyM" || e.code === "KeyF") { if ($("bigmap").style.display === "block") toggleMap(); else closePanel(); } return; }
   if (!G.started) return;
+  if (e.code === "Escape" && bigMapOpen()) { toggleMap(); return; }
   if (e.code === "Escape" || e.code === "KeyP" || e.code === "KeyH") { pauseGame(); return; }
   keys[e.code] = true;
   if (e.code === "KeyW" && !e.repeat) { const t = performance.now(); if (t - lastW < 280) G.runToggle = true; lastW = t; }
@@ -467,15 +468,15 @@ function readInput(dt) {
   if (I.act) G.actHeld += dt; }
 
 // ---------- Maps ----------
-let mapCanvas = null; const MS = WX / 256, BMS = WX / 512; // blocks per map pixel (minimap image, big map)
+let mapCanvas = null; const MAP_RES = 512, MS = WX / MAP_RES, BMS = WX / 1024; // 1 block per map pixel; the big map draws at 2 px per block // blocks per map pixel (minimap image, big map)
 function buildMapImage(cb) { // the whole frontier at 1 pixel = MS blocks, painted from the terrain generator
-  const S = 256, c = document.createElement("canvas"); c.width = c.height = S; const g = c.getContext("2d"), im = g.createImageData(S, S); let row = 0;
+  const S = MAP_RES, c = document.createElement("canvas"); c.width = c.height = S; const g = c.getContext("2d"), im = g.createImageData(S, S); let row = 0;
   const step = () => { const t0 = performance.now();
     while (row < S && performance.now() - t0 < 30) { for (let i = 0; i < S; i++) { const x = i * MS + MS / 2, z = row * MS + MS / 2, t = terrain(x, z), o = (row * S + i) * 4;
         let col; if (t.wl) col = [60, 120, 196]; else { const surf = surfaceFor(t.reg, t.sub, t.h - 1, false) || rockFor(t.reg, t.sub, t.h - 1, t.h - 1, x, z); col = TOPCOL[surf]; }
         const sh = 0.7 + (t.h - 20) * 0.012; im.data[o] = clamp(col[0] * sh, 0, 255); im.data[o + 1] = clamp(col[1] * sh, 0, 255); im.data[o + 2] = clamp(col[2] * sh, 0, 255); im.data[o + 3] = 255; } row++; }
     if (row < S) { $("loadtxt").textContent = `Drawing the map of the frontier… ${Math.round(row / S * 100)}%`; requestAnimationFrame(step); return; }
-    g.putImageData(im, 0, 0); g.strokeStyle = "#3a2a1a"; g.lineWidth = 1.2; g.beginPath(); TRACK.samples.forEach((s, i) => { if (i % 8) return; i ? g.lineTo(s.x / MS, s.z / MS) : g.moveTo(s.x / MS, s.z / MS); }); g.closePath(); g.stroke();
+    g.putImageData(im, 0, 0); g.strokeStyle = "#3a2a1a"; g.lineWidth = 2; g.beginPath(); TRACK.samples.forEach((s, i) => { if (i % 8) return; i ? g.lineTo(s.x / MS, s.z / MS) : g.moveTo(s.x / MS, s.z / MS); }); g.closePath(); g.stroke();
     mapCanvas = c; cb(); };
   step(); }
 const MAP_MARKS = () => [...TOWNS.map(t => ({ x: t.cx, z: t.cz, icon: REGIONS.find(r => r.key === t.region).icon, name: t.name + " 📋" })),
@@ -513,16 +514,28 @@ function drawMinimap() {
   if (G.thief) { const x = (G.thief.x / MS - px) * k + S / 2, y = (G.thief.z / MS - pz) * k + S / 2; g.fillText("🤠", clamp(x, 8, S - 8), clamp(y, 8, S - 8)); }
   if (G.myHorse && !G.myHorse.gone && P.riding !== G.myHorse) { const x = (G.myHorse.pos.x / MS - px) * k + S / 2, y = (G.myHorse.pos.z / MS - pz) * k + S / 2; g.fillText("🐎", clamp(x, 8, S - 8), clamp(y, 8, S - 8)); }
   g.restore(); g.save(); g.translate(S / 2, S / 2); g.rotate(-P.yaw); g.fillStyle = "#fff"; g.strokeStyle = "#000"; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(0, 3); g.lineTo(-5, 6); g.closePath(); g.fill(); g.stroke(); g.restore(); }
-function toggleMap() {
-  const m = $("bigmap"); if (m.style.display === "block") { m.style.display = "none"; G.uiOpen = false; if (!G.touch) lockPointer(); return; }
-  if (!mapCanvas) return; m.style.display = "block"; G.uiOpen = true; if (document.pointerLockElement) document.exitPointerLock();
-  const c = $("bigmapc"), g = c.getContext("2d"); c.width = c.height = 512; g.imageSmoothingEnabled = false; g.drawImage(mapCanvas, 0, 0, 512, 512);
-  g.font = "bold 14px sans-serif"; g.textAlign = "center";
-  for (const m2 of MAP_MARKS()) { const x = m2.x / BMS, y = m2.z / BMS; g.font = "20px sans-serif"; g.fillText(m2.icon, x, y + 6); g.font = "bold 12px sans-serif"; g.fillStyle = "#fff"; g.strokeStyle = "#000"; g.lineWidth = 3; g.strokeText(m2.name, x, y + 22); g.fillText(m2.name, x, y + 22); g.fillStyle = "#000"; }
-  { const t = storyTarget(); if (t) { const x = t.x / BMS, y = t.z / BMS; g.font = "26px sans-serif"; g.fillText("⭐", x + 10, y - 8); g.font = "bold 12px sans-serif"; g.fillStyle = "#ffd84a"; g.strokeStyle = "#000"; g.lineWidth = 3; g.strokeText("Goal: " + t.name, x + 10, y - 30); g.fillText("Goal: " + t.name, x + 10, y - 30); g.fillStyle = "#000"; } }
-  for (const r of REGIONS) { g.font = "bold 18px serif"; g.fillStyle = "rgba(60,30,10,0.55)"; g.fillText(r.name.toUpperCase(), r.cx / BMS, r.cz / BMS - 40); }
-  g.fillStyle = "#e33"; g.beginPath(); g.arc(P.pos.x / BMS, P.pos.z / BMS, 6, 0, 6.29); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke();
-  $("mapinfo").textContent = "🔴 You · ⭐ your next story goal · 🐎 the railroad loops past every town · tap or press M to close"; }
+let bigMapT = 0;
+function bigMapOpen() { return $("bigmap").style.display === "block"; }
+function toggleMap() { // like Sakura's map: a window over the game you can keep open while you ride, redrawn live
+  const m = $("bigmap"); if (bigMapOpen()) { m.style.display = "none"; return; }
+  if (!mapCanvas) return; m.style.display = "block"; bigMapT = 0; drawBigMap(); }
+function updateBigMap(dt) { if (!bigMapOpen()) return; if ((bigMapT -= dt) <= 0) { bigMapT = 0.25; drawBigMap(); } }
+function drawBigMap() {
+  const c = $("bigmapc"), g = c.getContext("2d"), S = 1024; if (c.width !== S) c.width = c.height = S;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(mapCanvas, 0, 0, S, S); g.textAlign = "center"; g.lineJoin = "round";
+  const label = (txt, x, y, col, px) => { g.font = `bold ${px}px sans-serif`; g.lineWidth = px / 3.2; g.strokeStyle = "#000"; g.strokeText(txt, x, y); g.fillStyle = col; g.fillText(txt, x, y); };
+  for (const r of REGIONS) { g.font = "bold 36px Georgia, serif"; g.fillStyle = "rgba(60,30,10,0.5)"; g.fillText(r.name.toUpperCase(), r.cx / BMS, r.cz / BMS - 80); }
+  for (const m2 of MAP_MARKS()) { const x = m2.x / BMS, y = m2.z / BMS; g.font = "38px sans-serif"; g.fillText(m2.icon, x, y + 12); label(m2.name, x, y + 44, "#fff", 22); }
+  for (const b of typeof bountyMarks === "function" ? bountyMarks() : []) { g.font = "38px sans-serif"; g.fillText(b.icon, b.x / BMS, b.z / BMS + 12); }
+  if (G.myHorse && !G.myHorse.gone && P.riding !== G.myHorse) { g.font = "32px sans-serif"; g.fillText("🐎", G.myHorse.pos.x / BMS, G.myHorse.pos.z / BMS + 10); }
+  const t = storyTarget(), px = P.pos.x / BMS, pz = P.pos.z / BMS;
+  if (t) { const x = t.x / BMS, y = t.z / BMS, pulse = 1 + 0.12 * Math.sin(performance.now() / 180);
+    g.setLineDash([14, 12]); g.lineWidth = 4; g.strokeStyle = "rgba(255,216,74,0.85)"; g.beginPath(); g.moveTo(px, pz); g.lineTo(x, y); g.stroke(); g.setLineDash([]); // a dotted trail from you to the goal
+    g.font = `${Math.round(52 * pulse)}px sans-serif`; g.fillText("⭐", x, y + 18); label("Goal: " + t.name, x, y - 34, "#ffd84a", 24); }
+  g.save(); g.translate(px, pz); g.rotate(-P.yaw); g.fillStyle = "#e33"; g.strokeStyle = "#fff"; g.lineWidth = 4;     // you: an arrow pointing the way you face
+  g.beginPath(); g.moveTo(0, -22); g.lineTo(15, 16); g.lineTo(0, 7); g.lineTo(-15, 16); g.closePath(); g.fill(); g.stroke(); g.restore();
+  const d = t ? Math.round(Math.hypot(t.x - P.pos.x, t.z - P.pos.z)) : 0;
+  $("mapinfo").textContent = (t ? `⭐ ${t.name}: ${d} blocks away · ` : "") + `🔺 You · ${G.touch ? "tap the map" : G.pad ? "D-pad ↑" : "M"} to close · keep riding, it updates as you go`; }
 $("bigmap").addEventListener("click", () => toggleMap());
 
 // ---------- Pause menu ----------
