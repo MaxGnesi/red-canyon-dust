@@ -34,7 +34,8 @@ function rodeoStart(h) { const RR = RODEO_ROUNDS[h.round];
 function updateRodeo(dt) {
   const h = P.riding;
   updateCrowd(dt);
-  if (!G.rodeo) { if (h && h.bronco) rodeoStart(h); else if (!h) { const ar = rodeoArena(); if (ar && Math.hypot(P.pos.x - (ar.x0 + ar.x1) / 2, P.pos.z - (ar.z0 + ar.z1) / 2) < 80) setupRodeo(); } return; }
+  if (!G.rodeo) { if (h && h.bronco) rodeoStart(h); else if (!h) { const ar = rodeoArena(), d = ar ? Math.hypot(P.pos.x - (ar.x0 + ar.x1) / 2, P.pos.z - (ar.z0 + ar.z1) / 2) : 1e9; if (d < 80) setupRodeo();
+    if (d < 28 && !G.story.tipRodeo && G.bronco) { G.story.tipRodeo = true; tip(`🤠 The Cheyenne Rodeo is open to everyone! Walk up to ${G.bronco.name} in the chute and click to climb on. Stay on for 8 seconds: lean ← → against the tilt, and tap JUMP when he leaps.`); } } return; }
   const R = G.rodeo, RR = R.RR; if (!h || !h.bronco) { rodeoOver(false); return; }
   const I = G.input, jDown = I.jump && !R.jPrev; R.jPrev = I.jump;
   // ---- countdown in the chute
