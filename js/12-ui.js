@@ -309,6 +309,7 @@ let hudAim = "";
 // what a click would do to the thing under the crosshair
 function aimLabel(e, it) {
   const sp = e.sp, nm = sp ? sp.name : "";
+  if (e.kind === "horse" && e.bronco) { const RR = RODEO_ROUNDS[e.round]; return `🤠 Ride ${RR.medal} ${RR.name} the ${RR.what}${G.rodeoBest[e.round] ? ` (best ${G.rodeoBest[e.round]})` : ""}`; }
   if (e.kind === "horse") return it === "lasso" ? `🪢 Rope the ${e.br ? e.br.name : "horse"}` : e.tame ? `🐎 Ride ${e.name || "your horse"}` : `🐎 Tame the wild ${e.br ? e.br.name : "horse"}`;
   if (e.kind === "folk") return e.role === "peddler" ? "🛒 Peddler's wagon" : e.event === "stuck" ? "🐎 Pull the wagon out" : `💬 Talk${e.def ? ": " + e.def.role : ""}`;
   if (e.kind === "outlaw" && typeof bountyLabel === "function" && bountyLabel(e, it)) return bountyLabel(e, it);

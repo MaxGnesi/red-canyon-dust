@@ -39,6 +39,7 @@ function throwLasso() {
   if (e.sp.legendary) { tip(`✨ The ${e.sp.name.toLowerCase()} is too rare and special to rope. Study it with the spyglass instead!`); return; }
   if (e.kind !== "horse" && !e.sp.lasso) { tip(e.sp.danger || e.sp.charge !== undefined ? `⚠️ Never rope a ${e.sp.name.toLowerCase()}: much too dangerous!` : `The ${e.sp.name.toLowerCase()} is too small and quick to rope.`); return; }
   if (e === P.riding) return;
+  if (e.bronco) { tip(`🤠 ${e.name} belongs to the rodeo and stays in the arena. Climb on instead!`); return; }
   e.led = true; e.penned = null; e.tied = null; e.keep = true; G.lead = e; SFX.rope();
   if (e.kind === "horse" && !e.tame) { e.trust = Math.min(e.br.tame - 1, e.trust + 2); toast(`🪢 Roped a wild ${e.br.name}! Lead it to a corral, or climb on to tame it.`); }
   else toast(`🪢 Roped the ${e.kind === "horse" ? e.name : e.sp.name.toLowerCase()}! Lead it to a corral.`);

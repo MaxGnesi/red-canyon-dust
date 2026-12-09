@@ -18,13 +18,13 @@ G.rodeoBest = [0, 0, 0]; G.rodeoNext = 0;
 function rodeoArena() { return CORRALS.find(c => c.rodeo); }
 function rodeoRound() { const i = G.rodeoBest.findIndex(s => !s); return i >= 0 ? i : G.rodeoNext % 3; } // next unbeaten round, then take turns
 
-// spawn the animal for this round in the chute (replaces the previous one)
-function setupRodeo() { const ar = rodeoArena(); if (!ar) return; const k = rodeoRound(), RR = RODEO_ROUNDS[k];
-  if (G.bronco && !G.bronco.gone && G.bronco.round === k) return;
-  if (G.bronco && !G.bronco.gone) { burst(G.bronco.pos.x, G.bronco.pos.y + 1, G.bronco.pos.z, [200, 170, 120], 14, 3); removeEntity(G.bronco); }
-  const h = makeHorse(ar.x0 + 6, (ar.z0 + ar.z1) / 2, RR.coat, false, "mustang");
-  if (RR.what === "bull") { G.scene.remove(h.mesh.g); h.mesh = buildQuadruped({ len: 2.2, ht: 1.2, legH: 0.7, col: 0x1c1816, col2: 0x2e2622, legCol: 0x141210, horns: "longhorn", hump: true, tail: true, muzzle: 0x5a4a40, bull: true }); G.scene.add(h.mesh.g); h.hw = 0.6; }
-  h.keep = true; h.penned = ar; h.bronco = true; h.round = k; h.name = RR.name; G.bronco = h; }
+// all three rodeo animals wait in the arena (2 horses + the bull); ride any of them. G.bronco = the next unbeaten round's animal.
+function setupRodeo() { const ar = rodeoArena(); if (!ar) return; G.rodeoHerd = G.rodeoHerd || [];
+  for (let k = 0; k < RODEO_ROUNDS.length; k++) { const old = G.rodeoHerd[k]; if (old && !old.gone) continue; const RR = RODEO_ROUNDS[k];
+    const h = makeHorse(ar.x0 + 6 + k * 3, (ar.z0 + ar.z1) / 2 + (k - 1) * 9, RR.coat, false, "mustang");
+    if (RR.what === "bull") { G.scene.remove(h.mesh.g); h.mesh = buildQuadruped({ len: 2.2, ht: 1.2, legH: 0.7, col: 0x1c1816, col2: 0x2e2622, legCol: 0x141210, horns: "longhorn", hump: true, tail: true, muzzle: 0x5a4a40, bull: true }); G.scene.add(h.mesh.g); h.hw = 0.6; }
+    h.keep = true; h.penned = ar; h.bronco = true; h.round = k; h.name = RR.name; G.rodeoHerd[k] = h; }
+  G.bronco = G.rodeoHerd[rodeoRound()]; }
 
 function rodeoStart(h) { const RR = RODEO_ROUNDS[h.round];
   G.rodeo = { RR, k: h.round, phase: "count", cd: 3.6, t: 0, b: 0, v: 0, push: 0, pushT: 0.8, fake: 0, buckT: RR.buck[0], warn: 0, leapAt: -1, gripWin: 0, grips: 0, jolts: 0, q: 0, n: 0, jPrev: false, last: "" };
@@ -34,8 +34,8 @@ function rodeoStart(h) { const RR = RODEO_ROUNDS[h.round];
 function updateRodeo(dt) {
   const h = P.riding;
   updateCrowd(dt);
-  if (!G.rodeo) { if (h && h.bronco) rodeoStart(h); else if (!h) { const ar = rodeoArena(), d = ar ? Math.hypot(P.pos.x - (ar.x0 + ar.x1) / 2, P.pos.z - (ar.z0 + ar.z1) / 2) : 1e9; if (d < 80) setupRodeo();
-    if (d < 28 && !G.story.tipRodeo && G.bronco) { G.story.tipRodeo = true; tip(`🤠 The Cheyenne Rodeo is open to everyone! Walk up to ${G.bronco.name} in the chute and click to climb on. Stay on for 8 seconds: lean ← → against the tilt, and tap JUMP when he leaps.`); } } return; }
+  if (!G.rodeo) { if (h && h.bronco) rodeoStart(h); else if (!h) { const ar = rodeoArena(), d = ar ? Math.hypot(P.pos.x - (ar.x0 + ar.x1) / 2, P.pos.z - (ar.z0 + ar.z1) / 2) : 1e9; if (d < 160) setupRodeo();
+    if (d < 28 && !G.story.tipRodeo && G.bronco) { G.story.tipRodeo = true; tip(`🤠 The Cheyenne Rodeo is open to everyone! 🥉 Tornado the bronco, 🥈 Lightning the stallion and 🥇 El Diablo the bull are waiting. Click one to climb on and stay on for 8 seconds: lean ← → against the tilt, tap JUMP when it leaps.`); } } return; }
   const R = G.rodeo, RR = R.RR; if (!h || !h.bronco) { rodeoOver(false); return; }
   const I = G.input, jDown = I.jump && !R.jPrev; R.jPrev = I.jump;
   // ---- countdown in the chute
