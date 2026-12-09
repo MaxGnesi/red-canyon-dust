@@ -75,6 +75,101 @@ function scheduleFolkRock() {
   MUS.t += step * 8; MUS.bar++; if (MUS.ending && MUS.bar % 4 === 0) musicEnd(S.root, [0, 4, 7]); }
 
 // ---------- Sound effects ----------
+// ---------- Texas trail: modern country-rock mixed with classic western (fiddle, banjo, harmonica) ----------
+// Own little studio: compressor "glue", a room reverb, and a slapback echo for the twangy lead guitar.
+let TX = null;
+function texBus() { if (TX) return TX;
+  const comp = AC.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3; comp.attack.value = 0.008; comp.release.value = 0.2; const trim = AC.createGain(); trim.gain.value = 0.5; trim.connect(musicGain); comp.connect(trim);   // trim: sit level with the other styles
+  const verb = AC.createConvolver(), len = Math.floor(AC.sampleRate * 1.7), ir = AC.createBuffer(2, len, AC.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+  verb.buffer = ir; const vg = AC.createGain(); vg.gain.value = 0.5; verb.connect(vg); vg.connect(trim);
+  const slap = AC.createDelay(0.5), fb = AC.createGain(), sg = AC.createGain(); slap.delayTime.value = 0.118; fb.gain.value = 0.22; sg.gain.value = 0.4; slap.connect(fb); fb.connect(slap); slap.connect(sg); sg.connect(comp);
+  const shaper = AC.createWaveShaper(), cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cv[i] = Math.tanh(x * 4); } shaper.curve = cv;
+  return TX = { comp, verb, slap, cv }; }
+function txOut(node, wet = 0.2, slap = false) { const T = texBus(); node.connect(T.comp); const s = AC.createGain(); s.gain.value = wet; node.connect(s); s.connect(T.verb); if (slap) node.connect(T.slap); }
+function txOsc(type, f, t, end) { const o = AC.createOscillator(); o.type = type; o.frequency.value = f; o.start(t); o.stop(end); return o; }
+function txNoise(t, end) { const s = AC.createBufferSource(); s.buffer = noiseBuf; s.start(t, Math.random() * 0.5); s.stop(end); return s; }
+function txFilt(type, f, q = 0.7) { const b = AC.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }
+function txEnv(t, a, vol, hold, rel) { const g = AC.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + a); if (hold > 0) g.gain.setValueAtTime(vol, t + a + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + a + Math.max(0, hold) + rel); return g; }
+// twangy electric lead (Telecaster-ish): bright pick, closing tone, country bends on long notes, slapback echo
+function twang(f, when, dur, vol = 0.05) { if (!AC || !G.sound) return; const t = AC.currentTime + when, end = t + dur + 0.4;
+  const o1 = txOsc("square", f, t, end), o2 = txOsc("sawtooth", f * 1.003, t, end), hp = txFilt("highpass", 260), lp = txFilt("lowpass", Math.min(7000, f * 10), 2.5), g = txEnv(t, 0.003, vol, dur * 0.5, dur * 0.5 + 0.3);
+  if (dur > 0.35 && Math.random() < 0.5) for (const o of [o1, o2]) { const f0 = o.frequency.value; o.frequency.setValueAtTime(f0 * 0.944, t); o.frequency.exponentialRampToValueAtTime(f0, t + 0.09); }
+  lp.frequency.setValueAtTime(Math.min(7000, f * 10), t); lp.frequency.exponentialRampToValueAtTime(Math.max(1100, f * 2.6), t + 0.3);
+  o1.connect(hp); o2.connect(hp); hp.connect(lp); lp.connect(g); txOut(g, 0.18, true); }
+// fiddle: two bowed saws, vibrato that blooms after the attack, a woody body resonance
+function fiddle(f, when, dur, vol = 0.03) { if (!AC || !G.sound) return; const t = AC.currentTime + when, end = t + dur + 0.3;
+  const o1 = txOsc("sawtooth", f * 0.998, t, end), o2 = txOsc("sawtooth", f * 1.003, t, end), lfo = txOsc("sine", 5.8, t, end), lg = AC.createGain();
+  lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.009, t + Math.min(0.3, dur * 0.6)); lfo.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency);
+  const body = txFilt("peaking", 1300, 1.2); body.gain.value = 6; const lp = txFilt("lowpass", 3800), g = txEnv(t, 0.06, vol, dur * 0.75, dur * 0.25 + 0.15);
+  o1.connect(body); o2.connect(body); body.connect(lp); lp.connect(g); txOut(g, 0.35); }
+// banjo: a quick, plinky pluck
+function banjo(f, when, vol = 0.03) { if (!AC || !G.sound) return; const t = AC.currentTime + when, end = t + 0.5;
+  const o1 = txOsc("square", f, t, end), o2 = txOsc("triangle", f * 2.002, t, end), lp = txFilt("lowpass", 7000, 1.5), g = txEnv(t, 0.002, vol, 0, 0.38);
+  lp.frequency.setValueAtTime(7000, t); lp.frequency.exponentialRampToValueAtTime(1400, t + 0.18); o1.connect(lp); o2.connect(lp); lp.connect(g); txOut(g, 0.2); }
+// electric bass: round and punchy
+function ebass(f, when, dur, vol = 0.12) { if (!AC || !G.sound) return; const t = AC.currentTime + when, end = t + dur + 0.2;
+  const o1 = txOsc("triangle", f, t, end), o2 = txOsc("square", f, t, end), lp = txFilt("lowpass", 650, 1.2), m = AC.createGain(), g = txEnv(t, 0.006, vol, dur * 0.6, dur * 0.4 + 0.08);
+  m.gain.value = 0.35; o1.connect(lp); o2.connect(m); m.connect(lp); lp.connect(g); txOut(g, 0.03); }
+// overdriven rhythm guitar: palm-muted chugs or big open power chords
+function chug(freqs, when, dur, vol = 0.03, mute = true) { if (!AC || !G.sound) return; const T = texBus(), t = AC.currentTime + when, end = t + dur + 0.3;
+  const sh = AC.createWaveShaper(); sh.curve = T.cv; const pre = AC.createGain(); pre.gain.value = 0.6; const lp = txFilt("lowpass", mute ? 900 : 2600, 0.8), g = txEnv(t, 0.004, vol, mute ? 0 : dur * 0.7, mute ? 0.11 : dur * 0.3 + 0.2);
+  for (const f of freqs) { const o = txOsc("sawtooth", f, t, end), o2 = txOsc("sawtooth", f * 1.006, t, end); o.connect(pre); o2.connect(pre); }
+  pre.connect(sh); sh.connect(lp); lp.connect(g); txOut(g, mute ? 0.05 : 0.2); }
+// strings pad for the "big sky adventure" lift
+function strings(f, when, dur, vol = 0.012) { if (!AC || !G.sound) return; const t = AC.currentTime + when, end = t + dur + 0.9;
+  const lp = txFilt("lowpass", 1700), g = txEnv(t, Math.min(0.6, dur * 0.4), vol, dur * 0.5, 0.8); for (const d of [0.993, 1, 1.008]) txOsc("sawtooth", f * d, t, end).connect(lp); lp.connect(g); txOut(g, 0.6); }
+// drums
+function kickT(when, v = 1) { if (!AC || !G.sound) return; const t = AC.currentTime + when, o = txOsc("sine", 160, t, t + 0.35), g = txEnv(t, 0.002, 0.5 * v, 0.02, 0.28);
+  o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.12); o.connect(g); txOut(g, 0.02);
+  const n = txNoise(t, t + 0.03), hp = txFilt("highpass", 2500), gn = txEnv(t, 0.001, 0.08 * v, 0, 0.015); n.connect(hp); hp.connect(gn); txOut(gn, 0); }
+function snareT(when, v = 1) { if (!AC || !G.sound) return; const t = AC.currentTime + when, n = txNoise(t, t + 0.25), bp = txFilt("bandpass", 1900, 0.6), g = txEnv(t, 0.002, 0.22 * v, 0, 0.17);
+  n.connect(bp); bp.connect(g); txOut(g, 0.3); const o = txOsc("triangle", 200, t, t + 0.12), go = txEnv(t, 0.002, 0.12 * v, 0, 0.08); o.frequency.exponentialRampToValueAtTime(150, t + 0.08); o.connect(go); txOut(go, 0.1); }
+function hatT(when, v = 1, open = false) { if (!AC || !G.sound) return; const t = AC.currentTime + when, n = txNoise(t, t + 0.3), hp = txFilt("highpass", 8000), g = txEnv(t, 0.001, 0.07 * v, 0, open ? 0.2 : 0.04); n.connect(hp); hp.connect(g); txOut(g, 0.05); }
+function tom(when, f = 110, v = 1) { if (!AC || !G.sound) return; const t = AC.currentTime + when, o = txOsc("sine", f, t, t + 0.4), g = txEnv(t, 0.003, 0.3 * v, 0, 0.3); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.25); o.connect(g); txOut(g, 0.25); }
+function crash(when, v = 1) { if (!AC || !G.sound) return; const t = AC.currentTime + when, n = txNoise(t, t + 1.8), hp = txFilt("highpass", 4500), g = txEnv(t, 0.002, 0.09 * v, 0, 1.5); n.connect(hp); hp.connect(g); txOut(g, 0.35); }
+// two original songs: [verse melody for the fiddle, chorus hook for the electric guitar] — [semitone, beats], 32 beats each
+const TEXAS = { root: 164.81, bpm: 112,
+  verse: [[0, 4, 7], [5, 9, 12], [0, 4, 7], [7, 11, 14]], chorus: [[5, 9, 12], [0, 4, 7], [7, 11, 14], [9, 12, 16]],
+  epicVerse: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]], epicChorus: [[9, 12, 16], [5, 9, 12], [0, 4, 7], [7, 11, 14]],
+  tunes: [
+    [[[7, 1], [9, .5], [7, .5], [4, 1], [2, 1], [0, 2], [4, 1], [7, 1], [9, 1], [12, 1], [9, 1], [7, 1], [4, 3], [2, 1], [4, 1], [7, .5], [9, .5], [12, 1], [14, 1], [12, 2], [9, 1], [7, 1], [9, 1], [7, 1], [4, 1], [2, 1], [0, 4]],
+     [[12, .5], [14, .5], [16, 1], [14, .5], [12, .5], [9, 1], [12, 2], [9, 1], [7, 1], [7, .5], [9, .5], [12, 1], [9, .5], [7, .5], [4, 1], [7, 3], [0, 1], [12, .5], [14, .5], [16, 1], [19, 1], [16, 1], [14, 2], [12, 1], [9, 1], [12, 1], [9, 1], [7, .5], [4, .5], [2, 1], [0, 4]]],
+    [[[0, 1], [2, 1], [4, 1], [7, 1], [9, 2], [7, 2], [4, 1], [7, 1], [4, 1], [2, 1], [0, 4], [9, 1], [7, 1], [9, 1], [12, 1], [14, 2], [12, 2], [9, 1], [7, 1], [4, 1], [2, 1], [4, 4]],
+     [[7, 1], [12, 1], [12, .5], [11, .5], [12, 1], [14, 1], [12, 1], [9, 2], [7, 1], [9, 1], [12, 1], [9, 1], [7, 4], [5, 1], [9, 1], [12, 1], [14, 1], [16, 2], [14, 1], [12, 1], [14, 1], [12, 1], [9, 1], [7, 1], [12, 4]]],
+    // "big adventure": pop-movie chords, brass + strings hook, galloping toms (what kids know from adventure films)
+    [[[0, 1.5], [7, .5], [7, 1], [9, 1], [7, 2], [4, 2], [5, 1.5], [4, .5], [2, 1], [4, 1], [7, 4], [0, 1.5], [7, .5], [7, 1], [12, 1], [11, 2], [9, 2], [7, 1], [9, 1], [11, 1], [12, 1], [14, 4]],
+     [[9, 1], [12, 1], [16, 2], [14, 1], [12, 1], [9, 2], [12, 1.5], [14, .5], [16, 1], [19, 1], [19, 4], [16, 1], [14, 1], [12, 2], [14, 1], [16, 1], [17, 2], [16, 1.5], [14, .5], [12, 1], [11, 1], [14, 4]], { epic: true }]],
+  licks: [[[7, 1], [9, .5], [7, .5], [4, 2]], [[12, 1.5], [9, .5], [7, 1], [4, 1]], [[4, .5], [7, .5], [9, 1], [7, 2]], [[2, 1], [4, 1], [0, 2]]] };
+const ROLL = [0, 1, 3, 0, 2, 3, 1, 3];                                                                    // a forward banjo roll over 4 chord tones
+function scheduleTexas() {
+  const TT = MUS.texTune || TEXAS.tunes[0], epic = !!(TT[2] && TT[2].epic);
+  const root = TEXAS.root * Math.pow(2, (MUS.key || 0) / 12), step = 60 / (TEXAS.bpm * (epic ? 1.1 : 1) * (MUS.bpmK || 1)) / 2, beat = step * 2, w = MUS.t - AC.currentTime, bar = MUS.bar % 32, soft = G.night ? 0.65 : 1;
+  const sec = bar < 4 ? "intro" : bar < 12 ? "verse" : bar < 20 ? "chorus" : bar < 24 ? "break" : "chorus2", chorus = sec === "chorus" || sec === "chorus2";
+  const ch = (chorus ? (epic ? TEXAS.epicChorus : TEXAS.chorus) : (epic ? TEXAS.epicVerse : TEXAS.verse))[bar % 4], R = semi(root, ch[0]), tones = [ch[0] + 12, ch[1] + 12, ch[2] + 12, ch[0] + 24];
+  if (bar === 4 || bar === 12 || bar === 24) { MUS.themeB = 0; MUS.themeI = 0; }
+  if (bar % 4 === 0 && (chorus || sec === "intro")) for (const n of ch) strings(semi(root, n + 12), w, beat * 4, (sec === "intro" ? 0.009 : 0.011) * soft);
+  for (let i = 0; i < 8; i++) { const t = w + i * step;
+    if (i === 0 && (bar === 4 || bar === 12 || bar === 24 || (chorus && bar % 4 === 0))) crash(t, soft);
+    if (sec === "intro") { if (bar === 3 && i >= 2) snareT(t, (0.25 + i * 0.09) * soft); if (bar >= 2) hatT(t, 0.4 * soft); }
+    else if (sec === "break") { if (i === 0 || i === 4) kickT(t, 0.75 * soft); hatT(t, (i % 2 ? 0.25 : 0.4) * soft); if (bar === 23 && i >= 4) snareT(t, (0.4 + (i - 4) * 0.15) * soft); }
+    else { if (i === 0 || i === 4 || (chorus && i === 3)) kickT(t, soft); if (i === 2 || i === 6) snareT(t, (chorus ? 1 : 0.8) * soft);
+      hatT(t, (i % 2 ? 0.28 : 0.45) * soft, chorus && i === 7); if (epic && chorus && (i === 5 || i === 7)) tom(t, i === 5 ? 130 : 98, 0.9 * soft); if (sec === "verse" && i % 2) hatT(t + step / 2, 0.15 * soft); }
+    if (sec !== "intro") { if (i === 0) ebass(semi(root / 4, ch[0]), t, step * 1.8, 0.13 * soft); if (i === 4) ebass(semi(root / 4, ch[0] + 7), t, step * 1.8, 0.12 * soft);
+      if (i === 6) ebass(semi(root / 4, ch[0] + (bar % 2 ? 9 : 4)), t, step * 0.9, 0.1 * soft); }
+    if (sec === "verse") chug([R / 2, semi(R / 2, 7)], t, step * 0.9, (i % 2 ? 0.018 : 0.026) * soft, true);
+    if (chorus && (i === 0 || i === 3 || i === 6)) chug([R / 2, semi(R / 2, 7), R], t, step * (i === 6 ? 2 : 3) * 0.95, 0.024 * soft, false);
+    if (sec === "intro" || sec === "break") for (const j of [0, 1]) banjo(semi(root, tones[ROLL[(i * 2 + j) % 8]]), t + j * step / 2, (j ? 0.022 : 0.03) * soft); }
+  const [VA, HB] = TT;
+  if (sec === "verse" || chorus) { const TH = sec === "verse" ? VA : HB; let b = MUS.themeB || 0, i = MUS.themeI || 0;
+    while (b < 4) { const [n, len] = TH[i % TH.length], f = semi(root * 2, n);
+      if (sec === "verse") fiddle(f, w + b * beat, beat * len * 0.95, 0.032 * soft);
+      else if (epic) { brass(f / 2, w + b * beat, beat * len * 0.95, 0.045 * soft); strings(f, w + b * beat, beat * len * 0.95, 0.008 * soft); }
+      else { twang(f, w + b * beat, beat * len * 0.9, 0.04 * soft); if (sec === "chorus2") fiddle(f / 2, w + b * beat, beat * len * 0.95, 0.018 * soft); }
+      b += len; i++; } MUS.themeB = b - 4; MUS.themeI = i; }
+  if (sec === "break" && bar < 23) { let b = 0; for (const [n, len] of TEXAS.licks[(bar - 20) % 4]) { harmonica(semi(root, n), w + b * beat, beat * len * 0.95, 0.035 * soft, musicGain, len >= 1); b += len; } }
+  MUS.t += step * 8; MUS.bar++; if (MUS.ending && MUS.bar % 4 === 0) musicEnd(root, [0, 4, 7]); }
+
 const SFX = {
   dig: () => noiseBurst(0.08, 0.12, 700 + Math.random() * 400, 0, 2),
   breakBlock: () => { noiseBurst(0.18, 0.2, 500, 0, 1); tone("square", 180, 90, 0.08, 0.04); },
@@ -199,8 +294,10 @@ function startSession(mood, now) {
   const pick = a => a[Math.floor(Math.random() * a.length)];                                     // every piece: its own chords, key, tempo and melody
   MUS.prog = PROGS[mood] ? pick(PROGS[mood]) : null; MUS.key = mood === "action" ? 0 : pick([-3, -2, 0, 0, 2, 3]); MUS.bpmK = mood === "action" ? 1 : 0.9 + Math.random() * 0.2;
   MUS.voice = G.night ? pick(["harmonica", "harmonica", "harmonica", "whistle"]) : pick(["whistle", "whistle", "harmonica", "harmonica", "trumpet"]);
-  MUS.style = (mood === "canyon" || mood === "bigsky" || mood === "modern") && !G.night && Math.random() < 0.25 ? "folkrock" : null;   // now and then: a folk-rock trail song
-  if (MUS.style) { MUS.prog = pick(FOLKROCK.progs); MUS.folkTune = pick(FOLKROCK.tunes); MUS.voice = pick(["harmonica", "harmonica", "whistle"]); MUS.key = pick([-2, 0, 0, 2]); }
+  const rs = Math.random(), trail = mood === "canyon" || mood === "bigsky" || mood === "modern";             // the band: Texas trail (modern country-rock) is the main daytime sound
+  MUS.style = trail && !G.night ? (rs < 0.5 ? "texas" : rs < 0.65 ? "folkrock" : null) : trail && rs < 0.2 ? "texas" : null;
+  if (MUS.style === "texas") { MUS.texTune = pick(TEXAS.tunes); MUS.key = pick([0, 0, 3, -2]); MUS.bpmK = 0.95 + Math.random() * 0.1; }
+  if (MUS.style === "folkrock") { MUS.prog = pick(FOLKROCK.progs); MUS.folkTune = pick(FOLKROCK.tunes); MUS.voice = pick(["harmonica", "harmonica", "whistle"]); MUS.key = pick([-2, 0, 0, 2]); }
   MUS.theme = pick(CANYON_THEMES()); MUS.themeB = MUS.themeI = 0;
   MUS.pure = false; if (!MUS.firstDone && mood === "canyon") { MUS.firstDone = true; MUS.pure = true; MUS.style = null; MUS.prog = KEYS.canyon.prog; MUS.key = 0; MUS.bpmK = 1; MUS.theme = MESA_THEME; MUS.voice = "whistle"; } // the game always opens with the original theme
   MUS.tex = "full"; MUS.t = now + 0.1; MUS.bar = 0; MUS.note = 0;   // (this reset used to sit inside the comment above and never ran)
@@ -239,6 +336,7 @@ function musicArc(b, n) { const intro = Math.max(1, Math.round(n * 0.17)), groov
   if (b < intro) return "sparse"; if (b < groove) return "full"; if (b < rest) return b === rest - 1 && rest - groove > 1 ? "breath" : (b - groove) % 2 ? "sparse" : "solo"; return "full"; }
 function scheduleBar() {
   if (MUS.style === "folkrock") return scheduleFolkRock();
+  if (MUS.style === "texas") return scheduleTexas();
   const mood = MUS.mood, K = KEYS[mood] || KEYS.canyon, S = { ...K, root: K.root * Math.pow(2, (MUS.key || 0) / 12), bpm: K.bpm * (MUS.bpmK || 1) }, step = 60 / S.bpm / 2,
     chord = (MUS.prog || S.prog)[MUS.bar % 4], w = MUS.t - AC.currentTime, night = G.night, soft = night ? 0.6 : 1;
   // every piece has an arc, in 4-bar blocks: intro (sparse) -> main groove (full) -> breather (melody alone, then sparse, then a breath) -> finale (full)
