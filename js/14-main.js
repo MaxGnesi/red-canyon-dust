@@ -347,8 +347,8 @@ function selfTest() { memReport("start");
     } finally { G.story = JSON.parse(keep); G.night = n0; }
     if (!out[0] || out[1] !== "Wild mustang" || out[3] > 0) throw new Error(JSON.stringify(out)); return out; });
   step("food heals", () => { const h0 = P.hp, it0 = JSON.stringify(G.items), g0 = G.gold; P.hp = 2; G.items["can of beans"] = 1; G.items["apple pie"] = 1; G.items["prickly pear candy"] = 1;
-    eatBest(); const a = P.hp; P.hp = P.maxHp - 1; eatBest(); const b = P.hp, left = Object.keys(FOODS).filter(n => G.items[n] > 0); G.gold = 10; openBoard(BOARDS.find(x => x.town === "santafe")); panelCb("food", "beef jerky"); closePanel();
-    const jerky = G.items["beef jerky"] || 0; P.hp = h0; G.items = JSON.parse(it0); G.gold = g0;
+    eatBest(); const a = P.hp; P.hp = P.maxHp - 1; eatBest(); const b = P.hp, left = Object.keys(FOODS).filter(n => G.items[n] > 0); G.gold = 10; const j0 = G.items["beef jerky"] || 0; openBoard(BOARDS.find(x => x.town === "santafe")); panelCb("food", "beef jerky"); closePanel();
+    const jerky = (G.items["beef jerky"] || 0) - j0;   // count only what we bought (a barrel earlier may already have given jerky) P.hp = h0; G.items = JSON.parse(it0); G.gold = g0;
     if (a !== P.maxHp || b !== P.maxHp || jerky !== 1) throw new Error([a, b, left, jerky].join()); return [a, b, left.join("+"), jerky]; });
   step("people indoors", () => { const t = TOWNS.find(t => t.key === "tombstone"); if (P.riding) dismount(); P.pos.set(t.cx, t.L + 1, t.cz); streamChunks(P.pos.x, P.pos.z, 3000); indoorT = 0; updateIndoorFolk(2);
     const rooms = [...ROOMS.values()].filter(r => Math.hypot((r.x0 + r.x1) / 2 - t.cx, (r.z0 + r.z1) / 2 - t.cz) < 50), shops = rooms.filter(r => roomKind(r)), staffed = shops.filter(r => r.folk && r.folk.length).length;
