@@ -165,12 +165,18 @@ function whistle() {
   if (P.riding === h) return; if (h.stolen) { tip(`🎶 ${h.name} doesn't come... Follow the glowing hoofprints!`); return; }
   h.tied = null; h.penned = null;
   const d = Math.hypot(h.pos.x - P.pos.x, h.pos.z - P.pos.z);
-  if (d > 70) { // far away: it arrives from just out of sight behind you
-    const a = P.yaw + (Math.random() - 0.5) * 0.8, x = clamp(P.pos.x + Math.sin(a) * 30, 2, WX - 2), z = clamp(P.pos.z + Math.cos(a) * 30, 2, WZ - 2);
-    h.pos.set(x, surfaceY(Math.floor(x), Math.floor(z)), z); }
-  h.callT = 20; setTimeout(SFX.neigh, 500); toast(`🎶 ${h.name} heard you and is on the way!`); }
+  if (d > 70) horseArrive(h, 30); // far away: it arrives from just out of sight behind you
+  h.callT = 20; h.callBest = 1e9; h.stuckT = 0; setTimeout(SFX.neigh, 500); toast(`🎶 ${h.name} heard you and is on the way!`); }
+// put a called horse on open ground r blocks behind you (never on a roof or inside a wall)
+function horseArrive(h, r) {
+  for (let i = 0; i < 40; i++) {
+    const rr = Math.max(3, r - Math.floor(i / 8) * 3), a = P.yaw + ((i % 8) - 3.5) * 0.35, x = clamp(P.pos.x + Math.sin(a) * rr, 2, WX - 2), z = clamp(P.pos.z + Math.cos(a) * rr, 2, WZ - 2), y = surfaceY(Math.floor(x), Math.floor(z));
+    if (Math.abs(y - P.pos.y) <= 2.5 && !get(Math.floor(x), y + 1, Math.floor(z)) && !get(Math.floor(x), y + 2, Math.floor(z))) { h.pos.set(x, y, z); h.vel.set(0, 0, 0); return true; } }
+  h.pos.set(P.pos.x + Math.sin(P.yaw) * 2, P.pos.y, P.pos.z + Math.cos(P.yaw) * 2); h.vel.set(0, 0, 0); return false; }
 // called from the animal AI for an unridden horse that was whistled for
 function horseComeToPlayer(h, dt) {
   const dx = P.pos.x - h.pos.x, dz = P.pos.z - h.pos.z, d = Math.hypot(dx, dz);
   if (d < 3) { h.callT = 0; h.walk = 0; h.home = [h.pos.x, h.pos.z]; return; }
+  // stuck behind a house, fence or cliff (no progress for 2 s)? it trots round out of sight and appears behind you
+  if (d < h.callBest - 1) { h.callBest = d; h.stuckT = 0; } else if ((h.stuckT += dt) > 2) { horseArrive(h, Math.min(14, d)); h.callBest = 1e9; h.stuckT = 0; }
   h.yaw = Math.atan2(-dx, -dz); h.walk = d > 12 ? 12 : 5; h.callT -= dt; }
