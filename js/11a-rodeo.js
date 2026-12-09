@@ -1,7 +1,7 @@
 "use strict";
 // 11a-rodeo.js — Cheyenne's rodeo: a physics balance game in three rounds
 // (bronco "Tornado" → stallion "Lightning" → championship bull "El Diablo").
-// The animal shoves your weight left and right; lean against it (A/D, stick) to stay in the green.
+// The animal shoves your weight left and right; lean against it (A/D or ← →, stick) to stay in the green.
 // When it snorts and rears, tap JUMP as it leaps to grip the saddle horn. Survive 8 seconds.
 
 const RODEO_ROUNDS = [
@@ -48,7 +48,7 @@ function updateRodeo(dt) {
   // ---- countdown in the chute
   if (R.phase === "count") { R.cd -= dt; h.vel.x = h.vel.z = 0; const n = Math.ceil(R.cd - 0.6), s = n > 0 ? String(n) : "OPEN THE CHUTE!";
     if (s !== R.last) { R.last = s; n > 0 ? tone("sine", 880, 880, 0.15, 0.06) : (bell(523, 0, 0.06), SFX.cheer()); }
-    rodeoHud(`<div style="font-size:64px">${s}</div>${RR.medal} ${RR.name}`); if (R.cd <= 0) { R.phase = "ride"; SFX.neigh(); } return; }
+    rodeoHud(`<div style="font-size:64px">${s}</div>${RR.medal} ${RR.name}<div style="font-size:18px;margin-top:6px">${G.touch ? "Lean: joystick ◀ ▶ against the tilt · Grip: JUMP button when it leaps" : "Lean: A / D or ← → against the tilt · Grip: SPACE when it leaps"}</div>`); if (R.cd <= 0) { R.phase = "ride"; SFX.neigh(); } return; }
   // ---- the ride
   R.t += dt;
   // the animal shoves your weight: alternating sides, sometimes a snap reversal or a head-fake
@@ -79,7 +79,7 @@ function updateRodeo(dt) {
   // style: how close to dead-centre you stay
   R.q += Math.pow(Math.max(0, 1 - Math.abs(R.b)), 1.4) * dt; R.n += dt;
   if (Math.abs(R.b) >= 1) { rodeoOver(false); return; }
-  rodeoHud(rodeoMeter(R) + `<div class="rbar"><i style="width:${Math.min(100, R.t / 8 * 100)}%"></i></div><div style="font-size:16px">${RR.medal} ${RR.name} · ${R.t.toFixed(1)} s ${R.warn ? "· ❗ <b>BUCK! tap JUMP as it leaps</b>" : ""}</div>`);
+  rodeoHud(rodeoMeter(R) + `<div class="rbar"><i style="width:${Math.min(100, R.t / 8 * 100)}%"></i></div><div style="font-size:16px">${RR.medal} ${RR.name} · ${R.t.toFixed(1)} s ${R.warn ? `· ❗ <b>BUCK! tap ${G.touch ? "JUMP" : "SPACE"} as it leaps</b>` : ""}</div>`);
   if (R.t >= 8) rodeoOver(true); }
 
 // curved green/yellow/red meter with a needle

@@ -468,7 +468,8 @@ function pollPad(dt) {
 function readInput(dt) {
   const I = G.input, k = c => keys[c] ? 1 : 0;
   I.fwd = k("KeyW") + k("ArrowUp") - k("KeyS") - k("ArrowDown"); I.strafe = k("KeyD") - k("KeyA");
-  if (k("ArrowLeft")) P.yaw += dt * 2.2; if (k("ArrowRight")) P.yaw -= dt * 2.2;
+  if (G.rodeo) I.strafe = clamp(I.strafe + k("ArrowRight") - k("ArrowLeft"), -1, 1);       // on the bronco ← → lean too (the tips say "lean ← →")
+  else { if (k("ArrowLeft")) P.yaw += dt * 2.2; if (k("ArrowRight")) P.yaw -= dt * 2.2; }
   I.jump = !!keys.Space || !!I.tjump; I.duck = !!(keys.ShiftLeft || keys.ShiftRight || I.tduck); I.run = !!(keys.ControlLeft || G.runToggle);
   if (G.touch && touch.move) { I.fwd = -touch.my; I.strafe = touch.mx; I.run = Math.hypot(touch.mx, touch.my) > 1.15; }
   const pad = pollPad(dt); if (pad) { if (pad.fwd || pad.strafe) { I.fwd = pad.fwd; I.strafe = pad.strafe; } I.jump = I.jump || pad.jump; I.duck = I.duck || pad.duck; I.run = I.run || G.padRun; }
