@@ -374,6 +374,7 @@ addEventListener("keydown", e => {
   if (e.code === "KeyE") openInventory();
   if (e.code === "KeyM") toggleMap();
   if (e.code === "KeyR") whistle();
+  if (e.code === "KeyT") rodeoGo();
   if (e.code === "KeyV") toggleView();
   if (e.code === "KeyF") readInfo();
   if (e.code === "KeyB") { G.music = !G.music; toast(G.music ? "🎵 Music on" : "🔇 Music off"); }

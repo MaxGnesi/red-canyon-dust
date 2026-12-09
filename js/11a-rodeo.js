@@ -26,6 +26,12 @@ function setupRodeo() { const ar = rodeoArena(); if (!ar) return; G.rodeoHerd = 
     h.keep = true; h.penned = ar; h.bronco = true; h.round = k; h.name = RR.name; G.rodeoHerd[k] = h; }
   G.bronco = G.rodeoHerd[rodeoRound()]; }
 
+// the "🤠 Ride the rodeo!" button near the arena: one click / tap / T puts you on the next unbeaten animal
+let rodeoGoTxt = "";
+function rodeoGoButton(on) { const el = $("rodeoGo"); if (!on) { if (el.style.display !== "none") el.style.display = "none"; return; }
+  const RR = RODEO_ROUNDS[G.bronco.round], t = `🤠 Ride the rodeo!${G.touch ? "" : " [T]"}<br><small>next: ${RR.medal} ${RR.name} the ${RR.what}</small>`;
+  if (t !== rodeoGoTxt) { rodeoGoTxt = t; el.innerHTML = t; } el.style.display = "block"; }
+function rodeoGo() { if (P.riding || G.rodeo || G.uiOpen || $("rodeoGo").style.display !== "block") return; setupRodeo(); if (G.bronco) { mount(G.bronco); rodeoGoButton(false); } }
 function rodeoStart(h) { const RR = RODEO_ROUNDS[h.round];
   G.rodeo = { RR, k: h.round, phase: "count", cd: 3.6, t: 0, b: 0, v: 0, push: 0, pushT: 0.8, fake: 0, buckT: RR.buck[0], warn: 0, leapAt: -1, gripWin: 0, grips: 0, jolts: 0, q: 0, n: 0, jPrev: false, last: "" };
   h.trust = 0; h.yaw = -Math.PI / 2; h.vel.set(0, 0, 0); P.yaw = h.yaw; P.pitch = -0.2; G.rodeoView = G.view; G.view = 3; tip(`${RR.medal} ${RR.intro}`); }
@@ -33,8 +39,9 @@ function rodeoStart(h) { const RR = RODEO_ROUNDS[h.round];
 
 function updateRodeo(dt) {
   const h = P.riding;
-  updateCrowd(dt);
+  updateCrowd(dt); rodeoGoButton(false);
   if (!G.rodeo) { if (h && h.bronco) rodeoStart(h); else if (!h) { const ar = rodeoArena(), d = ar ? Math.hypot(P.pos.x - (ar.x0 + ar.x1) / 2, P.pos.z - (ar.z0 + ar.z1) / 2) : 1e9; if (d < 160) setupRodeo();
+    rodeoGoButton(d < 28 && !!G.bronco && !G.uiOpen);
     if (d < 28 && !G.story.tipRodeo && G.bronco) { G.story.tipRodeo = true; tip(`🤠 The Cheyenne Rodeo is open to everyone! 🥉 Tornado the bronco, 🥈 Lightning the stallion and 🥇 El Diablo the bull are waiting. Click one to climb on and stay on for 8 seconds: lean ← → against the tilt, tap JUMP when it leaps.`); } } return; }
   const R = G.rodeo, RR = R.RR; if (!h || !h.bronco) { rodeoOver(false); return; }
   const I = G.input, jDown = I.jump && !R.jPrev; R.jPrev = I.jump;

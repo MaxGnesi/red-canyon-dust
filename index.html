@@ -51,6 +51,8 @@
   #pan .panbar { position: relative; height: 22px; margin: 8px 0; background: #6a4a2a; border: 2px solid #c8963e; border-radius: 11px; overflow: hidden; }
   #pan .panzone { position: absolute; top: 0; bottom: 0; background: #5cbf4a; }
   #pan .panneedle { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 6px #000; }
+  #rodeoGo { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); display: none; cursor: pointer; font-size: 24px; font-weight: bold; pointer-events: auto; animation: rgPulse 1.2s ease-in-out infinite; z-index: 5; }
+  #rodeoGo small { font-size: 16px; opacity: .9; } @keyframes rgPulse { 50% { transform: translateX(-50%) scale(1.07); } }
   #rodeo { position: absolute; left: 50%; top: 32%; transform: translateX(-50%); display: none; font-size: 34px; font-weight: bold; text-align: center; }
   .rbar { width: 260px; height: 12px; background: #3a2010; border-radius: 6px; margin: 8px auto; overflow: hidden; } .rbar i { display: block; height: 100%; background: var(--gold); } #wanted { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); display: none; font-size: 22px; font-weight: bold; color: #ffe27a; background: #6a1a10; border: 2px solid #e8b830; padding: 4px 14px; }
   #deadeye { position: absolute; inset: 0; display: none; pointer-events: none; background: radial-gradient(ellipse at center, rgba(255,200,120,0) 40%, rgba(120,60,10,0.55) 100%); mix-blend-mode: multiply; }
@@ -132,6 +134,7 @@
   <div id="held"></div>
   <div class="tag" id="prompt"></div>
   <div class="tag" id="rodeo"></div>
+  <div class="tag" id="rodeoGo" onclick="rodeoGo()"></div>
   <div class="tag" id="wanted"></div><div id="deadeye"></div>
   <div class="tag" id="pan"></div>
   <div id="hotbar"></div>
