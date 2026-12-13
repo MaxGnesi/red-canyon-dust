@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Red Canyon Dust — Inventory Icon Proposal</title>
+<style>
+  :root { --wood: rgba(52, 30, 16, .88); --gold: #ffd34a; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px;
+    font-family: Georgia, serif;
+    background: linear-gradient(180deg, #3a1f12 0%, #24120a 100%);
+    color: #fff4dc;
+    min-height: 100vh;
+  }
+  h1 { margin: 0 0 6px; color: #ffe29a; letter-spacing: 1px; }
+  p.sub { margin: 0 0 22px; opacity: .85; font-size: 15px; }
+  section {
+    background: rgba(243, 226, 191, 0.96);
+    color: #3a2210;
+    border: 5px solid #7a4a22;
+    border-radius: 14px;
+    padding: 18px 22px;
+    margin-bottom: 24px;
+    box-shadow: 0 8px 28px #0008;
+  }
+  h2 { margin: 0 0 10px; border-bottom: 2px dashed #b08850; padding-bottom: 4px; }
+  h3 { margin: 14px 0 8px; font-size: 15px; opacity: .85; }
+  .hotbar-wrap {
+    background: linear-gradient(180deg, #c9723c, #7a3e22);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: center;
+  }
+  .hotbar-label {
+    color: #fff4dc; font-size: 13px; text-transform: uppercase; letter-spacing: 1px;
+    text-shadow: 0 1px 2px #000; margin-bottom: 4px; text-align: center;
+  }
+  .hotbar { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+  .slot {
+    width: 50px; height: 50px; background: var(--wood); border: 2px solid #8a6030;
+    border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    position: relative; font-size: 26px; cursor: pointer;
+    transition: transform .12s;
+  }
+  .slot img { width: 34px; height: 34px; image-rendering: pixelated; }
+  .slot b {
+    position: absolute; right: 3px; bottom: 1px; font-size: 12px;
+    font-family: sans-serif; color: #fff4dc; text-shadow: 0 0 3px #000;
+  }
+  .slot.sel { border-color: var(--gold); box-shadow: 0 0 10px var(--gold); transform: translateY(-4px); }
+
+  .tool-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 10px;
+  }
+  .tool-card {
+    background: #ebdbb4; border: 2px solid #b08850; border-radius: 10px;
+    padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .tool-card .title { font-weight: bold; font-size: 15px; }
+  .tool-card .compare { display: flex; align-items: center; gap: 12px; }
+  .tool-card .zoom {
+    width: 64px; height: 64px; image-rendering: pixelated;
+    background: #341e10; border: 2px solid #8a6030; border-radius: 8px; padding: 6px;
+  }
+  .arrow { font-size: 18px; opacity: .6; font-family: sans-serif; }
+
+  .block-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 8px;
+  }
+  .block-card {
+    background: #ebdbb4; border: 2px solid #c8a870; border-radius: 8px;
+    padding: 8px; display: flex; align-items: center; gap: 8px;
+  }
+  .block-card.highlight { border-color: #b8421a; background: #f8e4c4; }
+  .block-card img { width: 32px; height: 32px; image-rendering: pixelated; flex: none; }
+  .block-card .meta { font-size: 12px; line-height: 1.25; }
+  .block-card .badge {
+    display: inline-block; font-size: 10px; font-family: sans-serif;
+    background: #b8421a; color: #fff; padding: 1px 5px; border-radius: 4px; margin-top: 2px;
+  }
+
+  .finds-grid {
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .find-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #7a3a1a; color: #fff4dc; border: 2px solid #c8963e;
+    border-radius: 8px; padding: 5px 10px; font-size: 14px;
+  }
+  .find-pill img { width: 22px; height: 22px; image-rendering: pixelated; }
+</style>
+</head>
+<body>
+  <h1>🏜️ Red Canyon Dust — Inventory Icon Proposal</h1>
+  <p class="sub">Non-destructive prototype (loads the live <code>01-config.js</code> &amp; <code>02-textures.js</code> without modifying any game files).</p>
+
+  <section>
+    <h2>1. Hotbar Comparison (Before vs. After)</h2>
+    <div class="hotbar-wrap">
+      <div>
+        <div class="hotbar-label">Current (System Emojis + Flat 2D Side Swatches)</div>
+        <div id="oldHotbar" class="hotbar"></div>
+      </div>
+      <div>
+        <div class="hotbar-label">Proposed (16×16 Western Pixel Art + Isometric 3D Cubes)</div>
+        <div id="newHotbar" class="hotbar"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Tool &amp; Gadget Icons (All 9)</h2>
+    <div id="toolGrid" class="tool-grid"></div>
+  </section>
+
+  <section>
+    <h2>3. Saddlebag "Finds" Icons (New)</h2>
+    <p style="margin-top:0;font-size:14px;">Previously plain text in the Saddlebag — now matched with 16×16 pixel-art icons:</p>
+    <div id="findsGrid" class="finds-grid"></div>
+  </section>
+
+  <section>
+    <h2>4. All Block Icons (Old 2D Flat → New Isometric 3D / Fixed 2D)</h2>
+    <p style="margin-top:0;font-size:14px;">Highlighted cards show blocks whose old icon showed the wrong face (e.g., Rails showing plain gravel, Geyser vent showing plain travertine).</p>
+    <div id="blockGrid" class="block-grid"></div>
+  </section>
+
+  <!-- Load existing game config & texture atlas read-only -->
+  <script src="../js/01-config.js"></script>
+  <script src="../js/02-textures.js"></script>
+  <!-- Load proposed icons -->
+  <script src="./inventory-icons.js"></script>
+  <script>
+    "use strict";
+    const OLD_TOOLS = {
+      pick: { icon: "⛏️", name: "Pickaxe" },
+      lasso: { icon: "🪢", name: "Lasso" },
+      rifle: { icon: "🎯", name: "Repeater rifle" },
+      spyglass: { icon: "🔭", name: "Spyglass" },
+      camp: { icon: "⛺", name: "Camp kit" },
+      pan: { icon: "🥘", name: "Gold pan" },
+      revolver: { icon: "🔫", name: "Pop-revolver" },
+      tnt: { icon: "🧨", name: "Cartoon TNT" },
+      smoke: { icon: "💨", name: "Smoke bomb" },
+    };
+
+    const SAMPLE_HOTBAR = [
+      "pick", "lasso", "rifle", "revolver", "pan", "tnt",
+      B.ADOBE, B.GRASS, B.RAIL_X, B.LANTERN, B.HAY, B.TNT
+    ];
+
+    function buildHotbar(el, useNew) {
+      el.innerHTML = "";
+      SAMPLE_HOTBAR.forEach((it, i) => {
+        const d = document.createElement("div");
+        d.className = "slot" + (i === 3 ? " sel" : "");
+        if (typeof it === "number") {
+          const src = useNew ? blockIcon3D(it, 48) : blockIcon(it, 32);
+          d.innerHTML = `<img src="${src}"><b>${i === 6 ? 64 : 16}</b>`;
+          d.title = BLOCK[it].name;
+        } else {
+          d.innerHTML = useNew
+            ? `<img src="${toolIcon(it, 32)}">${it === "tnt" ? "<b>3</b>" : ""}`
+            : `<span>${OLD_TOOLS[it].icon}</span>${it === "tnt" ? "<b>3</b>" : ""}`;
+          d.title = OLD_TOOLS[it].name;
+        }
+        el.appendChild(d);
+      });
+    }
+    buildHotbar(document.getElementById("oldHotbar"), false);
+    buildHotbar(document.getElementById("newHotbar"), true);
+
+    // 2. Tools comparison
+    const tg = document.getElementById("toolGrid");
+    for (const [k, t] of Object.entries(OLD_TOOLS)) {
+      const card = document.createElement("div");
+      card.className = "tool-card";
+      card.innerHTML = `
+        <div class="title">${t.name} <small style="opacity:.6">(${k})</small></div>
+        <div class="compare">
+          <div class="slot" title="Old emoji"><span>${t.icon}</span></div>
+          <span class="arrow">→</span>
+          <div class="slot" title="New 1x in slot"><img src="${toolIcon(k, 32)}"></div>
+          <img class="zoom" src="${toolIcon(k, 64)}" title="4x zoom">
+        </div>`;
+      tg.appendChild(card);
+    }
+
+    // 3. Finds preview
+    const SAMPLE_FINDS = [
+      "coyote pelt", "wolf pelt", "grizzly pelt", "bison hide", "cougar pelt",
+      "elk antler", "eagle feather", "fossil", "turquoise", "Montana sapphire",
+      "silver nugget", "red jasper", "moss agate",
+      "agave heart", "roasted agave", "bottle of tequila",
+      "prickly pear fruit", "prickly pear candy"
+    ];
+    const fg = document.getElementById("findsGrid");
+    for (const name of SAMPLE_FINDS) {
+      const p = document.createElement("div");
+      p.className = "find-pill";
+      p.innerHTML = `<img src="${findIcon(name, 32)}"><span>${name} ×2</span>`;
+      fg.appendChild(p);
+    }
+
+    // 4. All blocks comparison
+    const bg = document.getElementById("blockGrid");
+    const FIXED = new Set([B.RAIL_X, B.RAIL_Z, B.VENT, B.GRASS, B.PRAIRIE, B.SNOW, B.SANDSTONE, B.TNT, B.HAY]);
+    for (let id = 1; id < NBLOCKS; id++) {
+      if (!BLOCK[id]) continue;
+      const card = document.createElement("div");
+      const isHi = id === B.RAIL_X || id === B.RAIL_Z || id === B.VENT;
+      card.className = "block-card" + (isHi ? " highlight" : "");
+      card.innerHTML = `
+        <img src="${blockIcon(id, 32)}" title="Old 2D flat">
+        <span class="arrow">→</span>
+        <img src="${blockIcon3D(id, 48)}" title="New 3D / fixed">
+        <div class="meta">
+          <b>${BLOCK[id].name}</b>
+          ${isHi ? '<br><span class="badge">fixed face</span>' : ""}
+        </div>`;
+      bg.appendChild(card);
+    }
+  </script>
+</body>
+</html>
