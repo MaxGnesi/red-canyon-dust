@@ -134,6 +134,16 @@ function initTrack() {
     for (let k = 0; k < 400; k++) { const t = k / 400, t2 = t * t, t3 = t2 * t;
       const f = (a, b, c, d) => 0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
       raw.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]); } }
+  // bend the line around the towns: push spline points out of each town's building area so the train never runs
+  // through a house. The push is spread over ~30 blocks so the curve stays smooth. The story gaps (rockslide,
+  // burned trestle) are far from every town, so they don't move and saved repairs still line up.
+  const CLEAR = { santafe: 64, tombstone: 58, virginia: 68 }, M = raw.length;
+  for (const t of TOWNS) { const R = CLEAR[t.key]; if (!R) continue;
+    const need = raw.map(p => Math.max(0, R - Math.hypot(p[0] - t.cx, p[1] - t.cz))); if (!need.some(v => v > 0)) continue;
+    const W = 45, mx = new Float32Array(M), sm = new Float32Array(M);                        // ~15 blocks: moving max, then moving average
+    for (let i = 0; i < M; i++) { let m = 0; for (let k = -W; k <= W; k++) m = Math.max(m, need[(i + k + M) % M]); mx[i] = m; }
+    for (let i = 0; i < M; i++) { let s = 0; for (let k = -W; k <= W; k++) s += mx[(i + k + M) % M]; sm[i] = s / (2 * W + 1); }
+    for (let i = 0; i < M; i++) { if (!sm[i]) continue; const p = raw[i], d = Math.hypot(p[0] - t.cx, p[1] - t.cz) || 1; p[0] += (p[0] - t.cx) / d * sm[i]; p[1] += (p[1] - t.cz) / d * sm[i]; } }
   // resample by arc length every 0.5 blocks
   const S = []; let acc = 0; S.push({ x: raw[0][0], z: raw[0][1] });
   for (let i = 1; i <= raw.length; i++) { const a = raw[i - 1], b = raw[i % raw.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); acc += l;
@@ -163,8 +173,30 @@ function initTrack() {
       const c = TRACK.cells.get(k);
       if (!c) TRACK.cells.set(k, { x, z, y: s.y, kind, axisX, pillar: ao === 2 && i % 12 === 0 });
       else { if (kind > c.kind) { c.kind = kind; c.y = s.y; c.axisX = axisX; } if (ao === 2 && i % 12 === 0) c.pillar = true; } } }
+  buildStations();
   for (const c of TRACK.cells.values()) { const ck = (c.x >> 4) + (c.z >> 4) * NCX; if (!TRACK.byChunk.has(ck)) TRACK.byChunk.set(ck, []); TRACK.byChunk.get(ck).push(c); }
 }
+
+// ---------- Train stations: where the line passes closest to each town, a plank platform and a little station
+// house with a sign (Cheyenne has the big Union Pacific Depot already). The Gold Express stops at each one.
+function buildStations() { const S = TRACK.samples, N = S.length; TRACK.stations = [];
+  for (const t of TOWNS) { let bi = 0, bd = 1e9; for (let i = 0; i < N; i++) { const d = Math.hypot(S[i].x - t.cx, S[i].z - t.cz); if (d < bd) { bd = d; bi = i; } }
+    TRACK.stations.push({ town: t.key, i: bi }); if (t.key === "cheyenne") continue;
+    const s = S[bi], side = Math.sign(-s.dz * (t.cx - s.x) + s.dx * (t.cz - s.z)) || 1, nx = -s.dz * side, nz = s.dx * side, y = s.y;
+    const at = (a, o) => [Math.floor(s.x + s.dx * a + nx * o), Math.floor(s.z + s.dz * a + nz * o)];
+    const plat = new Map(), hut = new Map(), wall = new Set();
+    for (let a = -10; a <= 10; a += 0.5) for (let o = 3; o <= 5.5; o += 0.5) { const [x, z] = at(a, o); plat.set(x + "," + z, [x, z]); }
+    for (let a = -3.5; a <= 3.5; a += 0.5) for (let o = 6; o <= 10; o += 0.5) { const [x, z] = at(a, o); hut.set(x + "," + z, [x, z]); if (Math.abs(a) >= 3.25 || o <= 6.25 || o >= 9.75) wall.add(x + "," + z); }
+    const door = new Set(); for (let a = -0.75; a <= 0.75; a += 0.25) for (const o of [6, 6.25]) { const [x, z] = at(a, o); door.add(x + "," + z); }
+    const all = [...plat.values(), ...hut.values()], xs = all.map(p => p[0]), zs = all.map(p => p[1]);
+    addFeature(Math.min(...xs) - 1, Math.min(...zs) - 1, Math.max(...xs) + 1, Math.max(...zs) + 1, ctx => {
+      for (const [k, [x, z]] of plat) { if (hut.has(k)) continue; for (let yy = y - 3; yy <= y; yy++) ctx.set(x, yy, z, yy === y ? B.PLANKS : B.LOG); for (let yy = y + 1; yy <= y + 5; yy++) ctx.set(x, yy, z, 0); }
+      for (const [k, [x, z]] of hut) { for (let yy = y - 3; yy <= y; yy++) ctx.set(x, yy, z, B.PLANKS);
+        for (let yy = y + 1; yy <= y + 3; yy++) ctx.set(x, yy, z, wall.has(k) && !(door.has(k) && yy <= y + 2) ? (yy === y + 3 ? B.RED_PAINT : B.WHITEWASH) : 0);
+        ctx.set(x, y + 4, z, B.SHINGLE); }
+      for (const a of [-9, 9]) { const [x, z] = at(a, 5); ctx.set(x, y + 1, z, B.FENCE); ctx.set(x, y + 2, z, B.FENCE); ctx.set(x, y + 3, z, B.LANTERN); } });
+    const [sx, sz] = at(0, 5.6), face = Math.abs(nx) > Math.abs(nz) ? (nx > 0 ? "nx" : "px") : (nz > 0 ? "nz" : "pz");
+    addSign(sx + 0.5, y + 3.6, sz + 0.5, face, `${t.name.toUpperCase()} STATION`, 5.5, 0.8); } }
 
 // ---------- Features: towns and landmarks register builders that are clipped to each chunk ----------
 const FEATURES = []; // { x0, z0, x1, z1, build(ctx) }

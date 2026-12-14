@@ -21,7 +21,7 @@ function buildRockslide() {
       const c = TRACK.cells.get(k); if (!c || c.kind < 1) continue; (c.kind === 2 ? GAP1.rails : GAP1.bed).push(c); } }
   const R = 9, cx = Math.floor(GAP1.x), cz = Math.floor(GAP1.z), Y = GAP1.y;
   info(cx + 6, Y + 2, cz + 6, "Red Canyon rockslide", "A rockslide buried the railroad! Mine or blast the boulders off the track, then lay rails in the gaps.");
-  addFeature(cx - R, cz - R, cx + R, cz + R, ctx => {
+  addFeature(cx - R, cz - R, cx + R, cz + R, ctx => { if (G.act2.gap1) return;                 // already cleared in this save: plain track (the player's own edits still apply)
     for (let x = cx - R; x <= cx + R; x++) for (let z = cz - R; z <= cz + R; z++) {
       const d = Math.hypot(x - cx, z - cz) + (hash2(x, z, 31) - 0.5) * 2.2; if (d > R) continue;
       const tc = TRACK.cells.get(x + z * WX), base = tc && tc.kind >= 1 ? tc.y : Math.max(Y, ctx.h(x, z));

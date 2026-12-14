@@ -19,7 +19,7 @@ function buildTrestleGap() {
       const c = TRACK.cells.get(k); if (!c || c.kind < 1) continue; GAP2.cells.push(c); if (c.kind === 2) GAP2.rails.push(c); } }
   const cx = Math.floor(GAP2.x), cz = Math.floor(GAP2.z);
   info(cx + 4, GAP2.y + 2, cz + 4, "Burned trestle", "The Baron's cronies burned the middle of this bridge! Clear the charred timber, patch the deck with planks and lay rails.");
-  addFeature(cx - 12, cz - 12, cx + 12, cz + 12, ctx => {
+  addFeature(cx - 12, cz - 12, cx + 12, cz + 12, ctx => { if (G.act3.gap2) return;              // already rebuilt in this save: plain track
     for (const c of GAP2.cells) { const r = hash2(c.x, c.z, 41);
       ctx.set(c.x, c.y, c.z, c.kind === 2 ? 0 : r < 0.35 ? B.CHARRED : 0);                                            // burned deck: holes and charred planks
       for (let y = c.y - 1; y >= c.y - 3; y--) if (ctx.get(c.x, y, c.z) === B.LOG) ctx.set(c.x, y, c.z, B.CHARRED); } }); }
@@ -173,7 +173,12 @@ function updateTrain(dt) {
   if (typeof FIN !== "undefined" && FIN.on) { for (const m of TR.cars) m.visible = false; for (const e of TR.guards) { e.pos.y = -50; e.mesh.g.visible = false; } return; }
   const I = G.input, jDown = I.jump && !TR.jPrev; TR.jPrev = I.jump;
   const before = TR.cars.map((m, k) => carPose(k));
-  const sPrev = TR.s, rPrev = TR.sRear; TR.s += TRAIN_SPEED * dt * 2; if (TR.split) { TR.vRear = Math.max(0, TR.vRear - dt * 1.8); TR.sRear += TR.vRear * dt * 2; } else TR.sRear = TR.s;
+  const sPrev = TR.s, rPrev = TR.sRear;
+  // stop at every station for a few seconds, the cars lined up along the platform (not after the vault car is uncoupled)
+  if (TR.stopT > 0) TR.stopT -= dt;
+  else { TR.s += TRAIN_SPEED * dt * 2; const N = TRACK.samples.length, len = (TR.cars.length - 1) * CAR_SPACING;
+    if (!TR.split) for (const st of TRACK.stations || []) { const stopAt = st.i + len / 2, d = ((stopAt - TR.s) % N + N) % N;
+      if (d > N - TRAIN_SPEED * dt * 2 - 0.01 && TR.lastStop !== st.town) { TR.lastStop = st.town; TR.stopT = 5; TR.s = sPrev + ((stopAt - sPrev) % N + N) % N; if (typeof SFX.whistle === "function") SFX.whistle(); } } } if (TR.split) { TR.vRear = Math.max(0, TR.vRear - dt * 1.8); TR.sRear += TR.vRear * dt * 2; } else TR.sRear = TR.s;
   const poses = TR.cars.map((m, k) => carPose(k));
   const roll = [(TR.s - sPrev) * 0.5, (TR.sRear - rPrev) * 0.5];
   for (let k = 0; k < TR.cars.length; k++) { const m = TR.cars[k], c = poses[k], vis = Math.hypot(c.x - P.pos.x, c.z - P.pos.z) < 220; m.visible = vis;
