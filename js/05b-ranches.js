@@ -170,8 +170,13 @@ function ranchLasso(e) {
   if (b.bossKey === "hank" && b.state !== "dizzy") { SFX.twang(); say(b, "*CLANG!* Ha! Nothing gets past my pan!", 2.5); tip("🍳 " + B0.hint); return; }
   if (b.state !== "open" && b.state !== "dizzy") { say(b, ["Too slow!", "Missed me!", "Ha! Nice try!"][b.hits % 3], 2); tip("💡 " + B0.hint); return; }
   bossHit(b); }
+// pop the hat of a ranch foe (riders keep their person mesh under e.person, not e.mesh.g)
+function ranchHat(e, col) { const g = e.person || e.mesh.g; if (e.hatless || !g.userData.head) return; e.hatless = true; hatParts(g).forEach(m => m.visible = false); tossHat(e.pos.x, e.pos.y + (e.mesh.horse ? 2.8 : 2.1), e.pos.z, col); SFX.twang(); }
 function ranchShot(e) {
-  if (e.role !== "boss" || e.bossKey !== "dan") { tip("🎯 No shooting people! Use your lasso (or trick-shoot Dynamite Dan's hat)."); return; }
+  // cartoon rule: the rifle never hurts anyone — it shoots HATS off. A crony who loses his hat runs off in a puff of dust;
+  // a boss's hat counts as a hit, but only in his open moment (same rules as the lasso, so the tells still matter)
+  if (e.role === "crony") { if (e.fleeT > 0) return; ranchHat(e, 0x1a1a1a); ranchLasso(e); say(e, ["My hat! I'm outta here!", "Yikes! Not my good hat!", "That's it, I quit!"][Math.floor(Math.random() * 3)], 2); return; }
+  if (e.bossKey !== "dan") { if ((e.state === "open" || e.state === "dizzy") && e.hits >= 2) ranchHat(e, BOSSES[e.bossKey].look.hat); ranchLasso(e); return; }
   if (e.state !== "open") { say(e, "Ha! You can't hit me behind my barrels!", 2); return; }
   // trick shot: the hat flies off
   const hat = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.3, 0.8), new THREE.MeshLambertMaterial({ color: BOSSES.dan.look.hat })); hat.position.set(e.pos.x, e.pos.y + 2.2, e.pos.z); G.scene.add(hat);

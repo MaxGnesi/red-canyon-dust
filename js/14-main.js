@@ -206,6 +206,11 @@ function selfTest() { memReport("start");
     if (rk === "relay") P.riding = G.myHorse;
     for (let k = 0; k < 3; k++) { b.state = rk === "hank" || rk === "bigsky" ? "dizzy" : "open"; b.t = 2; rk === "windmill" ? ranchShot(b) : ranchLasso(b); }
     P.riding = null; for (let i = 0; i < 90; i++) updateRanches(0.05); return [st0, cleared(rk), Object.keys(G.perks).join("+"), P.maxHp]; });
+  step("ranch relay: rifle pops hats (cronies flee, Vance loses)", () => { delete G.ranches.relay; const r = ranch("relay"); if (P.riding) dismount(); if (RF) endRanchFight(); P.pos.set(r.cx + 0.5, r.L + 1, r.cz + 14); streamChunks(P.pos.x, P.pos.z, 3000);
+    updateRanches(0.05); if (!RF) throw new Error("no fight"); RF.cronies.forEach(ranchShot); const hats = RF.cronies.every(c => c.hatless); for (let i = 0; i < 60; i++) updateRanches(0.05);
+    const b = RF.boss; for (let i = 0; i < 40; i++) updateRanches(0.05); P.riding = G.myHorse;
+    for (let k = 0; k < 3; k++) { b.state = "open"; b.t = 2; ranchShot(b); } P.riding = null; for (let i = 0; i < 90; i++) updateRanches(0.05);
+    if (!hats || !cleared("relay")) throw new Error(`hats=${hats} cleared=${cleared("relay")}`); return [hats, cleared("relay")]; });
   step("boss escalation", () => { const out = {}; P.riding = null;
     for (const rk of ["windmill", "relay", "rojo"]) { delete G.ranches[rk]; const r = ranch(rk); P.pos.set(r.cx + 0.5, r.L + 1, r.cz + 12); streamChunks(P.pos.x, P.pos.z, 3000); updateRanches(0.05); const b = RF.boss;
       if (rk === "windmill") { b.hits = 2; b.state = "tell"; b.t = 0; bossAI(b, 0.01); out.barrels = RFX.filter(f => f.kind === "tnt").length; P.hp = P.maxHp; for (let i = 0; i < 60; i++) updateRanchFX(0.05); out.tntDmg = P.maxHp - P.hp; }

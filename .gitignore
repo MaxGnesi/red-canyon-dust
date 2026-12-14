@@ -4,3 +4,4 @@
 node_modules/
 *.zip
 itch/
+tests/selftest.log
