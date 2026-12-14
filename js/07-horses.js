@@ -85,9 +85,12 @@ function buildHorse(o) {
   for (const q of [bridle, reins]) { bakeGroup(q); q.userData.keep = true; q.visible = false; }
   bakeRig(g, [...m.knees, ...m.legs, neck, tail]); return m; }
 // Tame horses get tack: a striped Navajo-style blanket, a leather Western saddle with horn, fenders and stirrups, a cinch, and the bridle + reins
+// 🏆 Thunder: Captain Vance's black stallion, your reward for freeing the Plains Stagecoach Relay. Faster than any
+// other horse, jumps higher, golden saddle. Saved as a normal tame horse with champ: true.
+function makeChampion(h) { h.champ = true; h.name = "Thunder"; h.br = Object.assign({}, BREEDS.quarter, { name: "champion stallion", trot: 9.5, gallop: 19, jump: 11.5, buck: 0 }); setSaddle(h); return h; }
 function setSaddle(e) { const m = e.mesh; if (m.saddle) m.g.remove(m.saddle); if (m.bridle) m.bridle.visible = m.reins.visible = !!e.tame; m.saddle = null; if (!e.tame) return;
   const k = m.k || 1.2, t = m.top || 1.75, s = new THREE.Group(), B = (w, h, d, col, x, y, z) => { const b = boxMesh(w * k, h * k, d * k, col, x * k, 0, z * k); b.position.y = t + y * k; s.add(b); return b; };
-  const W = e.breed === "quarter" ? 1.1 : 1, BL = [0xb8322a, 0xf2c440, 0x1f4f8a, 0xf4ecdc], lea = 0x7a4420, dk = 0x4a2812;
+  const W = e.breed === "quarter" ? 1.1 : 1, BL = e.champ ? [0x1a2a6a, 0xf2c440, 0xb8322a, 0xf2c440] : [0xb8322a, 0xf2c440, 0x1f4f8a, 0xf4ecdc], lea = e.champ ? 0xc8961e : 0x7a4420, dk = e.champ ? 0x8a6410 : 0x4a2812;   // Thunder: golden saddle
   B(0.66 * W, 0.04, 0.72, BL[0], 0, 0.015, 0.0); for (const [z, c] of [[-0.3, BL[1]], [-0.18, BL[2]], [0.18, BL[2]], [0.3, BL[1]], [0, BL[3]]]) B(0.67 * W, 0.045, 0.06, c, 0, 0.016, z);
   for (const sx of [-1, 1]) { B(0.02, 0.26, 0.72, BL[0], sx * 0.33 * W, -0.11, 0); for (const [z, c] of [[-0.3, BL[1]], [-0.18, BL[2]], [0.18, BL[2]], [0.3, BL[1]]]) B(0.025, 0.26, 0.05, c, sx * 0.33 * W, -0.11, z);
     B(0.026, 0.05, 0.72, BL[3], sx * 0.33 * W, -0.22, 0);

@@ -210,7 +210,8 @@ function selfTest() { memReport("start");
     updateRanches(0.05); if (!RF) throw new Error("no fight"); RF.cronies.forEach(ranchShot); const hats = RF.cronies.every(c => c.hatless); for (let i = 0; i < 60; i++) updateRanches(0.05);
     const b = RF.boss; for (let i = 0; i < 40; i++) updateRanches(0.05); P.riding = G.myHorse;
     for (let k = 0; k < 3; k++) { b.state = "open"; b.t = 2; ranchShot(b); } P.riding = null; for (let i = 0; i < 90; i++) updateRanches(0.05);
-    if (!hats || !cleared("relay")) throw new Error(`hats=${hats} cleared=${cleared("relay")}`); return [hats, cleared("relay")]; });
+    const th = G.entities.find(e => e.champ && !e.gone); saveGame(); const sv = JSON.parse(localStorage.getItem(SAVE_KEY)).horses.find(h => h.champ);
+    if (!hats || !cleared("relay") || !th || th.br.gallop !== 19 || !sv) throw new Error(`hats=${hats} cleared=${cleared("relay")} thunder=${!!th} saved=${!!sv}`); return [hats, cleared("relay"), th.name, th.br.gallop]; });
   step("boss escalation", () => { const out = {}; P.riding = null;
     for (const rk of ["windmill", "relay", "rojo"]) { delete G.ranches[rk]; const r = ranch(rk); P.pos.set(r.cx + 0.5, r.L + 1, r.cz + 12); streamChunks(P.pos.x, P.pos.z, 3000); updateRanches(0.05); const b = RF.boss;
       if (rk === "windmill") { b.hits = 2; b.state = "tell"; b.t = 0; bossAI(b, 0.01); out.barrels = RFX.filter(f => f.kind === "tnt").length; P.hp = P.maxHp; for (let i = 0; i < 60; i++) updateRanchFX(0.05); out.tntDmg = P.maxHp - P.hp; }

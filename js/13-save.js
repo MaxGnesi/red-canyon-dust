@@ -7,7 +7,7 @@
 const SAVE_KEY = "redcanyon_v1";
 function saveData() {
   const edits = {}; for (const [k, m] of G.edits) { const a = []; for (const [i, b] of m) a.push(i, b); if (a.length) edits[k] = a; }
-  const horses = G.entities.filter(e => e.kind === "horse" && e.tame && !e.gone).map(h => ({ x: +h.pos.x.toFixed(2), y: +h.pos.y.toFixed(2), z: +h.pos.z.toFixed(2), coat: h.coat, breed: h.breed, name: h.name, tied: h.tied, mine: h === G.myHorse }));
+  const horses = G.entities.filter(e => e.kind === "horse" && e.tame && !e.gone).map(h => ({ x: +h.pos.x.toFixed(2), y: +h.pos.y.toFixed(2), z: +h.pos.z.toFixed(2), coat: h.coat, breed: h.breed, name: h.name, tied: h.tied, mine: h === G.myHorse, champ: !!h.champ }));
   const rid = P.riding && P.riding.tame;
   return { v: 1, seed: G.seed, savedAt: new Date().toISOString(), edits, horses, ridingMine: !!(rid && P.riding === G.myHorse),
     player: { x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), yaw: +P.yaw.toFixed(3), pitch: +P.pitch.toFixed(3), hp: P.hp },
@@ -30,7 +30,7 @@ function loadSaveEarly() {
 // Step 2 (after the scene exists): place the player and the tame horses.
 function loadSaveLate(d) {
   const p = d.player; P.pos.set(p.x, p.y + 0.1, p.z); P.yaw = p.yaw; P.pitch = p.pitch; P.hp = p.hp || P.maxHp;
-  for (const h of d.horses || []) { const e = makeHorse(h.x, h.z, h.coat, true, h.breed || "mustang"); e.pos.y = h.y + 0.1; e.name = h.name; e.tied = h.tied; e.home = [h.x, h.z]; if (h.mine) G.myHorse = e; }
+  for (const h of d.horses || []) { const e = makeHorse(h.x, h.z, h.coat, true, h.breed || "mustang"); e.pos.y = h.y + 0.1; e.name = h.name; if (h.champ) makeChampion(e); e.tied = h.tied; e.home = [h.x, h.z]; if (h.mine) G.myHorse = e; }
   if (d.ridingMine && G.myHorse) { P.riding = G.myHorse; G.myHorse.pos.copy(P.pos); } }
 function exportSave() {
   saveGame(); const blob = new Blob([JSON.stringify(saveData())], { type: "application/json" }), a = document.createElement("a");

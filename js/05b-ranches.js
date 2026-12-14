@@ -114,7 +114,7 @@ const RANCH_REWARD = {
   rojo: { gold: 25, perk: "spurs", text: "🥈 Silver Spurs! Your horse gallops faster and jumps higher." },
   windmill: { gold: 20, perk: "belt", text: "🎯 Quick-Draw Belt! Your rifle reloads almost twice as fast. And 8 silver ore from Dan's hidden mine!" },
   bigsky: { gold: 20, perk: "coat", text: "🧥 Montana Fur Coat: +2 hearts! And a paint mustang named Patches is waiting by the barn." },
-  relay: { gold: 25, perk: "grapple", text: "🪢 Grappling Lasso! Your lasso now reaches much farther." },
+  relay: { gold: 25, perk: "grapple", text: "🪢 Grappling Lasso! Your lasso now reaches much farther. And 🏆 THUNDER, Captain Vance's black stallion, is yours: the fastest horse in the West, with a golden saddle!" },
 };
 function applyPerks() { P.maxHp = 10 + (G.perks.coat ? 4 : 0); P.hp = Math.min(P.hp, P.maxHp); }
 const lassoReach = () => G.perks.grapple ? 28 : 18;
@@ -157,6 +157,8 @@ function winRanch() {
   const r = RF.r, rw = RANCH_REWARD[r.key]; G.ranches[r.key] = { cleared: true }; G.perks[rw.perk] = true; applyPerks();
   addGold(rw.gold, P.pos.x, P.pos.y + 1, P.pos.z); storyEvent("ranch_" + r.key); celebrate(r.cx, r.cz, ["Yee-haw! Hero of the frontier!", "Hats off to you, partner!", "Three cheers!"][Math.floor(Math.random() * 3)]);
   if (r.key === "windmill") addInv(B.SILVER_ORE, 8);
+  if (r.key === "relay" && !G.entities.some(e => e.champ && !e.gone)) { const h = makeChampion(makeHorse(r.cx + 6.5, r.cz + 6.5, 3, true, "quarter")); h.home = [h.pos.x, h.pos.z];
+    burst(h.pos.x, h.pos.y + 2, h.pos.z, [255, 215, 80], 30, 4); setTimeout(() => { if (!h.gone) SFX.neigh(); }, 1500); }
   if (r.key === "bigsky") { const h = makeHorse(r.cx - 6, r.cz + 7, 5, true, "mustang"); h.name = "Patches"; h.home = [h.pos.x, h.pos.z]; for (let i = 0; i < 3; i++) { const c = spawnAnimal(SPECIES.longhorn, r.cx - 8 + i * 2, r.cz + 8); c.keep = true; c.penned = CORRALS.find(c => c.name === "Big Sky corral"); } }
   toast(`🏆 ${r.name} is free! +${rw.gold} gold. ${rw.text} Friendly ranchers are moving back in: it's a safe stop now.`);
   regenArea(r.cx - 22, r.cz - 14, r.cx + 15, r.cz + 14); G.saveDirty = true; jobEvent("ranch", r); }
