@@ -98,7 +98,7 @@ function tb(ctx) {
       if (kind === "store") { T.box(x0 + 1, L + 2, zb, x1 - 1, L + 2, zb, B.PLANKS); T.set(x0 + 1, L + 1, zb, B.HAY); T.set(x1 - 1, L + 1, zb, B.LOG); T.box(x0 + 2, L + 1, zb + dir * 3, x1 - 2, L + 1, zb + dir * 3, B.WEATHERED); for (let x = x0 + 2; x <= x1 - 2; x++) shopSpot(x, L + 1, zb + dir * 3, "store"); }
       if (kind === "gunsmith") { T.box(x0 + 1, L + 1, zb, x1 - 1, L + 1, zb, B.WEATHERED); T.set(x0 + 1, L + 2, zb, B.LANTERN);   // workbench under the gun rack (09d-arsenal.js hangs the guns)
         T.box(x0 + 1, L + 1, zb + dir * 3, x1 - 1, L + 1, zb + dir * 3, B.WEATHERED); T.set(x1 - 1, L + 1, zb + dir * 5, B.HAY);
-        for (let x = x0 + 1; x <= x1 - 1; x++) shopSpot(x, L + 1, zb + dir * 3, "gunsmith", "Tombstone Gunsmith"); }
+        for (let x = x0 + 1; x <= x1 - 1; x++) shopSpot(x, L + 1, zb + dir * 3, "gunsmith", (TOWNS.find(t => Math.hypot(t.cx - x0, t.cz - zb) < t.r + 10) || { name: "Frontier" }).name + " Gunsmith"); }
       if (kind === "barber") { T.box(x0 + 1, L + 2, zb, x1 - 1, L + 2, zb, B.GLASS); T.box(x0 + 1, L + 1, zb, x1 - 1, L + 1, zb, B.WHITEWASH);   // mirrors over a washbasin counter
         const cxm = Math.round((x0 + x1) / 2); T.set(cxm, L + 1, zb + dir * 2, B.RED_PAINT); T.set(x0 + 1, L + 1, zb + dir * 3, B.RED_PAINT); T.set(x0 + 1, L + 2, zb + dir * 3, B.WHITEWASH); // chair + barber pole
         shopSpot(cxm, L + 1, zb + dir * 2, "barber", "Frontier Barber"); for (let x = x0 + 1; x <= x1 - 1; x++) shopSpot(x, L + 1, zb, "barber", "Frontier Barber"); }
@@ -128,7 +128,7 @@ const CHEY_KINDS = {
   "BAKERY": "bakery",
   "TELEGRAPH": "office", "NEWSPAPER": "office",
   "OPERA HOUSE": "theatre",
-  "DRY GOODS": "store", "BOOTS & SADDLES": "store",
+  "DRY GOODS": "store", "GUNSMITH": "gunsmith",
   "MERCANTILE": "store", "DRUGSTORE": "store",
 };
 
@@ -139,7 +139,11 @@ function furnishCheyenneShop(T, nm, x0, x1, z0, z1, L, hh, side) {
   const dir = side < 0 ? 1 : -1;
   const xb = back + dir; // 1 block inside the back wall
 
-  if (kind === "store") {
+  if (kind === "gunsmith") {
+    T.box(xb, L + 1, z0 + 1, xb, L + 1, z1 - 1, B.WEATHERED);      // workbench (09d-arsenal.js hangs the guns on the side walls)
+    T.box(xb + dir * 3, L + 1, z0 + 2, xb + dir * 3, L + 1, z1 - 2, B.WEATHERED); // counter
+    for (let z = z0 + 2; z <= z1 - 2; z++) shopSpot(xb + dir * 3, L + 1, z, "gunsmith", "Cheyenne Gunsmith");
+  } else if (kind === "store") {
     T.box(xb, L + 1, z0 + 1, xb, L + 1, z1 - 1, B.PLANKS);         // lower shelf
     T.box(xb, L + 2, z0 + 1, xb, L + 2, z1 - 1, B.PLANKS);         // upper shelf
     T.set(xb, L + 1, z0 + 2, B.HAY);
@@ -217,7 +221,7 @@ function furnishSantaFe(T, cx, cz, L, st) {
       T.box(x0 + 2, L + 2, backZ, x1 - 2, L + 2, backZ, B.PLANKS);
       const cntZ = b > 0 ? backZ - 2 : backZ + 2;
       T.box(x0 + 2, L + 1, cntZ, x1 - 2, L + 1, cntZ, B.WEATHERED);
-      for (let x = x0 + 2; x <= x1 - 2; x++) shopSpot(x, L + 1, cntZ, "store", i === 0 ? "Santa Fe General Store" : "Adobe Curios & Trade");
+      for (let x = x0 + 2; x <= x1 - 2; x++) shopSpot(x, L + 1, cntZ, i === 0 ? "gunsmith" : "store", i === 0 ? "Santa Fe General Store & Gunsmith" : "Adobe Curios & Trade");
     } else {
       // Cozy home interior: woven bed, crate, table & lantern
       T.set(x0 + 2, L + 1, backZ, B.RED_PAINT);
@@ -281,10 +285,10 @@ function furnishSantaFe(T, cx, cz, L, st) {
   }
 }
 // Cheyenne's walls: red brick only for the grand buildings, so they stand out; the rest are sandstone, whitewash and timber
-const CHEY_WALL = { "HOTEL": B.SANDSTONE, "TELEGRAPH": B.WHITEWASH, "LAND OFFICE": B.SANDSTONE, "DRY GOODS": B.WEATHERED, "BOOTS & SADDLES": B.WEATHERED,
+const CHEY_WALL = { "HOTEL": B.SANDSTONE, "TELEGRAPH": B.WHITEWASH, "LAND OFFICE": B.SANDSTONE, "DRY GOODS": B.WEATHERED, "GUNSMITH": B.WEATHERED,
   "NEWSPAPER": B.WHITEWASH, "DRUGSTORE": B.WHITEWASH, "MERCANTILE": B.PLANKS, "BARBER": B.WEATHERED, "BAKERY": B.SANDSTONE }; // BANK, UNION SALOON, OPERA HOUSE, GRAND HOTEL stay brick
 const CHEY_GRAND = new Set(["BANK", "UNION SALOON", "OPERA HOUSE", "GRAND HOTEL"]);
-const SIGNS = new Map(), CHEY_SIGNS = ["HOTEL", "TELEGRAPH", "BANK", "UNION SALOON", "LAND OFFICE", "DRY GOODS", "BOOTS & SADDLES", "NEWSPAPER", "OPERA HOUSE", "DRUGSTORE", "GRAND HOTEL", "MERCANTILE", "BARBER", "BAKERY"];
+const SIGNS = new Map(), CHEY_SIGNS = ["HOTEL", "TELEGRAPH", "BANK", "UNION SALOON", "LAND OFFICE", "DRY GOODS", "GUNSMITH", "NEWSPAPER", "OPERA HOUSE", "DRUGSTORE", "GRAND HOTEL", "MERCANTILE", "BARBER", "BAKERY"];
 function addSign(x, y, z, face, text, w, h) { if (!text) return; addDecal(x, y, z, face, w, h, (g, c) => {
   // grand places get dark wood with gold letters; everyday shops get faded cream paint with brown letters
   // official buildings get a riveted iron plate with gold letters
@@ -456,7 +460,7 @@ function buildVirginia() {
     const T = tb(ctx), R = rng(1863);
     T.box(cx - 40, L, cz - 5, cx + 40, L, cz + 5, B.DIRT);
     T.boardwalk(cx - 38, cz - 8, cx + 38, cz - 6, L, L + 4); T.boardwalk(cx - 38, cz + 6, cx + 38, cz + 8, L, 0);
-    const VC = { [-38]: ["ASSAY OFFICE", "bank"], [-6]: ["MONTANA POST", "store"], [18]: ["BALE OF HAY SALOON", "saloon_hay"], [26]: ["SHERIFF", "sheriff"], [34]: ["MERCANTILE", "store"] };
+    const VC = { [-38]: ["ASSAY OFFICE", "bank"], [-6]: ["MONTANA POST", "store"], [18]: ["BALE OF HAY SALOON", "saloon_hay"], [26]: ["SHERIFF", "sheriff"], [34]: ["GUNSMITH", "gunsmith"] };
     for (let x = cx - 38; x < cx + 36; x += 8) { const o = x - cx, v = VC[o] || [], w = R() < 0.5 ? B.PLANKS : B.RED_PAINT; if ((o >= -30 && o <= -14) || o === 2 || o === 10) continue; T.falseFront(x, cz - 20, x + 6, cz - 9, L, cz - 9, w, B.PLANKS, R, v[0], v[1]); }
     T.bigFront(cx + 2, cz - 20, cx + 16, cz - 9, L, cz - 9, B.WEATHERED, B.RED_PAINT, "FAIRWEATHER HOTEL", "hotel");
     T.house(cx - 26, cz - 22, cx - 14, cz - 10, L, 7, B.STONE, B.STONE, { door: [cx - 20, cz - 10] }); // stone brewery-turned-theatre, two storeys

@@ -1,31 +1,33 @@
 // ============================================================================
-// 09d-arsenal.js — the Tombstone Gunsmith's special weapons, built from GUN PARTS you find around the map.
-//   Coach shotgun   — KA-BOOM: knocks the hats off every outlaw in a wide cone, up close.
-//   Gaucho bolas    — spinning weighted cords that wrap an outlaw's legs from 35 steps (a long-range lasso).
-//   Sharps + scope  — hold to look through the brass scope, let go to shoot: hat-shots from 120 steps.
-//   Paired six-shooters — a second engraved revolver: both hands, twice as fast.
+// 09d-arsenal.js — a gun shop in EVERY town, each building one special weapon from GUN PARTS found nearby:
+//   Santa Fe (General Store) — Gaucho bolas: spinning weighted cords that wrap an outlaw's legs from 35 steps.
+//   Tombstone (Allen Street)  — Coach shotgun: KA-BOOM, knocks the hats off every outlaw in a wide cone up close.
+//   Virginia City (Wallace St.) — Sharps + scope: hold to look through the brass scope, let go: hat-shots at 120 steps.
+//   Cheyenne (16th Street)    — Paired six-shooters: a second engraved revolver, both hands, twice as fast.
+// So each weapon arrives with its chapter of the story, and you never ride back across the map for it.
 // Cartoon only, like everything else: hats fly, outlaws get tied up or run off, nobody gets hurt.
 // Each weapon needs 2 parts + some gold. The 8 parts sit in glinting crates (a golden beam shows from afar);
-// the Gunsmith gives a clue for each. The guns also hang on the shop's back wall (models from 09c-guns.js).
+// each gunsmith gives the clues. The guns hang on the shops' side walls (models from 09c-guns.js).
 // ============================================================================
 "use strict";
 G.gunParts = [];
 const ARMS = [
-  { k: "shotgun", icon: "💥", name: "Coach Shotgun", cost: 40, parts: ["barrels", "shellplate"], text: "KA-BOOM! Knocks the hats off every outlaw in a wide cone up close. Break-open reload." },
-  { k: "bolas", icon: "🪀", name: "Gaucho Bolas", cost: 25, parts: ["cords", "weights"], text: "Throw spinning weighted cords that wrap an outlaw's legs from 35 steps away: a long-range lasso!" },
-  { k: "sharps", icon: "🔭", name: "Sharps Long Rifle", cost: 60, parts: ["lens", "longbarrel"], text: "HOLD the button to look through the brass scope, LET GO to shoot. Hat-shots from 120 steps." },
-  { k: "dual", icon: "🔫", name: "Paired Six-Shooters", cost: 50, parts: ["grips", "cylinder"], text: "A second engraved six-shooter for your other hand: twice as fast. (Needs the trick-shot six-shooter.)" },
+  { k: "bolas", town: "santafe", icon: "🪀", name: "Gaucho Bolas", cost: 25, parts: ["cords", "weights"], text: "Throw spinning weighted cords that wrap an outlaw's legs from 35 steps away: a long-range lasso!" },
+  { k: "shotgun", town: "tombstone", icon: "💥", name: "Coach Shotgun", cost: 40, parts: ["barrels", "shellplate"], text: "KA-BOOM! Knocks the hats off every outlaw in a wide cone up close. Break-open reload." },
+  { k: "sharps", town: "virginia", icon: "🔭", name: "Sharps Long Rifle", cost: 60, parts: ["lens", "longbarrel"], text: "HOLD the button to look through the brass scope, LET GO to shoot. Hat-shots from 120 steps." },
+  { k: "dual", town: "cheyenne", icon: "🔫", name: "Paired Six-Shooters", cost: 50, parts: ["grips", "cylinder"], text: "A second engraved six-shooter for your other hand: twice as fast. (Needs the trick-shot six-shooter.)" },
 ];
-// where each part waits: an anchor (landmark / ranch) and a step away from it, on the ground
+// where each part waits, near the town that uses it: a landmark, or just outside a ranch fence (not inside the fight)
+const nearRanch = (key, dx, dz) => () => { const r = RANCHES.find(r => r.key === key); return [r.cx + dx, r.cz + dz]; };
 const GPARTS = {
-  barrels: { name: "Twin Barrels", at: () => { const r = RANCHES.find(r => r.key === "windmill"); return [r.cx + 6, r.cz - 5]; }, clue: "An old coach gun's barrels were left by the windmill at the Windmill Silver Ranch (Arizona)." },
-  shellplate: { name: "Brass Shell Plate", at: () => [LM.hell.cx + 12, LM.hell.cz + 9], clue: "Fossil hunters dropped a brass plate in the Hell Creek badlands (far north, Montana)." },
-  cords: { name: "Rawhide Cords", at: () => { const r = RANCHES.find(r => r.key === "bigsky"); return [r.cx - 6, r.cz + 6]; }, clue: "The cowhands at the Big Sky Cattle Ranch (Montana) braid the best rawhide cords." },
-  weights: { name: "Iron Weights", at: () => [LM.dragoon.cx - 14, LM.dragoon.cz + 10], clue: "A prospector's iron weights lie at the foot of the Dragoon Mountains, north-east of Tombstone." },
-  lens: { name: "Scope Lens", at: () => [LM.yellow.cx + 12, LM.yellow.cz - 10], clue: "A surveyor lost his telescope lens by the geysers of Yellowstone (Wyoming). Mind the hot water!" },
-  longbarrel: { name: "Long Octagon Barrel", at: () => [LM.monument.cx + 16, LM.monument.cz + 14], clue: "A buffalo hunter's long barrel was buried in the sand below the Monument Valley buttes." },
-  grips: { name: "Engraved Ivory Grips", at: () => [LM.tent.cx - 12, LM.tent.cz + 10], clue: "Fancy ivory grips were hidden between the cone-shaped Tent Rocks (New Mexico)." },
-  cylinder: { name: "Silver Cylinder", at: () => [LM.ghost.cx + 10, LM.ghost.cz + 14], clue: "A silver revolver cylinder was dropped below the striped Ghost Ranch cliffs, near the waterfall." },
+  cords: { name: "Rawhide Cords", at: nearRanch("rojo", -30, 8), clue: "The vaqueros west of Rancho Rojo (New Mexico) left braided rawhide cords by their old camp." },
+  weights: { name: "Iron Weights", at: () => [LM.tent.cx - 12, LM.tent.cz + 10], clue: "A prospector's iron weights lie between the cone-shaped Tent Rocks, south-east of Santa Fe." },
+  barrels: { name: "Twin Barrels", at: nearRanch("windmill", 30, -6), clue: "An old coach gun's barrels were dumped just east of the Windmill Silver Ranch, north of Tombstone." },
+  shellplate: { name: "Brass Shell Plate", at: () => [LM.dragoon.cx - 14, LM.dragoon.cz + 10], clue: "A brass shell plate glints at the foot of the Dragoon Mountains, north-east of Tombstone." },
+  lens: { name: "Scope Lens", at: nearRanch("bigsky", 8, 30), clue: "A surveyor lost his telescope lens in the meadow south of the Big Sky Cattle Ranch (Montana)." },
+  longbarrel: { name: "Long Octagon Barrel", at: () => [LM.hell.cx + 12, LM.hell.cz + 9], clue: "A buffalo hunter's long barrel lies among the fossils in the Hell Creek badlands (north-east)." },
+  grips: { name: "Engraved Ivory Grips", at: nearRanch("relay", -30, -8), clue: "A stagecoach dropped a box of ivory grips just west of the Plains Stagecoach Relay (Wyoming)." },
+  cylinder: { name: "Silver Cylinder", at: () => [LM.yellow.cx + 12, LM.yellow.cz - 10], clue: "A silver revolver cylinder rolled in among the Yellowstone geysers (Wyoming). Mind the hot water!" },
 };
 const PART_FX = {};   // key → { pos, g }
 
@@ -56,40 +58,55 @@ function updateGunParts(dt) {
     if (Math.hypot(P.pos.x - F.pos.x, P.pos.y - F.pos.y, P.pos.z - F.pos.z) < 2.2) pickPart(k); } }
 function pickPart(k) { const F = PART_FX[k]; G.gunParts.push(k); G.saveDirty = true; SFX.partFound(); burst(F.pos.x, F.pos.y + 0.8, F.pos.z, [255, 220, 80], 24, 3, 1.2);
   const a = ARMS.find(a => a.parts.includes(k)), done = a.parts.every(p => G.gunParts.includes(p));
-  toast(`🔩 Found a gun part: ${GPARTS[k].name}! ${done ? `That's everything for the ${a.name}: take it to the Tombstone Gunsmith!` : `It's one of 2 parts for the ${a.name}.`} (${G.gunParts.length}/8 parts)`); }
+  const tn = TOWNS.find(t => t.key === a.town).name;
+  toast(`🔩 Found a gun part: ${GPARTS[k].name}! ${done ? `That's everything for the ${a.name}: take them to the ${tn} Gunsmith!` : `It's one of 2 parts for the ${a.name} (${tn} Gunsmith).`} (${G.gunParts.length}/8 parts)`); }
 
-// ---------- the walk-in Gunsmith (Tombstone, Allen Street) ----------
-function gunsmithRoom() { const t = TOWNS.find(t => t.key === "tombstone"); return { x0: t.cx + 12, x1: t.cx + 18, back: t.cz - 24, L: t.L }; }
-let gunWall = null;
-function updateGunWall() { const R = gunsmithRoom(), d = Math.hypot(P.pos.x - (R.x0 + R.x1) / 2, P.pos.z - R.back);
-  if (d > 60) { if (gunWall) { G.scene.remove(gunWall); gunWall = null; } return; } if (gunWall) return;
-  gunWall = new THREE.Group(); const zc = R.back + 7;                                                  // guns hang on both side walls as you walk in
-  const hang = (k, x, y, z, s, flip) => { const m = makeGun(k, false); m.scale.setScalar(s); if (flip) m.rotation.y = Math.PI; m.position.set(x, y, z); gunWall.add(m); return m; };
-  const xl = R.x0 + 1.07, xr = R.x1 - 0.07;
-  for (const [y, z] of [[R.L + 2.0, zc], [R.L + 2.8, zc + 3.2]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.5, 2.0), gmat(0x4a2e16, "wood")); b.position.set(xl - 0.04, y + 0.25, z); gunWall.add(b); }   // rack boards
-  hang("sharps", xl + 0.05, R.L + 2.35, zc, 1.3); hang("rifle", xl + 0.05, R.L + 2.0, zc, 1.3); hang("shotgun", xl + 0.05, R.L + 3.1, zc + 3.2, 1.4); hang("rifle", xl + 0.05, R.L + 2.75, zc + 3.2, 1.3);
-  hang("revolver", xr - 0.05, R.L + 2.6, zc - 0.6, 1.8, true); hang("revolver", xr - 0.05, R.L + 2.6, zc + 0.6, 1.8, true); hang("bolas", xr - 0.12, R.L + 3.5, zc + 3, 1.6);
-  hang("shotgun", xr - 0.05, R.L + 2.2, zc + 3.6, 1.4, true);
-  const lamp = new THREE.PointLight(0xffc880, 1.4, 9, 1.5); lamp.position.set((R.x0 + R.x1 + 1) / 2, R.L + 3.6, zc + 1.5); gunWall.add(lamp);
-  G.scene.add(gunWall); }
-function openGunsmith() {
-  const have = k => k === "dual" ? G.kit.dual : !!G.kit[k], part = p => G.gunParts.includes(p);
-  let h = `<h2>🔫 Tombstone Gunsmith</h2><p>"Bring me the parts and I'll build you somethin' special. Every gun I make shoots <b>trick shots</b>: hats fly, nobody gets hurt!"</p>`;
-  for (const a of ARMS) { const ready = a.parts.every(part), needRev = a.k === "dual" && !G.kit.revolver;
-    h += `<div class="row" style="display:block;text-align:left;margin:8px 0;padding:8px;border:2px solid #6a4a2a;border-radius:8px;background:rgba(255,240,210,.06)">
-      <b>${a.icon} ${a.name}</b> ${have(a.k) ? "✅ <i>yours!</i>" : `· ${a.cost} gold`}<br><span class="small">${a.text}</span>`;
-    if (!have(a.k)) { h += a.parts.map(p => `<br><span class="small">${part(p) ? "✅" : "❓"} <b>${GPARTS[p].name}</b>${part(p) ? "" : `: ${GPARTS[p].clue}`}</span>`).join("");
-      h += `<br><button data-act="build" data-k="${a.k}" ${!ready || G.gold < a.cost || needRev ? "disabled" : ""}>🔨 Build it (${a.cost} gold)</button>${needRev ? ` <span class="small">First buy the six-shooter (heist kit).</span>` : ""}`; }
-    h += `</div>`; }
-  h += `<div class="row"><button data-act="kit">🧨 Heist kit: six-shooter, TNT, smoke bombs</button></div><button class="close" data-act="close">Close (Esc)</button>`;
+// ---------- the walk-in gun shops: found from their counters (SHOP_SPOTS kind "gunsmith" in 05-towns.js) ----------
+let GUNSHOPS = [], gunSpotN = -1;                                                   // counters appear as their chunks are built: re-scan when SHOP_SPOTS grows
+function gunShops() { if (SHOP_SPOTS.size === gunSpotN || GUNSHOPS.length === 4) return GUNSHOPS; gunSpotN = SHOP_SPOTS.size; const old = GUNSHOPS; GUNSHOPS = [];
+  const byLabel = new Map(); for (const [k, v] of SHOP_SPOTS) if (v.kind === "gunsmith") { const [x, y, z] = k.split(",").map(Number); if (!byLabel.has(v.label)) byLabel.set(v.label, []); byLabel.get(v.label).push([x, y, z]); }
+  for (const [label, spots] of byLabel) { const [x, y, z] = spots[0], r = [...ROOMS.values()].find(r => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1); if (!r) continue;
+    const t = TOWNS.slice().sort((a, b) => Math.hypot(a.cx - x, a.cz - z) - Math.hypot(b.cx - x, b.cz - z))[0];
+    const was = old.find(o => o.label === label); GUNSHOPS.push(was || { label, town: t.key, r, alongX: spots.every(s => s[2] === z), L: y - 1, wall: null }); }
+  return GUNSHOPS; }
+function buildGunWall(S) { const r = S.r, g = new THREE.Group(), L = S.L;                  // guns hang on the two walls at the ends of the counter
+  const hang = (k, x, y, z, s, yaw) => { const m = makeGun(k, false); m.scale.setScalar(s); m.rotation.y = yaw; m.position.set(x, y, z); g.add(m); };
+  const board = (x, y, z, w, d) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, d), gmat(0x4a2e16, "wood")); b.position.set(x, y + 0.25, z); g.add(b); };
+  const mine = (ARMS.find(a => a.town === S.town) || ARMS[0]).k, star = mine === "dual" ? "revolver" : mine;
+  if (S.alongX) { const zc = (r.z0 + r.z1 + 1) / 2, xl = r.x0 + 1.07, xr = r.x1 - 0.07;           // counter runs along x: side walls face ±x, guns point along z
+    board(xl - 0.04, L + 2.0, zc, 0.04, 2.0); board(xr + 0.04, L + 2.0, zc, 0.04, 2.0);
+    hang(star, xl + 0.05, L + 2.6, zc, star === "revolver" ? 1.8 : 1.4, 0); hang("rifle", xl + 0.05, L + 2.05, zc, 1.3, 0);
+    hang(star === "revolver" ? "revolver" : "revolver", xr - 0.05, L + 2.6, zc - 0.6, 1.8, Math.PI); hang("revolver", xr - 0.05, L + 2.6, zc + 0.6, 1.8, Math.PI);
+    hang(star === "bolas" ? "bolas" : "shotgun", xr - 0.12, L + (star === "bolas" ? 3.4 : 2.1), zc + (star === "bolas" ? 0 : 0.2), 1.4, Math.PI); }
+  else { const xc = (r.x0 + r.x1 + 1) / 2, zl = r.z0 + 1.07, zr = r.z1 - 0.07;                  // counter runs along z: walls face ±z, guns point along x
+    board(xc, L + 2.0, zl - 0.04, 2.0, 0.04); board(xc, L + 2.0, zr + 0.04, 2.0, 0.04);
+    hang(star, xc, L + 2.6, zl + 0.05, star === "revolver" ? 1.8 : 1.4, -Math.PI / 2); hang("rifle", xc, L + 2.05, zl + 0.05, 1.3, -Math.PI / 2);
+    hang("revolver", xc - 0.6, L + 2.6, zr - 0.05, 1.8, Math.PI / 2); hang("revolver", xc + 0.6, L + 2.6, zr - 0.05, 1.8, Math.PI / 2); hang("shotgun", xc, L + 2.1, zr - 0.05, 1.4, Math.PI / 2); }
+  const lamp = new THREE.PointLight(0xffc880, 1.4, 9, 1.5); lamp.position.set((r.x0 + r.x1 + 1) / 2, L + 3.6, (r.z0 + r.z1 + 1) / 2); g.add(lamp);
+  G.scene.add(g); return g; }
+function updateGunWall() { for (const S of gunShops()) { const d = Math.hypot(P.pos.x - (S.r.x0 + S.r.x1) / 2, P.pos.z - (S.r.z0 + S.r.z1) / 2);
+    if (d > 60) { if (S.wall) { G.scene.remove(S.wall); S.wall = null; } } else if (!S.wall) S.wall = buildGunWall(S); } }
+function gunsmithHere() { return TOWNS.slice().sort((a, b) => Math.hypot(a.cx - P.pos.x, a.cz - P.pos.z) - Math.hypot(b.cx - P.pos.x, b.cz - P.pos.z))[0].key; }
+function openGunsmith(town = gunsmithHere()) {
+  const have = k => !!G.kit[k], part = p => G.gunParts.includes(p), T = TOWNS.find(t => t.key === town), a = ARMS.find(a => a.town === town) || ARMS[0];
+  const ready = a.parts.every(part), needRev = a.k === "dual" && !G.kit.revolver;
+  let h = `<h2>🔫 ${T.name} Gunsmith</h2><p>"Bring me the parts and I'll build you my specialty. Every gun I make shoots <b>trick shots</b>: hats fly, nobody gets hurt!"</p>
+    <div style="text-align:left;margin:8px 0;padding:10px;border:2px solid #6a4a2a;border-radius:8px;background:rgba(255,240,210,.08)">
+    <b style="font-size:1.15em">${a.icon} ${a.name}</b> ${have(a.k) ? "✅ <i>yours!</i>" : `· ${a.cost} gold`}<br><span class="small">${a.text}</span>`;
+  if (!have(a.k)) { h += a.parts.map(p => `<br><span class="small">${part(p) ? "✅" : "❓"} <b>${GPARTS[p].name}</b>${part(p) ? " (found!)" : `: ${GPARTS[p].clue}`}</span>`).join("");
+    h += `<div class="row"><button data-act="build" data-k="${a.k}" ${!ready || G.gold < a.cost || needRev ? "disabled" : ""}>🔨 Build it (${a.cost} gold)</button></div>${needRev ? `<p class="small">First get the trick-shot six-shooter from the Tombstone Gunsmith.</p>` : ""}`; }
+  h += `</div><p class="small">Other gunsmiths: ${ARMS.filter(o => o !== a).map(o => `${o.icon} ${o.name} in ${TOWNS.find(t => t.key === o.town).name}${have(o.k) ? " ✅" : ""}`).join(" · ")}</p>`;
+  if (town === "tombstone") h += `<div class="row"><button data-act="kit">🧨 Heist kit: six-shooter, TNT, smoke bombs</button></div>`;
+  if (town === "santafe") h += `<div class="row"><button data-act="kit">🏪 General store (Town Board)</button></div>`;
+  h += `<button class="close" data-act="close">Close (Esc)</button>`;
   openPanel(h, (act, k) => {
     if (act === "close") return closePanel();
-    if (act === "kit") { closePanel(); const R = gunsmithRoom(); return openBoard(nearestBoard(R.x0, R.back)); }
-    if (act === "build") { const a = ARMS.find(a => a.k === k); if (!a || have(k) || G.gold < a.cost || !a.parts.every(part)) return;
+    if (act === "kit") { closePanel(); return openBoard(nearestBoard(T.cx, T.cz)); }
+    if (act === "build") { if (have(k) || G.gold < a.cost || !a.parts.every(part) || (k === "dual" && !G.kit.revolver)) return;
       G.gold -= a.cost; G.kit[k] = true; G.saveDirty = true; refreshHud(); SFX.fanfare();
       if (k === "dual") { SFX.spin(); toast("🔫🔫 Paired six-shooters! Hold the six-shooter and fire: left, right, left, twice as fast!"); }
       else { addTool(k); toast(`${a.icon} The ${a.name} is yours! ${a.text}`); }
-      openGunsmith(); } }); }
+      openGunsmith(town); } }); }
 
 // ---------- what a trick shot does to whoever it hits (shared by the shotgun and the Sharps) ----------
 function trickHit(e) {
