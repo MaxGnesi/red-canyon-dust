@@ -71,17 +71,22 @@ function updateSpyglass(dt) {
 let rifleT = 0;
 function shootRifle() {
   if (rifleT > 0) return; rifleT = G.perks.belt ? 0.3 : 0.55;
-  noiseBurst(0.12, 0.25, 900, 0, 0.6); tone("square", 160, 60, 0.12, 0.08);
-  const { o, d } = aimRay(); burst(o.x + d.x * 2, o.y + d.y * 2 - 0.3, o.z + d.z * 2, [230, 230, 230], 6, 1);
-  const te = targetEntity(70); if (!te) return; const e = te.e, sp = e.sp;
-  if (e.kind === "boss") return ranchShot(e);
-  if (e.kind === "bandit" || e.kind === "folk" || e.kind === "guard" || e.kind === "posse" || e.kind === "baron" || e.kind === "outlaw" || e.kind === "hostage" || e.kind === "lookout") { tip("🎯 No shooting people! Rope bandits with your lasso instead."); return; }
+  SFX.rifle(); const te = targetEntity(70); gunFire("rifle", te && te.e);
+  if (!te) return; const e = te.e, sp = e.sp;
+  // the rifle shoots HATS off outlaws (cartoon: nobody gets hurt), like the six-shooter
+  if (e.kind === "boss") { hitMarker(); return ranchShot(e); }
+  if (e.kind === "outlaw") { hitMarker(); return shopPop(e); }
+  if (e.kind === "guard" || e.kind === "posse") { hitMarker(); return trickShot(e); }
+  if (e.kind === "folk" && e.role === "gang") { hitMarker(); return shooGang(e); }
+  if (e.kind === "baron") { tip("🎩 The Baron's hat is too big for a rifle shot: use Dead Eye (X) with the six-shooter!"); return; }
+  if (e.kind === "bandit") { tip("🪢 Rope the horse thief with your lasso!"); return; }
+  if (e.kind === "folk" || e.kind === "hostage" || e.kind === "lookout") { tip("🙅 Never aim at friendly folks!"); return; }
   const why = sp.legendary ? `✨ The ${sp.name.toLowerCase()} is protected. Only study it with the spyglass!`
     : sp.hunt === "never" ? `🙅 You'd never hunt a ${e.kind === "horse" ? "horse" : sp.name.toLowerCase()}!`
     : G.hunting === "peaceful" ? "🕊️ Peaceful mode is on: study animals with the spyglass instead (change it in the pause menu)."
     : G.hunting === "predators" && sp.hunt !== "predator" ? "🕊️ 'Predators only' is on: you only hunt dangerous animals (change it in the pause menu)." : null;
   if (why) { tip(why); return; }
-  e.hp -= 10; e.flashT = 0.2; burst(e.pos.x, e.pos.y + e.h * 0.6, e.pos.z, [255, 240, 200], 5, 2);
+  hitMarker(); e.hp -= 10; e.flashT = 0.2; burst(e.pos.x, e.pos.y + e.h * 0.6, e.pos.z, [255, 240, 200], 5, 2);
   if (e.sp.flee || e.sp.herdAway) { e.yaw = Math.atan2(e.pos.x - P.pos.x, e.pos.z - P.pos.z) + Math.PI; }
   if (e.hp <= 0) {
     burst(e.pos.x, e.pos.y + e.h * 0.5, e.pos.z, [240, 240, 240], 24, 3); SFX.poof(); removeEntity(e);

@@ -138,7 +138,7 @@ function frame(now) {
     readInput(dt);
     if (!G.uiOpen) { updatePlayer(dt); updateMining(dt); }
     const wdt = worldDt(dt); updateAnimals(wdt); updateFolk(wdt); updateBaron(wdt); updateRanches(wdt); updateHeist(wdt); updateTrain(wdt); updateAct2(dt); updateAct3(dt); updateAct4(wdt); updateSpawner(dt); updateGadgets(dt); updateRodeo(dt); updateQuickdraw(dt); updateShops(dt); updateSwingDoors(dt); updateTownProps(dt); updateGallery(dt); updateBounty(dt); updateStory(dt); updateGeysers(dt); updateRegion(dt);
-    G.hurtT -= dt; G.fadeT -= dt;
+    updateGunView(dt); updateStars(dt); G.hurtT -= dt; G.fadeT -= dt;
     saveT += dt; if (saveT > 20 && G.saveDirty) { saveT = 0; saveGame(); }
     if (G.town.stage >= 5 && G.night && Math.random() < dt * 0.7) { const sf = TOWNS.find(t => t.key === "santafe"); if (Math.hypot(P.pos.x - sf.cx, P.pos.z - sf.cz) < 120) { const fx = sf.cx + (Math.random() - 0.5) * 30, fz = sf.cz + (Math.random() - 0.5) * 30, col = [[255, 90, 90], [255, 220, 90], [120, 200, 255], [200, 120, 255]][Math.floor(Math.random() * 4)]; burst(fx, sf.L + 26 + Math.random() * 8, fz, col, 40, 9); noiseBurst(0.4, 0.08, 400); } }
   }
@@ -371,6 +371,15 @@ function selfTest() { memReport("start");
     const d1 = Math.hypot(h.pos.x - P.pos.x, h.pos.z - P.pos.z); if (d1 > 4 || Math.abs(h.pos.y - P.pos.y) > 3) throw new Error(`horse stuck: d0 ${d0.toFixed(1)} → d1 ${d1.toFixed(1)}, dy ${(h.pos.y - P.pos.y).toFixed(1)}`);
     return [+d0.toFixed(1), +d1.toFixed(1)]; });
   step("music moods", () => { audioInit(); for (const m of ["canyon", "modern", "bigsky", "saloon", "campfire", "action"]) { startSession(m, 0); MUS.t = 0; G.musicMood = m; try { musicTick(); } catch (e) { throw new Error(m + ": " + e.message); } } return "ok"; });
+  step("golden stars: 20 placed up high, one collected", () => { const s0 = STARS[0]; P.pos.set(s0.ax + 0.5, sf.L + 1, s0.az + 0.5); updateStars(0.05);
+    if (STARS.length !== 20 || !s0.pos || !s0.mesh) throw new Error(`stars ${STARS.length}, placed ${!!s0.pos}`); const y = s0.pos.y; P.pos.set(s0.pos.x, s0.pos.y - 1, s0.pos.z); updateStars(0.05);
+    const got = G.goldStars.includes(s0.id); G.goldStars = []; if (!got) throw new Error("not collected"); return [STARS.length, +y.toFixed(1)]; });
+  step("horse head stops at a wall", () => { if (P.riding) dismount(); const x = sf.cx + 40, z = sf.cz + 30, y = surfaceY(x, z); streamChunks(x, z, 3000);
+    const h = makeHorse(x + 0.5, z + 0.5, 2, true); h.pos.set(x + 0.5, y, z + 0.5); h.yaw = 0; P.yaw = 0; mount(h); const wz = z - 3, saved = [];
+    for (let dx = -2; dx <= 2; dx++) for (let dy = 0; dy < 4; dy++) { saved.push([x + dx, y + dy, wz, get(x + dx, y + dy, wz)]); setBlock(x + dx, y + dy, wz, B.ADOBE, false); }
+    G.input.fwd = 1; for (let i = 0; i < 80; i++) updateRiding(0.05); G.input.fwd = 0; const gap = h.pos.z - (wz + 1);
+    dismount(); for (const [a, b, c, k] of saved) setBlock(a, b, c, k, false); removeEntity(h);
+    if (gap < 0.8) throw new Error(`body ${gap.toFixed(2)} from the wall: the head pokes through`); return +gap.toFixed(2); });
   setTimeout(() => log("done"), 3000);
 }
 boot();

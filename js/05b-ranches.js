@@ -179,7 +179,7 @@ function ranchLasso(e, shot = false) {
   if (b.state !== "open" && b.state !== "dizzy") { say(b, ["Too slow!", "Missed me!", "Ha! Nice try!"][b.hits % 3], 2); tip("💡 " + B0.hint); return; }
   bossHit(b); }
 // pop the hat of a ranch foe (riders keep their person mesh under e.person, not e.mesh.g)
-function ranchHat(e, col) { const g = e.person || e.mesh.g; if (e.hatless || !g.userData.head) return; e.hatless = true; hatParts(g).forEach(m => m.visible = false); tossHat(e.pos.x, e.pos.y + (e.mesh.horse ? 2.8 : 2.1), e.pos.z, col); SFX.twang(); }
+function ranchHat(e, col) { const g = e.person || e.mesh.g; if (e.hatless || !g.userData.head) return; e.hatless = true; hatParts(g).forEach(m => m.visible = false); tossHat(e.pos.x, e.pos.y + (e.mesh.horse ? 2.8 : 2.1), e.pos.z, col); SFX.twang(); hatMark(); }
 function ranchShot(e) {
   // cartoon rule: the rifle never hurts anyone — it shoots HATS off. A crony who loses his hat runs off in a puff of dust;
   // a boss's hat counts as a hit, but only in his open moment (same rules as the lasso, so the tells still matter)

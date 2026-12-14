@@ -24,6 +24,19 @@ function noiseBurst(dur, vol = 0.1, freq = 1200, when = 0, q = 1) {
   s.buffer = noiseBuf; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q;
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   s.connect(f); f.connect(g); g.connect(sfxGain); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05); }
+// ---------- gunshots: all synthesized (no files). A shot = low thump + mid body + bright crack, then a canyon echo ----------
+function gunNoise(dur, vol, type, freq, when = 0, q = 0.7, out = null) {
+  if (!AC || !G.sound) return; const t = AC.currentTime + when, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = noiseBuf; f.type = type; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(out || sfxGain); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05); }
+function gunShot(big) {                                   // big = rifle: deeper, longer, louder
+  const k = big ? 1.25 : 1;
+  tone("sine", big ? 140 : 170, 38, 0.16 * k, 0.32, 0);                      // chest thump
+  gunNoise(0.1 * k, 0.5, "lowpass", big ? 1100 : 1500, 0, 0.8);              // body
+  gunNoise(0.035, 0.45, "highpass", 3500, 0, 0.7);                             // the CRACK
+  for (const [w, v] of [[0.22, 0.12], [0.46, 0.06], [0.75, 0.03]]) gunNoise(0.22 * k, v * k, "bandpass", 700 - w * 300, w, 0.9);   // echo off the canyon walls
+}
 // a plucked guitar string: bright attack through a closing low-pass filter
 function pluck(freq, when = 0, vol = 0.12, out = null) {
   if (!AC || !G.sound) return; const t = AC.currentTime + when, o = AC.createOscillator(), o2 = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain();
@@ -186,6 +199,12 @@ const SFX = {
   splash: () => noiseBurst(0.3, 0.18, 900, 0, 0.7),
   lasso: () => { for (let i = 0; i < 4; i++) noiseBurst(0.1, 0.06, 1200 + i * 200, i * 0.1, 3); },
   rope: () => tone("triangle", 300, 600, 0.15, 0.08),
+  revolver: () => { gunShot(false); for (let i = 0; i < 3; i++) gunNoise(0.02, 0.05, "bandpass", 4200, 0.28 + i * 0.05, 8); },     // shot + cylinder clicks round
+  rifle: () => { gunShot(true); gunNoise(0.03, 0.14, "bandpass", 2600, 0.3, 6); tone("square", 520, 300, 0.03, 0.04, 0.3);              // lever: CHICK…
+    gunNoise(0.04, 0.18, "bandpass", 1900, 0.42, 5); tone("square", 330, 200, 0.04, 0.05, 0.42); },                                         // …CLACK
+  ping: () => { tone("triangle", 2350, 2250, 0.35, 0.09); tone("sine", 3520, 3400, 0.25, 0.05); },                                         // hat shot: bright metal PING
+  ricochet: () => { if (!AC || !G.sound) return; tone("sine", 3200, 900, 0.38, 0.05, 0.05); tone("sine", 3260, 950, 0.38, 0.03, 0.05); },     // miss: Western ZING
+  hitTick: () => tone("square", 1800, 1800, 0.03, 0.05),
   twang: () => { tone("triangle", 220, 110, 0.25, 0.12); noiseBurst(0.08, 0.08, 3000, 0, 4); },
   poof: () => { noiseBurst(0.35, 0.16, 1600, 0, 0.8); tone("sine", 600, 1200, 0.2, 0.05); },
   bray: () => { for (let i = 0; i < 4; i++) { tone("sawtooth", 520, 300, 0.22, 0.05, i * 0.42); tone("sawtooth", 210, 160, 0.2, 0.05, i * 0.42 + 0.22); } },

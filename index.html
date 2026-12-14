@@ -18,6 +18,12 @@
   #hud { position: fixed; inset: 0; pointer-events: none; }
   #cross { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; border-radius: 50%; mask: radial-gradient(circle, transparent 7px, #000 8px); -webkit-mask: radial-gradient(circle, transparent 7px, #000 8px); }
   #cross::before, #cross::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 2px #000; }
+  #hitmark { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px; opacity: 0; pointer-events: none;
+    background: linear-gradient(45deg, transparent 45%, #fff 45%, #fff 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, #fff 45%, #fff 55%, transparent 55%);
+    -webkit-mask: radial-gradient(circle, transparent 6px, #000 7px); mask: radial-gradient(circle, transparent 6px, #000 7px); filter: drop-shadow(0 0 2px #000); }
+  #hitmark.go { animation: hitMk .35s ease-out; } @keyframes hitMk { 0% { opacity: 1; transform: scale(1.25); } 100% { opacity: 0; transform: scale(1); } }
+  #hitword { position: absolute; left: 50%; top: calc(50% + 22px); transform: translateX(-50%); font-size: 15px; font-weight: bold; color: #ffe27a; text-shadow: 0 2px 0 #5a2a10; opacity: 0; pointer-events: none; white-space: nowrap; }
+  #hitword.go { animation: hitWd .9s ease-out; } @keyframes hitWd { 0% { opacity: 0; transform: translate(-50%, 4px); } 15% { opacity: 1; transform: translate(-50%, 0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -8px); } }
   #dot { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: #fff; border-radius: 50%; box-shadow: 0 0 3px #000; }
   #dot::before, #dot::after { content: ""; position: absolute; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
   #dot::before { left: 1px; top: -9px; width: 2px; height: 22px; background: linear-gradient(to bottom, #fff 0 32%, transparent 32% 68%, #fff 68%); }
@@ -128,7 +134,7 @@
 <div id="touchzone"></div>
 <div id="stick"><div id="knob"></div></div>
 <div id="hud">
-  <div id="cross"></div><div id="dot"></div><div id="aimLabel"></div>
+  <div id="cross"></div><div id="hitmark"></div><div id="hitword"></div><div id="dot"></div><div id="aimLabel"></div>
   <div id="topleft"><div class="tag"><span id="gold">💰 0</span> &nbsp; <span id="hp"></span></div><div class="tag" id="obj"></div><div class="tag" id="region"></div></div>
   <div id="topright"><canvas id="minimap" width="150" height="150"></canvas><div class="tag" id="compass">N</div><div class="tag" id="helpBtn" onclick="openHelp()">❓ Help</div></div>
   <div class="tag" id="toast"></div>
@@ -171,6 +177,7 @@
 <script src="js/08b-baron.js"></script>
 <script src="js/09-gadgets.js"></script>
 <script src="js/09b-panning.js"></script>
+<script src="js/09c-guns.js"></script>
 <script src="js/10-sky.js"></script>
 <script src="js/11-jobs.js"></script>
 <script src="js/11a-rodeo.js"></script>
@@ -184,6 +191,7 @@
 <script src="js/11i-gallery.js"></script>
 <script src="js/11j-bounty.js"></script>
 <script src="js/11k-homes.js"></script>
+<script src="js/11l-stars.js"></script>
 <script src="js/12-ui.js"></script>
 <script src="js/13-save.js"></script>
 <script src="js/14-main.js"></script>

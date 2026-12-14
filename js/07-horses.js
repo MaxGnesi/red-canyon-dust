@@ -145,6 +145,9 @@ function updateRiding(dt) {
   h.vel.x = fx * tgt; h.vel.z = fz * tgt;
   if (wet) h.vel.y = Math.min(3, h.vel.y + 18 * dt); else h.vel.y -= GRAV * dt;
   if (I.jump && h.onGround && !wet && !G.rodeo) { h.vel.y = h.br.jump + (G.perks.spurs ? 1.5 : 0) + (G.perks.horseshoes ? 1.2 : 0); h.breed === "burro" ? SFX.bray() : SFX.neigh(); }
+  // the horse's head sticks out in front of its body box: stop at walls instead of poking the head through them
+  if (tgt > 0) for (const f of [0.9, 1.35]) { const bx = Math.floor(h.pos.x + fx * f), bz = Math.floor(h.pos.z + fz * f);
+    if ((f < 1 && SOLID[get(bx, Math.floor(h.pos.y + 1.4), bz)]) || SOLID[get(bx, Math.floor(h.pos.y + 2.0), bz)]) { h.vel.x = h.vel.z = 0; h.speed = 0; P.speed = 0; break; } }
   moveEntity(h, dt, true);
   if (typeof propPush === "function") propPush(h, (h.hw || 0.5) + 0.2);
   if (h.hitWall && h.onGround && tgt > 2) h.vel.y = 8; // hop small obstacles

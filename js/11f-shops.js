@@ -44,6 +44,13 @@ const TRAPS = {
     box: t => [t.cx - 30, t.cz - 5, t.cx + 20, t.cz + 5], door: t => [t.cx - 5, t.cz],
     foes: t => [["Rooftop Rufus", 0, t.cx - 16.5, t.cz - 10.5, t.cz - 10], ["Shingle Sam", 1, t.cx + 7.5, t.cz - 10.5, t.cz - 10], ["Gutter Gert", 2, t.cx - 0.5, t.cz + 11.5, t.cz + 10]],
     thanks: "🎉 You cleared the rooftops! The deputy tips his hat and the townsfolk chip in 6 gold. \"Allen Street's safe again, partner!\"" },
+  // the OPENING SHOOTOUT: soon after you arrive, three outlaws pop up on the Palace of the Governors' roof over the plaza. Happens once.
+  plazaraid: { town: "santafe", raid: true, once: true, shop: "the Plaza", type: "ambush", reward: 10, leash: 50,
+    ready: () => !TEST.selftest && G.started && !G.uiOpen && !P.riding && (G.plazaWait = (G.plazaWait || 0) + 1) > 900,
+    box: t => [t.cx - 15, t.cz - 15, t.cx + 15, t.cz + 15], door: t => [t.cx, t.cz - 10],
+    foes: t => [["Dusty Dan", 0, t.cx - 11.5, t.cz - 22.5, t.cz - 22], ["Bad-Egg Bob", 1, t.cx + 0.5, t.cz - 22.5, t.cz - 22], ["Wily Wes", 2, t.cx + 12.5, t.cz - 22.5, t.cz - 22]],
+    intro: "🤠 SHOOTOUT! Three outlaws popped up on the Palace roof to pelt the plaza with rotten eggs! Pick your rifle (slot 3), aim at them when they pop up and click to shoot their HATS off, or rope them with the lasso (slot 2).",
+    thanks: "🎉 You saved the plaza! The townsfolk cheer and chip in 10 gold. \"Welcome to Santa Fe, partner. We could use someone like you!\"" },
 };
 // Sakura-style defeat: the enemy falls over, then bursts into a shower of blocky bits (no blood). Bosses get fireworks too.
 function defeatBurst(x, y, z, boss) { const C = [[255, 213, 74], [255, 90, 168], [90, 208, 255], [240, 240, 240]];
@@ -66,7 +73,7 @@ function faceTo(e, x, z) { e.mesh.g.rotation.y = Math.atan2(-(x - e.pos.x), -(z 
 function outlawDone(e) { return e.state === "tied" || e.state === "gaveup"; }
 function setRope(e) { if (e.rope) return; e.rope = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.06, 6, 14), new THREE.MeshLambertMaterial({ color: 0xc8964a }));
   e.rope.rotation.x = Math.PI / 2; e.rope.position.y = 1.05; e.mesh.g.add(e.rope); }
-function popHat(e) { if (e.hatless) return; e.hatless = true; hatParts(e.mesh.g).forEach(m => m.visible = false); tossHat(e.pos.x, e.pos.y + 2.1, e.pos.z, e.hatCol); SFX.twang(); }
+function popHat(e) { if (e.hatless) return; e.hatless = true; hatParts(e.mesh.g).forEach(m => m.visible = false); tossHat(e.pos.x, e.pos.y + 2.1, e.pos.z, e.hatCol); SFX.twang(); hatMark(); }
 function dizzy(e, s) { e.state = "dizzy"; e.t = s; e.vel.set(0, 0, 0); tone("triangle", 700, 300, 0.25, 0.06); burst(e.pos.x, e.pos.y + 2.2, e.pos.z, [255, 230, 80], 10, 1.5, 1.2); }
 function tieUp(e) { e.state = "tied"; e.t = 0; setRope(e); SFX.rope(); burst(e.pos.x, e.pos.y + 1.2, e.pos.z, [220, 180, 110], 12, 2);
   say(e, ["Hey! No fair!", "Untie me, ya varmint!", "Okay, okay, I give up!"][Math.floor(Math.random() * 3)], 2); }
@@ -87,8 +94,8 @@ function startShopTrap(key) {
     a.wp = 0; say(a, "So long, sucker! The mail's MINE!", 2.5); SFX.neigh();
     toast("📯 A thief grabbed the Montana Post mail bag! Sprint (Ctrl or double-tap W) or whistle your horse (R), then rope him within 8 steps before he reaches his horse!"); }
   if (T.type === "ambush" && T.raid) { for (const f of SHOP.foes) { f.state = "duck"; f.t = 0.6 + Math.random() * 1.8; }
-    const dep = LOOKOUTS[0].e; if (dep && !dep.gone) say(dep, "Outlaws on the rooftops! Get 'em, partner!", 3);
-    toast("🤠 ROOFTOP AMBUSH! Outlaws pop up over the false fronts to throw rotten eggs. Pop their hats (revolver, X = Dead Eye) or rope them while they're up!"); }
+    const dep = LOOKOUTS[0].e; if (T.town === "tombstone" && dep && !dep.gone) say(dep, "Outlaws on the rooftops! Get 'em, partner!", 3);
+    toast(T.intro || "🤠 ROOFTOP AMBUSH! Outlaws pop up over the false fronts to throw rotten eggs. Pop their hats (revolver, X = Dead Eye) or rope them while they're up!"); }
   else if (T.type === "ambush") { for (const f of SHOP.foes) { f.state = "duck"; f.t = 0.8 + Math.random() * 1.5; }
     const hk = personMesh(outfit({ kind: "cowboy", shirt: 0xe8e0d0, vest: 0x5a3a1e, hat: 0x8a6a3a }, 7777)); chairPose(hk.userData);
     SHOP.hostage = { kind: "hostage", sp: { name: "Shopkeeper", key: "hostage" }, pos: new THREE.Vector3(t.cx + 9.5, t.L + 1, t.cz - 14.5), vel: new THREE.Vector3(), hw: 0.35, h: 1.4, yaw: 0, mesh: { g: hk }, bubbleY: 2.0, keep: true };
@@ -101,7 +108,7 @@ function clearShopFoes() { if (!SHOP) return; for (const e of [...SHOP.foes, SHO
   if (SHOP.horse) G.scene.remove(SHOP.horse.g); for (const g of EGGS) G.scene.remove(g.m); EGGS.length = 0; }
 function endShopTrap(win, msg) { const S = SHOP; if (!S) return;
   if (S.view !== undefined) G.view = S.view; $("rodeo").style.display = "none"; $("rodeo").style.top = "";
-  if (win) { if (S.T.raid) SHOP_CD[S.key] = 480; else { G.shops[S.key] = true; G.saveDirty = true; } addGold(S.T.reward, P.pos.x, P.pos.y + 1, P.pos.z); if (S.key === "virginia") addItemInv("silver nugget", 1);
+  if (win) { if (S.T.raid && !S.T.once) SHOP_CD[S.key] = 480; else { G.shops[S.key] = true; G.saveDirty = true; } addGold(S.T.reward, P.pos.x, P.pos.y + 1, P.pos.z); if (S.key === "virginia") addItemInv("silver nugget", 1);
     SFX.fanfare(); SFX.cheer(); toast(S.T.thanks); if (S.key === "bounty") bountyWon();
     for (const e of S.foes) if (!e.gone) { e.leaveT = 2.5; } S.phase = "won"; S.t = 0; return; }
   clearShopFoes(); SHOP_CD[S.key] = S.T.raid ? 90 : 25; toast(msg); SHOP = null; }

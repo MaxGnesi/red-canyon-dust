@@ -104,10 +104,11 @@ function updateSmoke(dt) {
 // ---------- The trick-shot six-shooter & Dead Eye ----------
 let revT = 0;
 function shootRevolver() {
-  if (revT > 0) return; revT = revDelay(); G.revShooting = true; tone("square", 900, 300, 0.06, 0.06); noiseBurst(0.06, 0.15, 2000);
+  if (revT > 0) return; revT = revDelay(); G.revShooting = true; SFX.revolver();
+  const te = targetEntity(45); gunFire("revolver", te && te.e);
   if (galleryShot()) return;
-  const te = targetEntity(45); heistNoise(P.pos.x, P.pos.z, 6, 0.3);
-  if (!te) return; const e = te.e;
+  heistNoise(P.pos.x, P.pos.z, 6, 0.3);
+  if (!te) return; const e = te.e; if (e.kind !== "folk" || e.role === "gang") if (e.kind !== "lookout" && e.kind !== "hostage") hitMarker();
   if (e.kind === "baron") return baronShot(e);
   if (e.kind === "outlaw") return shopPop(e);
   if (e.kind === "lookout") { tip("🙅 Leave the lookout be! Your trick shots are for outlaws' hats."); return; }
@@ -116,7 +117,7 @@ function shootRevolver() {
   if (e.kind === "folk" && e.role === "gang") return shooGang(e);
   tip(e.kind === "folk" ? "🙅 Never aim at friendly folks!" : "🍾 The six-shooter is only for trick shots on hats, not animals."); }
 function trickShot(e) {
-  if (e.dizzyT > 0) return; tossHat(e.pos.x, e.pos.y + (e.kind === "posse" ? 3 : 2), e.pos.z, 0x18181c); e.dizzyT = 6; SFX.twang();
+  if (e.dizzyT > 0) return; tossHat(e.pos.x, e.pos.y + (e.kind === "posse" ? 3 : 2), e.pos.z, 0x18181c); e.dizzyT = 6; SFX.twang(); hatMark();
   G.deadEye = Math.min(1, G.deadEye + 0.15); if (e.kind === "posse") e.beaten = true; say(e, e.kind === "posse" ? "My hat! That's it, I'm ridin' home!" : "Huh?! My HAT!", 1.5); }
 function toggleDeadEye() {
   if (!G.kit.revolver) { tip("🎯 Dead Eye comes with the trick-shot six-shooter (Tombstone Gunsmith)."); return; }
