@@ -152,7 +152,7 @@ function startRanchFight(r) {
   say(cronies[0], "Hey! This ranch belongs to the Baron now!", 4); }
 function endRanchFight(remove = true) {
   if (!RF) return; for (const e of [RF.boss, ...RF.cronies]) if (!e.gone) removeEntity(e);
-  if (RF.boss.loop) G.scene.remove(RF.boss.loop); for (const f of RFX) { G.scene.remove(f.m); if (f.ring) G.scene.remove(f.ring); } RFX.length = 0; RF = null; }
+  if (RF.boss.loop) G.scene.remove(RF.boss.loop); $("fightbar").style.display = "none"; fightTxt = ""; for (const f of RFX) { G.scene.remove(f.m); if (f.ring) G.scene.remove(f.ring); } RFX.length = 0; RF = null; }
 function winRanch() {
   const r = RF.r, rw = RANCH_REWARD[r.key]; G.ranches[r.key] = { cleared: true }; G.perks[rw.perk] = true; applyPerks();
   addGold(rw.gold, P.pos.x, P.pos.y + 1, P.pos.z); storyEvent("ranch_" + r.key); celebrate(r.cx, r.cz, ["Yee-haw! Hero of the frontier!", "Hats off to you, partner!", "Three cheers!"][Math.floor(Math.random() * 3)]);
@@ -161,8 +161,14 @@ function winRanch() {
   toast(`🏆 ${r.name} is free! +${rw.gold} gold. ${rw.text} Friendly ranchers are moving back in: it's a safe stop now.`);
   regenArea(r.cx - 22, r.cz - 14, r.cx + 15, r.cz + 14); G.saveDirty = true; jobEvent("ranch", r); }
 
-function ranchLasso(e) {
-  if (e.role === "crony") { if (e.fleeT > 0) return; e.fleeT = 2.2; e.yaw = Math.atan2(e.pos.x - P.pos.x, e.pos.z - P.pos.z) + Math.PI; SFX.rope(); say(e, "Yikes! I quit!", 2); return; }
+// a crony is beaten when he's tied up on the ground (lasso) or has run off (rifle hat-shot)
+const cronyOut = c => c.gone || c.tied || c.fleeT > 0;
+function ranchLasso(e, shot = false) {
+  if (e.role === "crony") { if (e.fleeT > 0 || e.tied) return;
+    if (shot) { e.fleeT = 2.2; e.yaw = Math.atan2(e.pos.x - P.pos.x, e.pos.z - P.pos.z) + Math.PI; say(e, "Yikes! I quit!", 2); }
+    else { e.tied = true; e.tiedT = 0; setRope(e); const r2 = e.rope.clone(); r2.position.y = 0.45; e.mesh.g.add(r2);                       // roped: wrapped up and tipped over on the ground
+      say(e, ["Hey! No fair!", "Untie me, ya varmint!", "Okay, okay, I give up!"][Math.floor(Math.random() * 3)], 2.5); }
+    SFX.rope(); SFX.cheer(); burst(e.pos.x, e.pos.y + 2.2, e.pos.z, [255, 220, 90], 24, 4); burst(e.pos.x, e.pos.y + 2.2, e.pos.z, [255, 255, 255], 12, 3); return; }   // sparkles + cheer = "got him!"
   const b = e, B0 = BOSSES[b.bossKey];
   if (b.state === "wait") { tip("🪢 Chase off the cronies first!"); return; }
   if (b.state === "beaten") return;
@@ -175,7 +181,7 @@ function ranchHat(e, col) { const g = e.person || e.mesh.g; if (e.hatless || !g.
 function ranchShot(e) {
   // cartoon rule: the rifle never hurts anyone — it shoots HATS off. A crony who loses his hat runs off in a puff of dust;
   // a boss's hat counts as a hit, but only in his open moment (same rules as the lasso, so the tells still matter)
-  if (e.role === "crony") { if (e.fleeT > 0) return; ranchHat(e, 0x1a1a1a); ranchLasso(e); say(e, ["My hat! I'm outta here!", "Yikes! Not my good hat!", "That's it, I quit!"][Math.floor(Math.random() * 3)], 2); return; }
+  if (e.role === "crony") { if (e.fleeT > 0 || e.tied) return; ranchHat(e, 0x1a1a1a); ranchLasso(e, true); say(e, ["My hat! I'm outta here!", "Yikes! Not my good hat!", "That's it, I quit!"][Math.floor(Math.random() * 3)], 2); return; }
   if (e.bossKey !== "dan") { if ((e.state === "open" || e.state === "dizzy") && e.hits >= 2) ranchHat(e, BOSSES[e.bossKey].look.hat); ranchLasso(e); return; }
   if (e.state !== "open") { say(e, "Ha! You can't hit me behind my barrels!", 2); return; }
   // trick shot: the hat flies off
@@ -184,6 +190,7 @@ function ranchShot(e) {
   bossHit(e); }
 function bossHit(b) {
   b.hits++; SFX.rope(); burst(b.pos.x, b.pos.y + 1.5, b.pos.z, [255, 220, 120], 14, 3);
+  SFX.cheer(); burst(b.pos.x, b.pos.y + 2.4, b.pos.z, [255, 220, 90], 20, 4);
   if (b.hits >= 3) { b.state = "beaten"; b.t = 2.2; say(b, BOSSES[b.bossKey].lose, 4); return; }
   b.state = "recover"; b.t = 1.2; say(b, ["Ow! Lucky shot! Now I'm MAD!", "Hey! That's two! No more Mr. Nice Bandit!"][b.hits - 1] || "Ow!", 2);
   if (b.bossKey === "vance") b.lapDir = -(b.lapDir || 1);
@@ -208,6 +215,9 @@ function updateRanches(dt) {
   if (d > r.r + 40) { toast(`🏃 You rode away from ${r.name}. The cronies are still there, come back any time!`); endRanchFight(); return; }
   if (P.dead) { endRanchFight(); return; }
   for (const c of RF.cronies) { if (c.gone) continue; const u = c.mesh.g.userData;
+    if (c.tied) { c.tiedT = Math.min(1, c.tiedT + dt * 4); const g = c.mesh.g; u.armR.rotation.x = 0; legSwing(u, 0);
+      g.position.set(c.pos.x, c.pos.y + 0.3 * c.tiedT, c.pos.z); g.rotation.set(Math.sin(G.clock * 5 + c.k) * 0.06 * c.tiedT, c.yaw, c.tiedT * 1.45);   // lying on his side, wriggling
+      tickBubble(c, dt); continue; }
     if (c.fleeT > 0) { c.fleeT -= dt; c.pos.x += -Math.sin(c.yaw) * 9 * dt; c.pos.z += -Math.cos(c.yaw) * 9 * dt; c.pos.y = surfaceY(Math.floor(c.pos.x), Math.floor(c.pos.z)) + Math.abs(Math.sin(G.clock * 10)) * 0.3;
       if (c.fleeT <= 0) { burst(c.pos.x, c.pos.y + 1, c.pos.z, [200, 190, 170], 20, 3); SFX.poof(); removeEntity(c); } }
     else { const pd = Math.hypot(P.pos.x - c.pos.x, P.pos.z - c.pos.z), home = Math.hypot(c.pos.x - r.cx, c.pos.z - r.cz); c.ropeT = (c.ropeT ?? 3 + c.k * 1.5) - dt;
@@ -219,12 +229,19 @@ function updateRanches(dt) {
       if (Math.random() < dt * 0.12 && !c.bubble) say(c, ["The Baron pays us in beans!", "Nobody gets in here!", "Yee-haw!"][Math.floor(Math.random() * 3)], 2.5); }
     legSwing(u, Math.sin(G.clock * 9) * 0.7); if (!(c.tellT > 0)) u.armR.rotation.x = -2.3 + Math.sin(G.clock * 11) * 0.4;
     tickBubble(c, dt); c.mesh.g.position.copy(c.pos); c.mesh.g.rotation.y = c.yaw; }
-  const boss = RF.boss; bossAI(boss, dt); tickBubble(boss, dt); updateRanchFX(dt); }
+  const boss = RF.boss; bossAI(boss, dt); tickBubble(boss, dt); updateRanchFX(dt); if (RF) fightBar(); }
+// a small always-visible score line at the top: who is still standing
+let fightTxt = "";
+function fightBar() { const el = $("fightbar"); if (!RF) { if (fightTxt) { fightTxt = ""; el.style.display = "none"; } return; }
+  // cronies only: the boss has his own health bar at the top once the showdown starts
+  const t = RF.cronies.every(cronyOut) ? "" : `${RF.r.icon} Cronies to beat: ${RF.cronies.map(c => cronyOut(c) ? "✅" : "🤠").join(" ")}`;
+  if (!t) { if (fightTxt) { fightTxt = ""; el.style.display = "none"; } return; }
+  if (t !== fightTxt) { fightTxt = t; el.textContent = t; el.style.display = "block"; } }
 
 function bossAI(b, dt) {
   const r = RF.r, B0 = BOSSES[b.bossKey], dx = P.pos.x - b.pos.x, dz = P.pos.z - b.pos.z, d = Math.hypot(dx, dz), u = b.person.userData, face = Math.atan2(-dx, -dz);
   b.t -= dt; let moving = 0;
-  if (b.state === "wait") { b.yaw = face; if (RF.cronies.every(c => c.gone)) { b.state = "walk"; b.t = 2; say(b, B0.intro, 4); toast(`🤠 ${B0.name}: showdown! 💡 ${B0.hint}`); } }
+  if (b.state === "wait") { b.yaw = face; if (RF.cronies.every(c => c.gone || c.tied)) { b.state = "walk"; b.t = 2; say(b, B0.intro, 4); toast(`🤠 ${B0.name}: showdown! 💡 ${B0.hint}`); } }
   else if (b.state === "beaten") { b.person.rotation.z = Math.min(1.5, (2.2 - b.t) * 1.2); if (b.t <= 0) { defeatBurst(b.pos.x, b.pos.y, b.pos.z, true); winRanch(); endRanchFight(); return; } } // falls over, then bursts like a Sakura boss
   else if (b.bossKey === "pete") { // lasso spin (tell) → loop flies at where you were standing → reels in (open)
     if (b.state === "walk" || b.state === "recover") { const a = Math.atan2(b.pos.x - P.pos.x, b.pos.z - P.pos.z) + dt * 0.6, R = 8; const tx = P.pos.x + Math.sin(a) * R, tz = P.pos.z + Math.cos(a) * R;
