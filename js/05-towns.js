@@ -96,6 +96,9 @@ function tb(ctx) {
         T.set(x0 + 2, L + 1, facadeZ + (facadeZ > back ? -2 : 2), B.PLANKS); T.set(x1 - 1, L + 2, facadeZ + (facadeZ > back ? -1 : 1), B.WANTED); }
       if (kind === "bank") { T.box(x0 + 1, L + 1, zb + dir * 3, x1 - 2, L + 1, zb + dir * 3, B.WEATHERED); T.box(x0 + 1, L + 2, zb + dir * 3, x1 - 2, L + 3, zb + dir * 3, B.IRON_BARS); }
       if (kind === "store") { T.box(x0 + 1, L + 2, zb, x1 - 1, L + 2, zb, B.PLANKS); T.set(x0 + 1, L + 1, zb, B.HAY); T.set(x1 - 1, L + 1, zb, B.LOG); T.box(x0 + 2, L + 1, zb + dir * 3, x1 - 2, L + 1, zb + dir * 3, B.WEATHERED); for (let x = x0 + 2; x <= x1 - 2; x++) shopSpot(x, L + 1, zb + dir * 3, "store"); }
+      if (kind === "gunsmith") { T.box(x0 + 1, L + 1, zb, x1 - 1, L + 1, zb, B.WEATHERED); T.set(x0 + 1, L + 2, zb, B.LANTERN);   // workbench under the gun rack (09d-arsenal.js hangs the guns)
+        T.box(x0 + 1, L + 1, zb + dir * 3, x1 - 1, L + 1, zb + dir * 3, B.WEATHERED); T.set(x1 - 1, L + 1, zb + dir * 5, B.HAY);
+        for (let x = x0 + 1; x <= x1 - 1; x++) shopSpot(x, L + 1, zb + dir * 3, "gunsmith", "Tombstone Gunsmith"); }
       if (kind === "barber") { T.box(x0 + 1, L + 2, zb, x1 - 1, L + 2, zb, B.GLASS); T.box(x0 + 1, L + 1, zb, x1 - 1, L + 1, zb, B.WHITEWASH);   // mirrors over a washbasin counter
         const cxm = Math.round((x0 + x1) / 2); T.set(cxm, L + 1, zb + dir * 2, B.RED_PAINT); T.set(x0 + 1, L + 1, zb + dir * 3, B.RED_PAINT); T.set(x0 + 1, L + 2, zb + dir * 3, B.WHITEWASH); // chair + barber pole
         shopSpot(cxm, L + 1, zb + dir * 2, "barber", "Frontier Barber"); for (let x = x0 + 1; x <= x1 - 1; x++) shopSpot(x, L + 1, zb, "barber", "Frontier Barber"); }
@@ -401,7 +404,7 @@ function buildTombstone() {
     T.box(cx - 46, L, cz - 6, cx + 46, L, cz + 6, B.SAND);                                    // Allen Street
     T.boardwalk(cx - 44, cz - 9, cx + 44, cz - 7, L, L + 4); T.boardwalk(cx - 44, cz + 7, cx + 44, cz + 9, L, L + 4);
     for (let x = cx - 42; x <= cx + 42; x += 8) { T.set(x, L + 1, cz - 6, B.HITCH_POST); T.set(x + 4, L + 1, cz + 6, B.HITCH_POST); } // tie your horse outside any shop
-    const NORTH = { [-44]: ["GENERAL STORE", "store"], [-36]: ["SHERIFF", "sheriff"], [-20]: ["BARBER", "barber"], [4]: ["ASSAY OFFICE", "bank"], [12]: ["GUNSMITH", "store"], [20]: ["DRY GOODS", "store"] };
+    const NORTH = { [-44]: ["GENERAL STORE", "store"], [-36]: ["SHERIFF", "sheriff"], [-20]: ["BARBER", "barber"], [4]: ["ASSAY OFFICE", "bank"], [12]: ["GUNSMITH", "gunsmith"], [20]: ["DRY GOODS", "store"] };
     const SOUTH = { [-44]: ["TOMBSTONE EPITAPH", "store"], [-20]: ["DRUGSTORE", "store"], [-12]: ["SALOON", "saloon"], [-4]: ["POST OFFICE", "store"], [4]: ["MERCANTILE", "store"], [28]: ["LIVERY", "livery"] };
     for (let x = cx - 44; x < cx + 40; x += 8) {                                              // false-front shops on both sides, each with a painted sign
       const walls = [B.WEATHERED, B.RED_PAINT, B.BLUE_PAINT, B.WHITEWASH, B.ADOBE, B.WEATHERED], o = x - cx, n = NORTH[o] || [], s = SOUTH[o] || [];

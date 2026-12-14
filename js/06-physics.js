@@ -157,10 +157,14 @@ function actionDown() {
   if (it === "revolver") { G.actUsed = true; return shootRevolver(); }
   if (it === "tnt") { G.actUsed = true; return useTNT(); }
   if (it === "smoke") { G.actUsed = true; return useSmoke(); }
+  if (it === "shotgun") { G.actUsed = true; return shootShotgun(); }   // 09d-arsenal.js
+  if (it === "bolas") { G.actUsed = true; return throwBolas(); }
+  if (it === "sharps") { G.actUsed = true; return sharpsDown(); }      // fires on release (hold = scope)
   const te = targetEntity(5); if (te) { G.actUsed = true; return interactEntity(te.e); }
   const h = targetBlock(5.5); if (h && useBlock(h)) { G.actUsed = true; return; }
 }
 function actionUp() { // a short click with a block in hand places it
+  if (typeof sharpsRelease === "function" && sharpsRelease()) { G.actUsed = false; return; }
   if (G.uiOpen) return; const it = heldItem();
   if (!G.actUsed && typeof it === "number" && G.actHeld < 0.25) { const h = targetBlock(); if (h) placeBlock(h, it); }
   G.actUsed = false; }

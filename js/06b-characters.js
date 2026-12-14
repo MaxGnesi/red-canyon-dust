@@ -86,6 +86,9 @@ const _bcol = {}; function blockAvgCol(id) { if (_bcol[id] != null) return _bcol
 function heldPropMesh(it) { const g = new THREE.Group(), s = 1 / 16, P_ = (w, h, d, col, x, y, z) => g.add(boxMesh(w * s, h * s, d * s, col, x * s, y * s, z * s));
   if (it === "revolver") { P_(1, 1.2, 4.4, 0x3a3a40, 0, 0.6, -2.6); P_(1.6, 1.6, 1.8, 0x5a5a62, 0, 0.4, -1.2); P_(1, 2.6, 1.2, 0x6a4020, 0, -0.8, -0.3); }
   else if (it === "rifle") { P_(0.9, 1, 12, 0x3a3a40, 0, 0.6, -5); P_(1.2, 1.6, 6, 0x7a4a22, 0, 0, 2); P_(1.2, 2.4, 2, 0x7a4a22, 0, -0.6, 4.6); }
+  else if (it === "shotgun") { P_(1.2, 1.2, 8, 0x30363f, 0, 0.6, -4); P_(1.4, 1.6, 2, 0x8a929c, 0, 0.3, -0.4); P_(1.2, 2.2, 4, 0x6e3f1c, 0, -0.4, 2.4); }
+  else if (it === "sharps") { P_(1, 1, 14, 0x30363f, 0, 0.6, -6); P_(0.6, 0.6, 9, 0xc9a040, 0, 1.6, -4); P_(1.2, 1.6, 7, 0x6e3f1c, 0, 0, 2); P_(1.2, 2.4, 2, 0x6e3f1c, 0, -0.6, 5.2); }
+  else if (it === "bolas") { for (let i = 0; i < 3; i++) P_(1.3, 1.3, 1.3, 0x6a4428, Math.cos(i * 2.1) * 1.6, -3 - i * 0.4, -0.6 + Math.sin(i * 2.1) * 1.6); }
   else if (it === "pick") { P_(0.9, 11, 0.9, 0x8a5a2a, 0, 3, -0.6); P_(1, 1.2, 8, 0x9a9aa2, 0, 8.4, -0.6); }
   else if (it === "lasso") { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; P_(0.8, 0.8, 0.8, 0xc8a060, Math.cos(a) * 2.6, -0.6 + Math.sin(a) * 2.6, -0.6); } }
   else if (it === "spyglass") { P_(1.4, 1.4, 6, 0xb08a3a, 0, 0.4, -2); P_(1.8, 1.8, 1, 0x3a2a1a, 0, 0.4, -5); }
@@ -105,7 +108,7 @@ function animateHero(dt) {
   h.visible = G.view === 3 && G.started;
   if (P.riding) { const r = P.riding; h.position.set(r.pos.x, (r.smy ?? r.pos.y) + (r.br ? r.br.seat : 1.05) + (r.bob || 0), r.pos.z); h.rotation.y = r.mesh.g.rotation.y; h.rotation.z = G.rodeoLean || 0;
     seatPose(u); u.body.rotation.x = 0.06; u.head.rotation.x = -P.pitch * 0.4;
-    const it = heldItem(), armed = it === "revolver" || it === "rifle" || it === "lasso" || it === "spyglass"; // left hand keeps the reins, right hand holds the gear
+    const it = heldItem(), armed = it === "revolver" || it === "rifle" || it === "shotgun" || it === "sharps" || it === "bolas" || it === "lasso" || it === "spyglass"; // left hand keeps the reins, right hand holds the gear
     if (armed) u.armR.rotation.set(G.input && G.input.act ? 1.45 : 1.2, 0, -0.05);
     if (u.hand && u.handIt !== it) { u.handIt = it; for (const ch of [...u.hand.children]) { u.hand.remove(ch); ch.geometry && ch.geometry.dispose(); } u.hand.add(heldPropMesh(it)); }
     return; }

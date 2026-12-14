@@ -160,7 +160,7 @@ const HOME_LINES = ["Come in, come in! Mind the dust on your boots.", "Supper's 
   "Close the door, partner, the wind brings half the desert inside!", "I'm mending this shirt for the third time. Cloth is dear out here.", "We fetch water from the well every morning. Heavy work!",
   "Some night I'll learn to play that harmonica properly.", "Heard the Canyon Mask helped a rancher last week. Folks say he's real!", "Kids are off chasing roadrunners again.",
   "The stove keeps us warm. Desert nights get colder than you'd think!"];
-const KEEP_LINES = { store: ["Flour, coffee, nails and rope: if the frontier needs it, I sell it.", "Fresh crates came in on the last train!"], barber: ["Shave and a haircut, two bits! Well, here it's a bit more.", "Sit still now, I'm a barber, not a sheep shearer."],
+const KEEP_LINES = { gunsmith: ["Bring me gun parts from out yonder and I'll build you somethin' special!", "Every gun I make shoots trick shots: hats fly, nobody gets hurt."], store: ["Flour, coffee, nails and rope: if the frontier needs it, I sell it.", "Fresh crates came in on the last train!"], barber: ["Shave and a haircut, two bits! Well, here it's a bit more.", "Sit still now, I'm a barber, not a sheep shearer."],
   bakery: ["Bread's still warm. Smell that!", "I bake before sunrise, every single day."], blacksmith: ["Clang! Horseshoes, hinges, wagon wheels: I fix them all.", "Bring planks, coal and gold, and the forge makes wonders."],
   bar: ["What'll it be, partner? Sarsaparilla's the house favourite.", "Wipe your boots and mind the piano player."], office: ["The telegraph clicks all day: news from back East!", "Paperwork, paperwork. Even out West!"],
   hotel: ["Welcome! Clean sheets, and only a few creaky floorboards.", "The best room has a view of the whole street."], bank: ["Your savings are safe with us. Well... mostly.", "The vault door weighs more than a buffalo!"],
@@ -184,7 +184,7 @@ function updateIndoorFolk(dt) { if ((indoorT -= dt) > 0 || !G.worldReady) return
     const shop = roomKind(r), roll = hash2(r.x0 * 3, r.z0 * 7, 41); r.folk = [];
     const n = shop ? 1 : roll < 0.32 ? 1 : roll < 0.4 ? 2 : 0;                     // ~40% of homes have someone in; every shop has its keeper
     for (let i = 0; i < n; i++) { const c = roomCell(r, i === 0 && shop ? shop : null); if (!c) break; const seed = (hash2(r.x0, r.z0, 9 + i) * 1e6) | 0;
-      const role = shop ? { store: "Shopkeeper", barber: "Barber", bakery: "Baker", blacksmith: "Blacksmith", bar: "Bartender", office: "Clerk", hotel: "Hotel clerk", bank: "Bank clerk", theatre: "Stage manager", sheriff: "Deputy", livery: "Stable hand" }[shop.kind] || "Shopkeeper" : i ? "Neighbour" : "Homesteader";
+      const role = shop ? { gunsmith: "Gunsmith", store: "Shopkeeper", barber: "Barber", bakery: "Baker", blacksmith: "Blacksmith", bar: "Bartender", office: "Clerk", hotel: "Hotel clerk", bank: "Bank clerk", theatre: "Stage manager", sheriff: "Deputy", livery: "Stable hand" }[shop.kind] || "Shopkeeper" : i ? "Neighbour" : "Homesteader";
       const def = { role, lines: shop ? KEEP_LINES[shop.kind] || KEEP_LINES.shop : HOME_LINES.slice(Math.floor(hash2(r.x0, r.z0, 3) * 6)).concat(HOME_LINES.slice(0, 3)), o: {} };
       const e = { kind: "folk", role, indoor: true, room: key, def, wander: !shop && hash2(r.x0, r.z0, 31 + i) < 0.5, pos: new THREE.Vector3(c[0] + 0.5, r.L + 1, c[1] + 0.5), vel: new THREE.Vector3(), hw: 0.3, h: 1.8, phase: 0, line: 0,
         yaw: Math.atan2(-(r.door[0] - c[0]), -(r.door[1] - c[1])) };            // facing the door, ready to greet you
@@ -356,6 +356,7 @@ function storyHint(e) {
 function talkFolk(e) {
   if (e.role === "gang") { say(e, "Mind your own business, stranger!", 2.5); return; }
   if (e.role === "peddler") return openPeddler(e);
+  if (e.role === "Gunsmith" && typeof openGunsmith === "function") { say(e, e.def.lines[0], 2.5); return openGunsmith(); }
   if (e.event === "stuck") {
     if (!P.riding) { say(e, "You'll need a horse to pull us out, partner!", 4); return; }
     e.event = null; e.speed = 2.6; e.mesh.g.rotation.z = 0; SFX.rope(); SFX.neigh(); addGold(8, e.pos.x, e.pos.y + 2, e.pos.z);
@@ -466,6 +467,7 @@ function wantedPoster() { if (typeof openBountyBoard === "function") return open
 
 // ---------- Shop counters: trading posts, barbers, bakeries, the blacksmith (from Gemini's interior proposal) ----------
 function openShopCounter(sh, h) {
+  if (sh.kind === "gunsmith" && typeof openGunsmith === "function") return openGunsmith();
   if (sh.kind === "store" || sh.kind === "gunsmith" || sh.kind === "blacksmith") {
     // Open the town's Trading Post / Gunsmith / Forge directly!
     openBoard(nearestBoard(h.x, h.z));

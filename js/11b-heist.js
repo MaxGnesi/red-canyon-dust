@@ -104,7 +104,7 @@ function updateSmoke(dt) {
 // ---------- The trick-shot six-shooter & Dead Eye ----------
 let revT = 0;
 function shootRevolver() {
-  if (revT > 0) return; revT = revDelay(); G.revShooting = true; SFX.revolver();
+  if (revT > 0) return; revT = revDelay() * (G.kit.dual ? 0.5 : 1); G.revShooting = true; SFX.revolver();
   const te = targetEntity(45); gunFire("revolver", te && te.e);
   if (galleryShot()) return;
   heistNoise(P.pos.x, P.pos.z, 6, 0.3);

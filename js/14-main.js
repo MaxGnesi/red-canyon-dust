@@ -138,7 +138,7 @@ function frame(now) {
     readInput(dt);
     if (!G.uiOpen) { updatePlayer(dt); updateMining(dt); }
     const wdt = worldDt(dt); updateAnimals(wdt); updateFolk(wdt); updateBaron(wdt); updateRanches(wdt); updateHeist(wdt); updateTrain(wdt); updateAct2(dt); updateAct3(dt); updateAct4(wdt); updateSpawner(dt); updateGadgets(dt); updateRodeo(dt); updateQuickdraw(dt); updateShops(dt); updateSwingDoors(dt); updateTownProps(dt); updateGallery(dt); updateBounty(dt); updateStory(dt); updateGeysers(dt); updateRegion(dt);
-    updateGunView(dt); updateStars(dt); G.hurtT -= dt; G.fadeT -= dt;
+    updateArsenal(dt); updateGunView(dt); updateStars(dt); G.hurtT -= dt; G.fadeT -= dt;
     saveT += dt; if (saveT > 20 && G.saveDirty) { saveT = 0; saveGame(); }
     if (G.town.stage >= 5 && G.night && Math.random() < dt * 0.7) { const sf = TOWNS.find(t => t.key === "santafe"); if (Math.hypot(P.pos.x - sf.cx, P.pos.z - sf.cz) < 120) { const fx = sf.cx + (Math.random() - 0.5) * 30, fz = sf.cz + (Math.random() - 0.5) * 30, col = [[255, 90, 90], [255, 220, 90], [120, 200, 255], [200, 120, 255]][Math.floor(Math.random() * 4)]; burst(fx, sf.L + 26 + Math.random() * 8, fz, col, 40, 9); noiseBurst(0.4, 0.08, 400); } }
   }
@@ -149,7 +149,7 @@ function frame(now) {
   G.hl.visible = !!h; if (h) G.hl.position.set(h.x + 0.5, h.y + 0.5, h.z + 0.5);
   streamChunks(P.pos.x, P.pos.z, G.touch ? 4 : 6);
   if (G.started) { updateHud(); updateToasts(dt); mmT -= dt; if (mmT <= 0) { mmT = 0.15; drawMinimap(); } updateBigMap(dt); musicTick(); }
-  G.renderer.render(G.scene, G.camera); }
+  G.renderer.render(G.scene, G.camera); renderGunView(); }
 // ---------- automated smoke test of the gameplay systems (index.html?fresh=1&autostart=1&selftest=1) ----------
 function memBreakdown() { let chunkB = 0, otherB = 0, meshes = 0; const geos = new Set(), mats = new Set(), chunkGeos = new Set();
   for (const c of chunks.values()) if (c.mesh) for (const k in c.mesh) chunkGeos.add(c.mesh[k].geometry);
@@ -380,6 +380,21 @@ function selfTest() { memReport("start");
     G.input.fwd = 1; for (let i = 0; i < 80; i++) updateRiding(0.05); G.input.fwd = 0; const gap = h.pos.z - (wz + 1);
     dismount(); for (const [a, b, c, k] of saved) setBlock(a, b, c, k, false); removeEntity(h);
     if (gap < 0.8) throw new Error(`body ${gap.toFixed(2)} from the wall: the head pokes through`); return +gap.toFixed(2); });
+  step("gun parts → the Gunsmith builds 4 weapons", () => { if (P.riding) dismount(); const spot = [...SHOP_SPOTS.values()].some(v => v.kind === "gunsmith");
+    for (const k in GPARTS) { const xz = GPARTS[k].at(); P.pos.set(xz[0], 60, xz[1]); updateGunParts(0.05); const F = PART_FX[k]; P.pos.copy(F.pos); updateGunParts(0.05); }
+    G.gold += 300; G.kit.revolver = true; openGunsmith(); for (const a of ARMS) panelCb("build", a.k); closePanel();
+    const got = ARMS.filter(a => G.kit[a.k]).length, tools = ["shotgun", "bolas", "sharps"].filter(k => G.hotbar.includes(k)).length;
+    if (!spot || G.gunParts.length !== 8 || got !== 4 || tools !== 3) throw new Error(`counter ${spot} parts ${G.gunParts.length} built ${got} tools ${tools}`); return [G.gunParts.length, got, tools]; });
+  const testFoes = (n, dist, spread) => { const t = TOWNS.find(t => t.key === "santafe"); P.pos.set(t.cx + 0.5, t.L + 1, t.cz + 30.5); streamChunks(P.pos.x, P.pos.z, 3000);
+    const foes = []; for (let i = 0; i < n; i++) { const e = spawnOutlaw("Test " + i, i % 3, t.cx + 0.5 + (i - (n - 1) / 2) * spread, t.cz + 30.5 - dist, t.L); e.state = "up"; e.t = 9; foes.push(e); }
+    const eye = eyePos(); G.camera.position.copy(eye); G.camera.lookAt(t.cx + 0.5, t.L + 2.4, t.cz + 30.5 - dist); G.camera.updateMatrixWorld(); return foes; };
+  step("shotgun: hats off a whole group", () => { const foes = testFoes(3, 9, 1.6); G.hotbar[G.slot] = "shotgun"; shotT = 0; shootShotgun();
+    const n = foes.filter(e => e.hatless).length; foes.forEach(removeEntity); if (n < 3) throw new Error(`${n}/3 hats`); return n; });
+  step("bolas wrap an outlaw from afar", () => { const [e] = testFoes(1, 25, 0); G.hotbar[G.slot] = "bolas"; bolasT = 0; throwBolas(); for (let i = 0; i < 30; i++) updateBolas(0.05);
+    const ok = e.state === "tied"; removeEntity(e); if (!ok) throw new Error("state " + e.state); return e.state; });
+  step("Sharps: hold to scope, release to shoot", () => { const [e] = testFoes(1, 90, 0); G.hotbar[G.slot] = "sharps"; sharpsT = 0; sharpsDown(); G.input.act = true; G.actHeld = 0.5; updateArsenal(0.05);
+    const scoped = G.scoped; G.input.act = false; const eye = eyePos(); G.camera.position.copy(eye); G.camera.lookAt(e.pos.x, e.pos.y + 1.2, e.pos.z); G.camera.updateMatrixWorld(); sharpsRelease();
+    const ok = e.hatless; removeEntity(e); $("scope").style.display = "none"; if (!scoped || !ok) throw new Error(`scoped ${scoped} hat ${ok}`); return [scoped, ok]; });
   setTimeout(() => log("done"), 3000);
 }
 boot();

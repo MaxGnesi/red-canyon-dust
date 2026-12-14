@@ -205,6 +205,17 @@ const SFX = {
   ping: () => { tone("triangle", 2350, 2250, 0.35, 0.09); tone("sine", 3520, 3400, 0.25, 0.05); },                                         // hat shot: bright metal PING
   ricochet: () => { if (!AC || !G.sound) return; tone("sine", 3200, 900, 0.38, 0.05, 0.05); tone("sine", 3260, 950, 0.38, 0.03, 0.05); },     // miss: Western ZING
   hitTick: () => tone("square", 1800, 1800, 0.03, 0.05),
+  shotgun: () => { tone("sine", 95, 28, 0.32, 0.42, 0); gunNoise(0.26, 0.6, "lowpass", 700, 0, 0.7); gunNoise(0.05, 0.4, "highpass", 2600, 0, 0.6);   // KA-BOOM: deep, wide
+    for (const [w, v] of [[0.3, 0.16], [0.62, 0.08], [1.0, 0.04]]) gunNoise(0.35, v, "bandpass", 420 - w * 120, w, 0.8);
+    gunNoise(0.03, 0.16, "bandpass", 3000, 0.72, 7); tone("triangle", 1500, 1300, 0.05, 0.05, 0.72);          // break-barrel: clink…
+    gunNoise(0.05, 0.2, "bandpass", 1500, 0.98, 5); tone("square", 300, 180, 0.05, 0.05, 0.98); },            // …shells in, CLACK shut
+  sharps: () => { tone("sine", 120, 30, 0.22, 0.38, 0); gunNoise(0.14, 0.55, "lowpass", 1300, 0, 0.8); gunNoise(0.05, 0.55, "highpass", 4200, 0, 0.7);  // big long-range CRACK
+    for (const [w, v] of [[0.35, 0.14], [0.8, 0.08], [1.3, 0.05], [1.9, 0.025]]) gunNoise(0.3, v, "bandpass", 650 - w * 150, w, 0.9);                   // rolling canyon echo
+    gunNoise(0.05, 0.14, "bandpass", 2200, 0.55, 6); tone("square", 420, 260, 0.04, 0.04, 0.55); },            // the falling block clunks
+  bolas: () => { for (let i = 0; i < 5; i++) gunNoise(0.09, 0.09 + i * 0.015, "bandpass", 600 + i * 180, i * 0.07, 3); },   // whup-whup-whup
+  bolasWrap: () => { gunNoise(0.12, 0.2, "bandpass", 900, 0, 2); tone("triangle", 260, 180, 0.12, 0.08, 0.05); tone("triangle", 230, 160, 0.12, 0.07, 0.14); },
+  spin: () => { for (let i = 0; i < 9; i++) gunNoise(0.015, 0.06, "bandpass", 4000 + i * 120, i * 0.035, 9); },   // a cylinder spun for show
+  partFound: () => { [523, 659, 784, 1047].forEach((f, i) => tone("triangle", f, f, 0.18, 0.07, i * 0.08)); gunNoise(0.03, 0.1, "bandpass", 3500, 0.35, 8); },
   twang: () => { tone("triangle", 220, 110, 0.25, 0.12); noiseBurst(0.08, 0.08, 3000, 0, 4); },
   poof: () => { noiseBurst(0.35, 0.16, 1600, 0, 0.8); tone("sine", 600, 1200, 0.2, 0.05); },
   bray: () => { for (let i = 0; i < 4; i++) { tone("sawtooth", 520, 300, 0.22, 0.05, i * 0.42); tone("sawtooth", 210, 160, 0.2, 0.05, i * 0.42 + 0.22); } },
